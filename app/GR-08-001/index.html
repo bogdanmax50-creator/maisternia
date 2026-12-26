@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Гра «Кіберпатруль» · GR-08-001 · Цифрова майстерня 8.03</title>
+<meta name="description" content="Навчальна гра для 8 класу: черговий кіберпатруля отримує виклики, за ознаками визначає вид шкідливої програми (або звичайний збій) і обирає правильну дію. Три зміни по 5 викликів.">
+<style>
+/* GR-08-001. Усі випадки вигадані. Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає. */
+:root{--c:#EA580C;--cd:#C2410C;--ct:#FFEDD5;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--focus:#2563EB}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#9A3412;--cd:#7C2D12}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+button{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1100px;margin:0 auto;padding:12px}
+.shifts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.shifts button{border:2px solid var(--c);background:#fff;border-radius:10px;padding:6px 12px;font-weight:700;cursor:pointer}
+.shifts button[aria-current=true]{background:var(--c);color:#fff}.shifts .st{display:block;font-size:.75rem;color:#B45309}.shifts button[aria-current=true] .st{color:#FEF3C7}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:12px}
+@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+h2{font-size:1.02rem;margin:0 0 6px}
+.call{border:3px solid var(--c);border-radius:14px;background:var(--ct);padding:10px 12px;position:relative}
+.call .who{font-weight:700;color:var(--cd)}.call .num{position:absolute;right:10px;top:8px;font-size:.85rem;color:var(--ink2)}
+.call p{margin:.4rem 0 0;font-size:1.05rem}
+.step{margin-top:10px}.step h3{font-size:.95rem;margin:0 0 6px}
+.types{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:6px}
+.types button,.acts button{border:2px solid var(--line);background:#fff;border-radius:10px;padding:8px;cursor:pointer;text-align:left;font-weight:700}
+.acts{display:grid;gap:6px}.acts button{font-weight:400}
+button.right{border-color:var(--ok)!important;background:var(--okt)!important}button.wrong{border-color:var(--bad)!important;background:var(--badt)!important}
+button:disabled{cursor:default}
+.fb{border-radius:10px;padding:8px 10px;margin-top:8px;min-height:2.4rem}
+.fb.ok{background:var(--okt);border:2px solid var(--ok);color:#14532D}.fb.bad{background:var(--badt);border:2px solid var(--bad);color:#7F1D1D}.fb.info{background:#F1F5F9;border:2px solid var(--line)}
+.btn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:7px 12px;font-weight:700;cursor:pointer}.btn.primary{background:var(--c);color:#fff}
+.score{display:flex;gap:10px;flex-wrap:wrap;font-weight:700}.score span{background:#F1F5F9;border:2px solid var(--line);border-radius:10px;padding:4px 10px}
+.journal{list-style:none;padding:0;margin:6px 0;font-size:.88rem}.journal li{border-bottom:1px dashed var(--line);padding:3px 0}
+.stars{font-size:1.6rem;color:#D97706;letter-spacing:4px}
+.note{font-size:.86rem;color:var(--ink2)}
+.badges{display:flex;gap:8px;flex-wrap:wrap}.bdg{border:2px solid var(--line);border-radius:12px;padding:6px 10px;font-weight:700;opacity:.45}.bdg.on{opacity:1;border-color:#D97706;background:#FEF3C7}
+footer{max-width:1100px;margin:0 auto;padding:6px 12px 20px;font-size:.8rem;color:var(--ink2)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/GR-08-001.html">← Про ресурс</a><a href="../../m/DM-08-003.html">Майстерня 8.03</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header><span class="badge">8 клас</span><h1>Цифрова майстерня № 8.03 · Гра «Кіберпатруль»</h1>
+<button class="tbtn" id="tBig" aria-pressed="false">А+ Великий шрифт</button><button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button></header>
+<main>
+ <nav class="shifts" id="shifts" aria-label="Зміни"></nav>
+ <div class="grid" id="play">
+  <div class="panel">
+   <div class="call" id="call" aria-live="polite"><span class="num" id="num"></span><div class="who" id="who"></div><p id="text"></p></div>
+   <div class="step"><h3>Крок 1. Хто «порушник»?</h3><div class="types" id="types"></div></div>
+   <div class="step" id="s2" hidden><h3>Крок 2. Що робить кіберпатруль?</h3><div class="acts" id="acts"></div></div>
+   <div class="fb info" id="fb" aria-live="polite">Прочитай виклик і визнач вид шкідливої програми. Буває, що це зовсім не вірус!</div>
+   <div style="margin-top:8px"><button class="btn primary" id="next" hidden>Наступний виклик ▶</button></div>
+  </div>
+  <div class="panel">
+   <h2>Журнал чергування</h2>
+   <div class="score"><span id="pts">Бали: 0</span><span id="streak">Серія: 0</span></div>
+   <ol class="journal" id="journal"></ol>
+   <h2>Значки патрульного</h2><div class="badges" id="badges"></div>
+   <p class="note">За правильний вид — 2 бали, за правильну дію — 1 бал. Серія з 5 бездоганних викликів дає значок. Пам’ятай: у 90 % випадків непрямі ознаки — повільна робота, збої — спричиняє звичайна несправність (с. 40).</p>
+  </div>
+ </div>
+ <div class="panel" id="final" hidden>
+  <h2 id="ftitle">Зміну завершено!</h2><div class="stars" id="fstars"></div><p id="ftext"></p>
+  <p>Заверши речення: «Найпідступніший порушник — …, тому що …»</p>
+  <button class="btn primary" id="again">До вибору зміни</button>
+ </div>
+</main>
+<footer>GR-08-001 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. Усі люди, програми й випадки вигадані. Підручник: Морзе Н. В., Барна О. В. Інформатика, 8 кл. — Оріон, 2025, Квест 6, с. 37–46. · «Цифрова майстерня вчителя інформатики», 2026–2027.</footer>
+<script>
+"use strict";
+const D = {"types": [["virus", "Вірус"], ["net", "Мережевий вірус"], ["worm", "Хробак"], ["trojan", "Троян"], ["spy", "Шпигунська"], ["ad", "Рекламна"], ["ransom", "Вимагач"], ["fail", "Не шкідлива: збій чи хибна тривога"]], "incidents": [{"shift": 0, "who": "Оля, 8-А", "text": "Після встановлення «прискорювача інтернету» на кожному сайті, навіть на сайті школи, вискакують рекламні вікна.", "type": "ad", "acts": [["Видалити «прискорювач», перевірити антивірусом, увімкнути блокування спливаючих вікон", 1], ["Закривати вікна хрестиком і працювати далі", 0], ["Перевстановити операційну систему", 0]], "why": "Нав’язлива реклама у спливаючих вікнах — ознака рекламної програми (Adware). Її приносить «корисне» розширення."}, {"shift": 0, "who": "Максим, 8-Б", "text": "Скачав «безкоштовну версію» платної гри. Гра не запускається, а з акаунта в соцмережі хтось почав розсилати повідомлення.", "type": "trojan", "acts": [["Видалити програму, повне сканування, змінити пароль з іншого пристрою", 1], ["Пошукати іншу «безкоштовну версію»", 0], ["Нічого не робити — гра просто зламана", 0]], "why": "Програма виглядала корисною, а всередині — шкідливий код, що викрав пароль. Це троян. Пароль змінюють з чистого пристрою."}, {"shift": 0, "who": "Вчителька історії", "text": "На екрані з’явилось вікно: «Ваші файли зашифровано. Заплатіть, щоб отримати ключ». Документи не відкриваються.", "type": "ransom", "acts": [["Вимкнути мережу, повідомити адміністратора, відновити файли з резервної копії", 1], ["Заплатити викуп", 0], ["Перейменувати файли", 0]], "why": "Блокування файлів з вимогою викупу — програма-вимагач. Платити не можна: ключ можуть не дати. Рятує резервна копія."}, {"shift": 0, "who": "Іра, 8-А", "text": "Друзі пишуть, що отримали від Іри лист із вкладенням «фото.zip», хоча вона нічого не надсилала.", "type": "net", "acts": [["Попередити друзів не відкривати вкладення, перевірити ПК антивірусом, змінити пароль пошти", 1], ["Надіслати друзям ще один такий лист", 0], ["Видалити поштову скриньку", 0]], "why": "Розсилання листів від вашого імені — ознака мережевого вірусу, що поширюється електронною поштою."}, {"shift": 0, "who": "Комп’ютерний клас", "text": "Після вставлення флешки з рефератом програма calc.exe почала працювати повільніше, а її розмір збільшився.", "type": "virus", "acts": [["Перевірити флешку й диск сканером, заражений файл вилікувати або видалити", 1], ["Скопіювати флешку на всі комп’ютери класу", 0], ["Ігнорувати — головне, що працює", 0]], "why": "Вірус дописує свій код у програму: файл працює, але більшає й запускає вірус. Поширюється через флешки."}, {"shift": 1, "who": "Адміністратор мережі", "text": "Уночі мережа школи майже зупинилась: невідома програма сама копіює себе з комп’ютера на комп’ютер. Ніхто нічого не відкривав.", "type": "worm", "acts": [["Від’єднати уражені ПК від мережі, оновити ОС, просканувати всі комп’ютери", 1], ["Перезавантажити роутер і забути", 0], ["Попросити учнів не відкривати листи", 0]], "why": "Хробак поширюється мережею сам, без дій користувача, і перевантажує мережу."}, {"shift": 1, "who": "Денис, 8-В", "text": "Друг знає, на які сайти Денис заходив і що вводив у пошуку, хоча Денис нікому не розповідав.", "type": "spy", "acts": [["Повне сканування, перевірити розширення браузера, змінити паролі", 1], ["Посваритися з другом", 0], ["Очистити екран монітора", 0]], "why": "Таємне збирання історії браузера й введених даних — шпигунська програма (Spyware)."}, {"shift": 1, "who": "Бібліотекарка", "text": "Комп’ютер став повільно запускати програми. Антивірус з оновленою базою нічого не знайшов, а диск видає дивний скрегіт.", "type": "fail", "acts": [["Зробити резервну копію даних і звернутися до технічного фахівця", 1], ["Встановити ще три антивіруси одночасно", 0], ["Видалити всі файли — це вірус", 0]], "why": "У 90 % випадків непрямі ознаки (повільна робота, збої) спричиняє збій апаратного чи програмного забезпечення (с. 40)."}, {"shift": 1, "who": "Секретар", "text": "Відкрила документ «Наказ.docm» з листа — і тепер усі нові документи на комп’ютері містять дивний макрос.", "type": "net", "acts": [["Не відкривати документ, сканувати пошту й диск, вимкнути автоматичне виконання макросів", 1], ["Переслати документ колегам на перевірку", 0], ["Друкувати документи замість відкривання", 0]], "why": "Мережеві віруси — переважно макровіруси, що поширюються електронною поштою (с. 37)."}, {"shift": 1, "who": "Олег, 8-Б", "text": "Антивірус попередив: «Програма Фоторедактор.exe намагається змінити автозапуск». Олег щойно встановив його з офіційного сайту і знає, що він так робить.", "type": "fail", "acts": [["Переконатися, що програма з офіційного джерела, і лише тоді додати у винятки", 1], ["Вимкнути антивірус назавжди", 0], ["Негайно видалити всі програми", 0]], "why": "Проактивний захист може помилково спрацювати на безпечну програму. «Нічого не робити» й додати у винятки можна, лише коли ви впевнені."}, {"shift": 2, "who": "Учень 8-А", "text": "Отримав повідомлення: «Ти виграв смартфон! Завантаж додаток Приз.apk, щоб забрати». Після встановлення додаток просить доступ до SMS і контактів.", "type": "trojan", "acts": [["Видалити додаток, не давати дозволів, перевірити телефон, розповісти батькам", 1], ["Дати дозволи — інакше приз не надішлють", 0], ["Переслати посилання друзям", 0]], "why": "«Подарунок», що просить зайві дозволи, — троян, який маскується під корисну програму."}, {"shift": 2, "who": "Вчитель фізики", "text": "Флешка з презентаціями стала «порожньою», а замість папок з’явились ярлики з тими самими назвами. Клік по ярлику запускає невідому програму.", "type": "virus", "acts": [["Не відкривати ярлики, перевірити флешку антивірусом, відновити приховані папки", 1], ["Клікати по всіх ярликах по черзі", 0], ["Відформатувати флешку, не зберігши дані", 0]], "why": "Вірус ховає справжні папки й підміняє їх ярликами, щоб його запускали. Шкідлива дія починається з запуску файлу."}, {"shift": 2, "who": "Команда олімпіадників", "text": "Браузер сам відкриває сторінку «Супер-пошук» замість звичної, а в пошуку — лише рекламні посилання.", "type": "ad", "acts": [["Видалити невідоме розширення, повернути налаштування браузера, просканувати ПК", 1], ["Користуватися «Супер-пошуком»", 0], ["Купити новий комп’ютер", 0]], "why": "Підміна сторінки й нав’язування реклами — рекламна програма, що прийшла разом із розширенням."}, {"shift": 2, "who": "Сервер шкільного сайту", "text": "Брандмауер фіксує тисячі вхідних запитів з різних адрес, а програма на одному з ПК щохвилини надсилає копії себе іншим комп’ютерам у мережі.", "type": "worm", "acts": [["Ізолювати уражений ПК, заблокувати підозрілі з’єднання брандмауером, оновити систему", 1], ["Вимкнути брандмауер, щоб «не заважав»", 0], ["Чекати, доки мине", 0]], "why": "Самостійне поширення мережею — хробак. Брандмауер блокує доступ, але знищити хробака не може — потрібен антивірус (с. 51)."}, {"shift": 2, "who": "Марта, 8-В", "text": "Через тиждень після встановлення «клавіатури з емодзі» з’ясувалося, що хтось увійшов у її акаунт: паролі, які вона набирала, хтось знає.", "type": "spy", "acts": [["Видалити клавіатуру, змінити паролі з іншого пристрою, увімкнути двоетапну перевірку", 1], ["Створити новий акаунт із тим самим паролем", 0], ["Записати паролі на папірці біля ПК", 0]], "why": "Програма, що таємно записує все, що ви набираєте, — шпигунська (Spyware)."}], "shifts": ["Ранкова зміна", "Денна зміна", "Нічна зміна"]};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const TN = Object.fromEntries(D.types);
+let G = {shift:0, k:0, pts:0, streak:0, best:[0, 0, 0], done:[false, false, false], log:[], typeOk:null, actOk:null, badges:{}};
+const calls = s => D.incidents.filter(x => x.shift === s);
+function order(n, seed){ const sh = seed % n; return [...Array(n).keys()].map(i => (i + sh) % n); }
+function cur(){ return calls(G.shift)[G.k]; }
+function load(s){ G.shift = s; G.k = 0; G.shiftPts = 0; G.log = []; $("#final").hidden = true; $("#play").hidden = false; show(); }
+function show(){
+  const c = cur(); G.typeOk = null; G.actOk = null;
+  $("#num").textContent = "Виклик " + (G.k + 1) + " з " + calls(G.shift).length; $("#who").textContent = "📞 " + c.who; $("#text").textContent = c.text;
+  $("#types").innerHTML = D.types.map(([id, n]) => '<button data-t="' + id + '">' + esc(n) + '</button>').join("");
+  const idx = D.incidents.indexOf(c), ord = order(c.acts.length, idx);
+  $("#acts").innerHTML = ord.map(i => '<button data-i="' + i + '">' + esc(c.acts[i][0]) + '</button>').join("");
+  $("#s2").hidden = true; $("#next").hidden = true;
+  fb("info", "Прочитай виклик і визнач вид шкідливої програми. Буває, що це зовсім не вірус!"); draw();
+  if (G.k > 0) $("#types button").focus();
+}
+function fb(cls, h){ $("#fb").className = "fb " + cls; $("#fb").innerHTML = h; }
+function answerType(t){
+  if (G.typeOk !== null) return G.typeOk;
+  const c = cur(); G.typeOk = t === c.type; if (G.typeOk) G.pts += 2;
+  document.querySelectorAll("#types button").forEach(b => { b.disabled = true; if (b.dataset.t === c.type) b.classList.add("right"); else if (b.dataset.t === t) b.classList.add("wrong"); });
+  fb(G.typeOk ? "ok" : "bad", (G.typeOk ? "✓ Так, це " : "✗ Ні, це ") + "<b>" + esc(TN[c.type]) + "</b>. " + esc(c.why));
+  $("#s2").hidden = false; draw(); const fst = $("#acts button"); if (fst) fst.focus(); return G.typeOk;
+}
+function answerAct(i){
+  if (G.typeOk === null || G.actOk !== null) return G.actOk;
+  const c = cur(); G.actOk = c.acts[i][1] === 1; if (G.actOk) G.pts += 1;
+  const best = c.acts.findIndex(a => a[1] === 1);
+  document.querySelectorAll("#acts button").forEach(b => { b.disabled = true; const j = +b.dataset.i; if (j === best) b.classList.add("right"); else if (j === i) b.classList.add("wrong"); });
+  const perfect = G.typeOk && G.actOk; G.streak = perfect ? G.streak + 1 : 0;
+  if (G.streak >= 5) G.badges.streak = true;
+  G.log.push({who:c.who, type:c.type, ok:perfect, pts:(G.typeOk ? 2 : 0) + (G.actOk ? 1 : 0)});
+  fb(G.actOk ? "ok" : "bad", (G.actOk ? "✓ Правильна дія! " : "✗ Краща дія: «" + esc(c.acts[best][0]) + "». ") + (G.typeOk ? "" : "Вид: <b>" + esc(TN[c.type]) + "</b>."));
+  $("#next").hidden = false; $("#next").textContent = G.k + 1 < calls(G.shift).length ? "Наступний виклик ▶" : "Завершити зміну ▶"; $("#next").focus(); draw(); return G.actOk;
+}
+function next(){ if (G.k + 1 < calls(G.shift).length){ G.k++; show(); } else finish(); }
+function stars(p, max){ return p >= max ? 3 : p >= max * 0.7 ? 2 : p >= max * 0.4 ? 1 : 0; }
+function finish(){
+  const p = G.log.reduce((a, l) => a + l.pts, 0), max = calls(G.shift).length * 3, st = stars(p, max);
+  G.best[G.shift] = Math.max(G.best[G.shift], st); G.done[G.shift] = true;
+  if (G.shift === 2 && st === 3) G.badges.night = true;
+  if (G.log.some(l => l.type === "fail" && l.ok)) G.badges.calm = true;
+  if (G.done.every(Boolean)) G.badges.all = true;
+  $("#play").hidden = true; $("#final").hidden = false;
+  $("#ftitle").textContent = D.shifts[G.shift] + " завершена!"; $("#fstars").textContent = "★".repeat(st) + "☆".repeat(3 - st);
+  $("#ftext").textContent = "Бали за зміну: " + p + " з " + max + ". Бездоганних викликів: " + G.log.filter(l => l.ok).length + " з " + G.log.length + ". Усього балів: " + G.pts + ".";
+  draw(); $("#again").focus(); return {p, max, st};
+}
+const BADGES = [["streak", "🔥 Серія 5"], ["calm", "🧘 Без паніки: це не вірус"], ["night", "🌙 Нічний вартовий (3★)"], ["all", "🏅 Усі три зміни"]];
+function draw(){
+  $("#shifts").innerHTML = D.shifts.map((n, i) => '<button data-s="' + i + '"' + (i === G.shift ? ' aria-current="true"' : '') + '>' + esc(n) + '<span class="st">' + "★".repeat(G.best[i]) + "☆".repeat(3 - G.best[i]) + '</span></button>').join("");
+  $("#pts").textContent = "Бали: " + G.pts; $("#streak").textContent = "Серія: " + G.streak;
+  $("#journal").innerHTML = G.log.map(l => '<li>' + (l.ok ? "✅ " : "⚠️ ") + esc(l.who) + " — " + esc(TN[l.type]) + " (+" + l.pts + ")</li>").join("") || '<li class="note">Викликів ще не було.</li>';
+  $("#badges").innerHTML = BADGES.map(([k, n]) => '<span class="bdg' + (G.badges[k] ? " on" : "") + '">' + esc(n) + '</span>').join("");
+}
+$("#types").onclick = e => { const b = e.target.closest("button[data-t]"); if (b) answerType(b.dataset.t); };
+$("#acts").onclick = e => { const b = e.target.closest("button[data-i]"); if (b) answerAct(+b.dataset.i); };
+$("#next").onclick = next; $("#again").onclick = () => { $("#final").hidden = true; $("#play").hidden = false; load(Math.min(G.shift + 1, 2)); };
+$("#shifts").onclick = e => { const b = e.target.closest("button[data-s]"); if (b) load(+b.dataset.s); };
+$("#tBig").onclick = e => { const on = document.documentElement.classList.toggle("big"); e.target.setAttribute("aria-pressed", on); };
+$("#tCon").onclick = e => { const on = document.documentElement.classList.toggle("contrast"); e.target.setAttribute("aria-pressed", on); };
+load(0);
+window.GAME = {D, get G(){ return G; }, load, answerType, answerAct, next, finish, cur, order};
+</script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Гра «Скарби табличного острова» · GR-07-005 · Цифрова майстерня 7.08</title>
+<meta name="description" content="Навчальна гра для 7 класу: знаходь скарби за адресами клітинок, передбачай, куди «поїде» відносне, абсолютне чи мішане посилання після копіювання формули.">
+<style>
+/* GR-07-005. Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає. */
+:root{--c:#9333EA;--cd:#7E22CE;--ct:#F3E8FF;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--focus:#F59E0B;--sea:#BAE6FD;--sand:#FDE68A;--grass:#BBF7D0}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#5B0FA8;--cd:#3F0A75}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+button{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1120px;margin:0 auto;padding:14px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px}
+h2{font-size:1.1rem;margin:.1rem 0 .5rem}
+.levels{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.lv{border:2px solid var(--c);background:#fff;border-radius:12px;padding:6px 10px;font-weight:700;cursor:pointer}
+.lv[aria-pressed=true]{background:var(--c);color:#fff}
+.map{display:grid;grid-template-columns:2rem repeat(10,1fr);gap:2px;background:#0369A1;padding:4px;border-radius:12px}
+.map .h{background:#075985;color:#fff;font-weight:700;text-align:center;font-size:.85rem;padding:2px 0;border-radius:4px}
+.map button.c{aspect-ratio:1;border:0;border-radius:4px;cursor:pointer;font-size:1.05rem;font-weight:700;padding:0;background:var(--sea)}
+.map button.c.l{background:var(--sand)}.map button.c.g{background:var(--grass)}
+.map button.c.from{box-shadow:inset 0 0 0 4px #2563EB}
+.map button.c.to{box-shadow:inset 0 0 0 4px #DB2777}
+.map button.c.hit{background:#15803D;color:#fff}
+.map button.c.miss{background:#FCA5A5;color:#7F1D1D}
+.map button.c.show{outline:4px dashed #15803D;outline-offset:-4px}
+.clue{background:var(--ct);border-left:8px solid var(--c);border-radius:12px;padding:10px 12px;font-size:1.05rem;min-height:5.5rem}
+.clue code,.opt code,code{font-family:"Courier New","Liberation Mono",monospace;font-weight:700;background:#fff;border-radius:4px;padding:0 4px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.opt{border:2px solid var(--c);background:#fff;border-radius:12px;padding:8px;cursor:pointer;font-size:1.05rem}
+.opt.right{background:var(--okt);border-color:var(--ok)}.opt.wrong{background:var(--badt);border-color:var(--bad)}
+.fb{border-radius:12px;padding:8px 10px;margin-top:8px;font-weight:700;min-height:2.6rem}
+.fb.ok{background:var(--okt);border:2px solid var(--ok);color:var(--ok)}.fb.bad{background:var(--badt);border:2px solid var(--bad);color:var(--bad)}.fb.info{background:#F1F5F9;border:2px solid var(--line)}
+.bar{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.btn{border:2px solid var(--c);background:#fff;border-radius:12px;padding:7px 12px;font-weight:700;cursor:pointer}.btn.primary{background:var(--c);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+.score{display:flex;gap:10px;align-items:center;font-weight:700;flex-wrap:wrap}
+.chest{display:inline-flex;gap:3px}.chest i{width:18px;height:18px;border-radius:4px;background:#E2E8F0;border:1px solid #94A3B8;display:inline-block}.chest i.on{background:#F59E0B;border-color:#B45309}
+.note{font-size:.88rem;color:var(--ink2)}
+.res{background:var(--okt);border:2px solid var(--ok);border-radius:12px;padding:10px;margin-top:8px}
+footer{max-width:1120px;margin:0 auto;padding:8px 16px 22px;font-size:.8rem;color:var(--ink2)}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/GR-07-005.html">← Про ресурс</a><a href="../../m/DM-07-008.html">Майстерня 7.08</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header><span class="badge">7 клас</span><h1>Цифрова майстерня № 7.08 · Гра «Скарби табличного острова»</h1>
+<button class="tbtn" id="tBig" aria-pressed="false">А+ Великий шрифт</button><button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button></header>
+<main>
+<section class="panel" aria-labelledby="hm">
+  <h2 id="hm">Карта острова (аркуш A1:J10)</h2>
+  <div class="map" id="map" role="grid" aria-label="Карта: стовпці A–J, рядки 1–10"></div>
+  <p class="note">Синя рамка — клітинка, звідки скопіювали формулу; рожева — куди її вставили. Скарб — у клітинці, на яку посилається нова формула.</p>
+</section>
+<section class="panel" aria-labelledby="hc">
+  <div class="levels" role="group" aria-label="Рівні">
+    <button class="lv" data-lv="1" aria-pressed="true">1. Адреса</button><button class="lv" data-lv="2" aria-pressed="false">2. Куди поїде посилання?</button><button class="lv" data-lv="3" aria-pressed="false">3. Відновлення формули</button></div>
+  <h2 id="hc">Підказка капітана Робіка</h2>
+  <div class="clue" id="clue" aria-live="polite"></div>
+  <div class="opts" id="opts"></div>
+  <div id="fb" class="fb info" role="status">Клацни на клітинку карти.</div>
+  <div class="bar"><button class="btn primary" id="nx" disabled>Далі →</button><button class="btn" id="again">↺ Нова карта</button></div>
+  <div class="score" style="margin-top:10px">Скарби: <span class="chest" id="chest"></span> <span id="sc"></span></div>
+  <div id="res"></div>
+  <details style="margin-top:10px"><summary><b>Для вчителя</b></summary><p class="note">Рівень 1 — адреса клітинки (стовпець + рядок). Рівень 2 — формулу з посиланням (відносним, абсолютним або мішаним) копіюють з однієї клітинки в іншу; учень знаходить клітинку, на яку посилається нова формула. Рівень 3 — обернене завдання: за скопійованою формулою відновити вихідну. Завдання генеруються випадково; на кожне — дві спроби, після другої помилки показується відповідь і пояснення. Підручник: Морзе Н. В., Барна О. В. Інформатика, 7 кл. — Оріон, 2024, с. 126, 129–130.</p></details>
+</section>
+</main>
+<footer>GR-07-005 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. Без звуку. · «Цифрова майстерня вчителя інформатики», 2026–2027.</footer>
+<script>
+"use strict";
+const COLS = "ABCDEFGHIJ", N = 10, PER = { 1: 6, 2: 8, 3: 6 };
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const ri = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const A = (c, r) => COLS[c] + (r + 1);
+const LAND = (() => { const m = []; for (let r = 0; r < N; r++) { m.push([]); for (let c = 0; c < N; c++) { const d = Math.hypot((c - 4.5) / 4.6, (r - 4.5) / 4.1); m[r].push(d < .62 ? "g" : d < .95 ? "l" : ""); } } return m; })();
+let lv = 1, k = 0, tries = 0, first = 0, done = 0, cur = null, locked = false;
+function refText(q) { return (q.ac ? "$" : "") + COLS[q.c] + (q.ar ? "$" : "") + (q.r + 1); }
+function kindText(q) { return q.ac && q.ar ? "абсолютне — не змінюється" : q.ac ? "мішане: стовпець закріплено, рядок змінюється" : q.ar ? "мішане: рядок закріплено, стовпець змінюється" : "відносне — змінюються і стовпець, і рядок"; }
+function make(level) {
+  for (;;) {
+    if (level === 1) { const c = ri(0, 9), r = ri(0, 9); return { type: "addr", ans: [c, r] }; }
+    const fc = ri(0, 9), fr = ri(0, 9), tc = ri(0, 9), tr = ri(0, 9); if (fc === tc && fr === tr) continue;
+    const kinds = [[0, 0], [1, 1], [1, 0], [0, 1]]; const [ac, ar] = kinds[level === 2 ? ri(0, 3) : ri(0, 3)];
+    const ref = { c: ri(0, 9), r: ri(0, 9), ac: !!ac, ar: !!ar };
+    const nc = ac ? ref.c : ref.c + (tc - fc), nr = ar ? ref.r : ref.r + (tr - fr);
+    if (nc < 0 || nc > 9 || nr < 0 || nr > 9) continue;
+    const res = { c: nc, r: nr, ac: ref.ac, ar: ref.ar };
+    if (level === 2) return { type: "copy", from: [fc, fr], to: [tc, tr], ref, ans: [nc, nr] };
+    // рівень 3: варіанти вихідної формули
+    const alts = new Set([refText(ref)]); const opts = [refText(ref)];
+    const cand = [{ ...ref, c: ref.c + (tc - fc) }, { ...ref, r: ref.r + (tr - fr) }, { ...res }, { ...ref, c: ref.c - (tc - fc), r: ref.r - (tr - fr) }, { ...ref, ac: !ref.ac }, { ...ref, ar: !ref.ar }];
+    for (const q of cand) { if (q.c < 0 || q.c > 9 || q.r < 0 || q.r > 9) continue; const s = refText(q); if (!alts.has(s) && checkGives(q) !== refText(res)) { alts.add(s); opts.push(s); } if (opts.length === 4) break; }
+    if (opts.length < 4) continue;
+    function checkGives(q) { const c = q.ac ? q.c : q.c + (tc - fc), r = q.ar ? q.r : q.r + (tr - fr); return c < 0 || c > 9 || r < 0 || r > 9 ? "—" : refText({ c, r, ac: q.ac, ar: q.ar }); }
+    return { type: "back", from: [fc, fr], to: [tc, tr], ref, res, opts: opts.sort(() => Math.random() - .5), ans: refText(ref) };
+  }
+}
+function drawMap() {
+  let h = "<div class='h'></div>" + [...COLS].map(c => `<div class="h">${c}</div>`).join("");
+  for (let r = 0; r < N; r++) { h += `<div class="h">${r + 1}</div>`; for (let c = 0; c < N; c++) h += `<button class="c ${LAND[r][c]}" data-c="${c}" data-r="${r}" aria-label="${A(c, r)}"></button>`; }
+  $("#map").innerHTML = h;
+  if (cur && cur.from) { cell(cur.from).classList.add("from"); cell(cur.from).textContent = "⇱"; cell(cur.to).classList.add("to"); cell(cur.to).textContent = "⇲"; }
+  $$(".map button.c").forEach(b => b.onclick = () => pick(+b.dataset.c, +b.dataset.r));
+}
+const cell = ([c, r]) => $(`.map button.c[data-c="${c}"][data-r="${r}"]`);
+function show() {
+  cur = make(lv); tries = 0; locked = false; drawMap(); $("#opts").innerHTML = ""; $("#nx").disabled = true; $("#res").innerHTML = "";
+  const n = `<span class="note">Завдання ${k + 1} з ${PER[lv]}.</span><br>`;
+  if (cur.type === "addr") $("#clue").innerHTML = n + `Скарб закопано в клітинці <code>${A(...cur.ans)}</code>. Клацни на неї.`;
+  if (cur.type === "copy") $("#clue").innerHTML = n + `У клітинці <code>${A(...cur.from)}</code> записано формулу <code>=${refText(cur.ref)}</code>. Її скопіювали в клітинку <code>${A(...cur.to)}</code>. На яку клітинку посилається нова формула? Там і скарб!`;
+  if (cur.type === "back") { $("#clue").innerHTML = n + `Формулу скопіювали з <code>${A(...cur.from)}</code> у <code>${A(...cur.to)}</code>, і вона стала <code>=${refText(cur.res)}</code>. Яка формула була в <code>${A(...cur.from)}</code>?`;
+    $("#opts").innerHTML = cur.opts.map(o => `<button class="opt" data-o="${o}"><code>=${o}</code></button>`).join(""); $$(".opt").forEach(b => b.onclick = () => choose(b)); }
+  $("#fb").className = "fb info"; $("#fb").textContent = cur.type === "back" ? "Обери вихідну формулу." : "Клацни на клітинку карти.";
+  chest();
+}
+function explain() {
+  if (cur.type === "addr") return `Адреса = літера стовпця + номер рядка: стовпець ${COLS[cur.ans[0]]}, рядок ${cur.ans[1] + 1}.`;
+  const dc = cur.to[0] - cur.from[0], dr = cur.to[1] - cur.from[1]; const q = cur.ref;
+  const sh = `Формулу зсунули на ${Math.abs(dc)} ${dc >= 0 ? "вправо" : "вліво"} і на ${Math.abs(dr)} ${dr >= 0 ? "вниз" : "вгору"}.`;
+  return `${sh} Посилання <code>${refText(q)}</code> — ${kindText(q)}. Тому стало <code>${refText({ c: q.ac ? q.c : q.c + dc, r: q.ar ? q.r : q.r + dr, ac: q.ac, ar: q.ar })}</code>.`;
+}
+function win() { locked = true; if (tries === 0) first++; done++; $("#nx").disabled = false; $("#nx").focus(); chest(); }
+function pick(c, r) {
+  if (locked || cur.type === "back") return;
+  if (c === cur.ans[0] && r === cur.ans[1]) { cell([c, r]).classList.add("hit"); cell([c, r]).textContent = "★"; $("#fb").className = "fb ok"; $("#fb").innerHTML = `✔ Скарб знайдено в ${A(c, r)}! ${explain()}`; win(); return; }
+  tries++; const b = cell([c, r]); b.classList.add("miss"); b.textContent = "×";
+  if (tries >= 2) { cell(cur.ans).classList.add("show"); locked = true; $("#nx").disabled = false; done++; chest(); $("#fb").className = "fb bad"; $("#fb").innerHTML = `✘ Скарб був у <b>${A(...cur.ans)}</b> (обведено). ${explain()}`; }
+  else { $("#fb").className = "fb bad"; $("#fb").innerHTML = `✘ У ${A(c, r)} порожньо. ${cur.type === "addr" ? "Спершу знайди стовпець (літера), потім рядок (число)." : "Подивись на знаки $: яку частину адреси вони закріплюють? Решту зсунь так само, як зсунули формулу."}`; }
+}
+function choose(b) {
+  if (locked) return;
+  if (b.dataset.o === cur.ans) { b.classList.add("right"); $("#fb").className = "fb ok"; $("#fb").innerHTML = `✔ Правильно: вихідна формула <code>=${cur.ans}</code>. ${explain()}`; win(); return; }
+  tries++; b.classList.add("wrong"); b.disabled = true;
+  if (tries >= 2) { $$(".opt").forEach(x => { if (x.dataset.o === cur.ans) x.classList.add("right"); x.disabled = true; }); locked = true; done++; chest(); $("#nx").disabled = false; $("#fb").className = "fb bad"; $("#fb").innerHTML = `✘ Правильна відповідь: <code>=${cur.ans}</code>. ${explain()}`; }
+  else { $("#fb").className = "fb bad"; $("#fb").innerHTML = "✘ Ні. Перевір: якщо скопіювати цю формулу, що з неї вийде? Ще одна спроба."; }
+}
+function chest() { $("#chest").innerHTML = Array.from({ length: PER[lv] }, (_, i) => `<i class="${i < first ? "on" : ""}"></i>`).join(""); $("#sc").textContent = `${first} з ${PER[lv]} з першої спроби`; }
+function finish() {
+  const p = first / PER[lv]; const msg = p >= .85 ? "Ти справжній капітан таблиць!" : p >= .5 ? "Добрий результат — ще трохи тренування!" : "Повтори правила з пам’ятки й зіграй ще раз.";
+  $("#clue").innerHTML = `<b>Рівень ${lv} пройдено.</b> З першої спроби: ${first} з ${PER[lv]}.`; $("#opts").innerHTML = "";
+  $("#res").innerHTML = `<div class="res" role="status"><b>${msg}</b><br>${lv < 3 ? "Переходь до наступного рівня." : "Усі рівні пройдено!"} Тренувальний результат не є оцінкою.</div>`;
+  $("#nx").disabled = true; cur = { type: "end" };
+}
+$("#nx").onclick = () => { k++; if (k < PER[lv]) show(); else finish(); };
+function setLv(n) { lv = n; k = 0; first = 0; done = 0; $$(".lv").forEach(b => b.setAttribute("aria-pressed", +b.dataset.lv === n)); show(); }
+$$(".lv").forEach(b => b.onclick = () => setLv(+b.dataset.lv));
+$("#again").onclick = () => setLv(lv);
+$("#tBig").onclick = e => { const on = document.documentElement.classList.toggle("big"); e.target.setAttribute("aria-pressed", on); };
+$("#tCon").onclick = e => { const on = document.documentElement.classList.toggle("contrast"); e.target.setAttribute("aria-pressed", on); };
+window.GAME = { clue: () => cur, setLv, refText };
+setLv(1);
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Гра «Векторний пазл» · GR-07-006 · Цифрова майстерня 7.10</title>
+<meta name="description" content="Навчальна гра для 7 класу: перемісти, обертай, віддзеркалюй, масштабуй і нахиляй векторні фігури, змінюй порядок об’єктів, щоб збігтися з контуром-зразком.">
+<style>
+/* GR-07-006. Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає. */
+:root{--c:#9333EA;--cd:#7E22CE;--ct:#F3E8FF;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--focus:#F59E0B}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#5B0FA8;--cd:#3F0A75}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+button{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1120px;margin:0 auto;padding:14px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px}
+h2{font-size:1.1rem;margin:.1rem 0 .5rem}
+#cv{width:100%;height:auto;background:#fff;border:2px solid var(--line);border-radius:12px;display:block}
+.lvls{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.lv{border:2px solid var(--c);background:#fff;border-radius:10px;padding:4px 9px;font-weight:700;cursor:pointer;min-width:2.4rem}
+.lv[aria-current=true]{background:var(--c);color:#fff}.lv.done{border-color:var(--ok);background:var(--okt)}.lv.done[aria-current=true]{background:var(--ok);color:#fff}
+.task{background:var(--ct);border-left:8px solid var(--c);border-radius:12px;padding:8px 12px;min-height:4.5rem}
+.ctl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.ctl button{border:2px solid var(--c);background:#fff;border-radius:10px;padding:7px 4px;font-weight:700;cursor:pointer;font-size:.9rem}
+.ctl button:hover{background:var(--ct)}
+.ctl .g{grid-column:span 4;font-size:.8rem;color:var(--ink2);margin-top:4px;text-align:left;border:0;padding:0}
+.fb{border-radius:12px;padding:8px 10px;margin-top:8px;font-weight:700;min-height:2.6rem}
+.fb.ok{background:var(--okt);border:2px solid var(--ok);color:var(--ok)}.fb.bad{background:var(--badt);border:2px solid var(--bad);color:var(--bad)}.fb.info{background:#F1F5F9;border:2px solid var(--line)}
+.bar{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.btn{border:2px solid var(--c);background:#fff;border-radius:12px;padding:7px 12px;font-weight:700;cursor:pointer}.btn.primary{background:var(--c);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+.note{font-size:.88rem;color:var(--ink2)}
+.stars{font-size:1.3rem;color:#F59E0B;letter-spacing:2px}
+footer{max-width:1120px;margin:0 auto;padding:8px 16px 22px;font-size:.8rem;color:var(--ink2)}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/GR-07-006.html">← Про ресурс</a><a href="../../m/DM-07-010.html">Майстерня 7.10</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header><span class="badge">7 клас</span><h1>Цифрова майстерня № 7.10 · Гра «Векторний пазл»</h1>
+<button class="tbtn" id="tBig" aria-pressed="false">А+ Великий шрифт</button><button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button></header>
+<main>
+<section class="panel" aria-labelledby="hp">
+  <h2 id="hp">Полотно</h2>
+  <svg id="cv" viewBox="0 0 520 400" role="img" aria-label="Полотно: фігура і пунктирний контур-зразок"></svg>
+  <p class="note">Пунктир — зразок. Сумісти з ним фігуру за допомогою трансформацій. Якщо фігур дві — клацни на фігуру, щоб її виділити.</p>
+</section>
+<section class="panel" aria-labelledby="hc">
+  <div class="lvls" id="lvls" role="group" aria-label="Рівні"></div>
+  <h2 id="hc">Завдання</h2>
+  <div class="task" id="task" aria-live="polite"></div>
+  <div class="ctl" role="group" aria-label="Трансформації виділеного об’єкта">
+    <span class="g">Переміщення (крок 20 px)</span>
+    <button data-op="L" title="Ліворуч">← ліворуч</button><button data-op="R" title="Праворуч">праворуч →</button><button data-op="U" title="Вгору">↑ вгору</button><button data-op="D" title="Вниз">вниз ↓</button>
+    <span class="g">Обертання і віддзеркалення</span>
+    <button data-op="rl">↺ 15°</button><button data-op="rr">↻ 15°</button><button data-op="fh">↔ віддзерк.</button><button data-op="fv">↕ віддзерк.</button>
+    <span class="g">Масштаб, нахил, порядок</span>
+    <button data-op="sp">збільшити</button><button data-op="sm">зменшити</button><button data-op="kp">нахил +15°</button><button data-op="km">нахил −15°</button>
+    <button data-op="zu" style="grid-column:span 2">Підняти на передній план</button><button data-op="zd" style="grid-column:span 2">Опустити на задній план</button>
+  </div>
+  <div id="fb" class="fb info" role="status">Обери дію.</div>
+  <div class="bar"><button class="btn" id="reset">↺ Почати рівень знову</button><button class="btn primary" id="nx" disabled>Наступний рівень →</button><span>Кроків: <b id="mv">0</b></span><span class="stars" id="st"></span></div>
+  <details style="margin-top:8px"><summary><b>Для вчителя</b></summary><p class="note">8 рівнів: переміщення, обертання, віддзеркалення, масштабування, нахил і порядок розміщення об’єктів — ті самі дії, що й у меню Об’єкт / Трансформувати редактора Inkscape (Морзе Н. В., Барна О. В. Інформатика, 7 кл. — Оріон, 2024, с. 167–169). Гра визнає будь-який спосіб, що дає збіг контуру (наприклад, обертання на 180° замість двох віддзеркалень). Зірки — за кількість кроків порівняно з найкоротшим розв’язком.</p></details>
+</section>
+</main>
+<footer>GR-07-006 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. Без звуку. · «Цифрова майстерня вчителя інформатики», 2026–2027.</footer>
+<script>
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const SH = {
+  arrow: { pts: [[-60, -15], [20, -15], [20, -40], [65, 0], [20, 40], [20, 15], [-60, 15]], fill: "#0EA5E9", stroke: "#0369A1" },
+  flag: { pts: [[-40, -60], [-30, -60], [-30, -55], [45, -35], [-30, -15], [-30, 60], [-40, 60]], fill: "#EF4444", stroke: "#991B1B" },
+  ell: { pts: [[-50, -40], [10, -40], [10, 0], [50, 0], [50, 40], [-50, 40]], fill: "#22C55E", stroke: "#15803D" },
+  house: { pts: [[-45, 50], [-45, -5], [0, -50], [45, -5], [45, 50]], fill: "#FACC15", stroke: "#B45309" },
+  boot: { pts: [[-30, -55], [5, -55], [5, 20], [55, 20], [55, 50], [-30, 50]], fill: "#A855F7", stroke: "#6B21A8" },
+  sq: { pts: [[-45, -45], [45, -45], [45, 45], [-45, 45]], fill: "#F97316", stroke: "#9A3412" },
+  circ: { pts: Array.from({ length: 24 }, (_, i) => [Math.round(50 * Math.cos(i * Math.PI / 12) * 1000) / 1000, Math.round(50 * Math.sin(i * Math.PI / 12) * 1000) / 1000]), fill: "#3B82F6", stroke: "#1E3A8A", circle: true },
+  rect: { pts: [[-55, -30], [55, -30], [55, 30], [-55, 30]], fill: "#14B8A6", stroke: "#0F766E" }
+};
+const T0 = { x: 0, y: 0, r: 0, s: 1, fh: 1, fv: 1, k: 0 };
+const L = [
+  { name: "Переміщення", text: "Перемісти стрілку на місце зразка.", sh: [["arrow", { x: 140, y: 200 }, { x: 340, y: 120 }]], best: 14 },
+  { name: "Обертання", text: "Поверни стрілку так, щоб вона вказувала вниз.", sh: [["arrow", { x: 260, y: 200 }, { x: 260, y: 200, r: 90 }]], best: 6 },
+  { name: "Віддзеркалення", text: "Прапорець має майоріти в інший бік.", sh: [["flag", { x: 260, y: 200 }, { x: 260, y: 200, fh: -1 }]], best: 1 },
+  { name: "Масштаб", text: "Збільш будиночок до розміру зразка.", sh: [["house", { x: 260, y: 210 }, { x: 260, y: 210, s: 1.5 }]], best: 2 },
+  { name: "Обертання і переміщення", text: "Поверни і перемісти фігуру «Г».", sh: [["ell", { x: 140, y: 120 }, { x: 360, y: 260, r: 180 }]], best: 20 },
+  { name: "Віддзеркалення вертикально", text: "Чобіток перевернувся! Віддзеркаль і перемісти його.", sh: [["boot", { x: 160, y: 200 }, { x: 360, y: 200, fv: -1 }]], best: 11 },
+  { name: "Нахил", text: "Перетвори прямокутник на паралелограм, як у зразку (як у завданні про значок папки, с. 182).", sh: [["rect", { x: 260, y: 200 }, { x: 260, y: 200, k: 30 }]], best: 2 },
+  { name: "Порядок об’єктів", text: "Синій круг має бути ПОЗАДУ помаранчевого квадрата і стояти на місці зразка.", sh: [["circ", { x: 150, y: 200 }, { x: 290, y: 200 }], ["sq", { x: 330, y: 180 }, { x: 330, y: 180 }]], order: [0, 1], start: [1, 0], best: 8 }
+];
+let li = 0, cur = [], order = [], selI = 0, moves = 0, solved = new Set(), won = false;
+const full = t => Object.assign({}, T0, t);
+function tf(p, t) { // scale → skewX → rotate → translate (як transform="translate rotate skewX scale")
+  let [x, y] = [p[0] * t.s * t.fh, p[1] * t.s * t.fv]; x = x + Math.tan(t.k * Math.PI / 180) * y;
+  const a = t.r * Math.PI / 180; return [t.x + x * Math.cos(a) - y * Math.sin(a), t.y + x * Math.sin(a) + y * Math.cos(a)];
+}
+const trStr = t => `translate(${t.x} ${t.y}) rotate(${t.r}) skewX(${t.k}) scale(${t.s * t.fh} ${t.s * t.fv})`;
+function shapeEl(key, t, ghost, i) { const s = SH[key]; const st = ghost ? `fill="none" stroke="#6B7280" stroke-width="3" stroke-dasharray="9 6"` : `fill="${s.fill}" stroke="${s.stroke}" stroke-width="3"`;
+  const body = s.circle ? `<circle r="50" ${st}/>` : `<polygon points="${s.pts.map(p => p.join(",")).join(" ")}" ${st}/>`;
+  return `<g ${ghost ? "" : `data-i="${i}" style="cursor:pointer"`} transform="${trStr(t)}">${body}</g>`; }
+function match(i) { const key = L[li].sh[i][0], A = SH[key].pts.map(p => tf(p, cur[i])), B = SH[key].pts.map(p => tf(p, full(L[li].sh[i][2])));
+  return B.every(b => A.some(a => Math.hypot(a[0] - b[0], a[1] - b[1]) < 2.5)); }
+function solvedNow() { const lv = L[li]; if (!lv.sh.every((_, i) => match(i))) return false; if (lv.order) return order.join() === lv.order.join(); return true; }
+function draw() {
+  const lv = L[li]; let h = "";
+  for (let i = 0; i < 520; i += 20) h += `<line x1="${i}" y1="0" x2="${i}" y2="400" stroke="#F1F5F9"/>`; for (let i = 0; i < 400; i += 20) h += `<line x1="0" y1="${i}" x2="520" y2="${i}" stroke="#F1F5F9"/>`;
+  lv.sh.forEach(([k, , tg]) => h += shapeEl(k, full(tg), true));
+  order.forEach(i => h += shapeEl(lv.sh[i][0], cur[i], false, i));
+  if (lv.sh.length > 1) { const s = lv.sh[selI][0], b = SH[s].pts.map(p => tf(p, cur[selI])); const xs = b.map(p => p[0]), ys = b.map(p => p[1]);
+    h += `<rect x="${Math.min(...xs) - 6}" y="${Math.min(...ys) - 6}" width="${Math.max(...xs) - Math.min(...xs) + 12}" height="${Math.max(...ys) - Math.min(...ys) + 12}" fill="none" stroke="#7E22CE" stroke-width="2" stroke-dasharray="5 4"/>`; }
+  $("#cv").innerHTML = h; $("#mv").textContent = moves;
+  $$("#cv [data-i]").forEach(g => g.addEventListener("click", () => { selI = +g.dataset.i; draw(); }));
+}
+function load(i) {
+  li = i; const lv = L[li]; cur = lv.sh.map(([, s]) => full(s)); order = (lv.start || lv.sh.map((_, k) => k)).slice(); selI = 0; moves = 0; won = false;
+  $("#task").innerHTML = `<b>Рівень ${li + 1}. ${lv.name}.</b> ${lv.text}<br><span class="note">Найкоротший розв’язок: ${lv.best} кроків.</span>`;
+  $("#fb").className = "fb info"; $("#fb").textContent = "Обери дію."; $("#nx").disabled = true; $("#st").textContent = "";
+  $("#lvls").innerHTML = L.map((l, k) => `<button class="lv ${solved.has(k) ? "done" : ""}" aria-current="${k === li}" data-l="${k}" title="${l.name}">${k + 1}</button>`).join("");
+  $$(".lv").forEach(b => b.onclick = () => load(+b.dataset.l)); draw();
+}
+const OPS = { L: t => t.x -= 20, R: t => t.x += 20, U: t => t.y -= 20, D: t => t.y += 20, rl: t => t.r -= 15, rr: t => t.r += 15, fh: t => t.fh *= -1, fv: t => t.fv *= -1,
+  sp: t => t.s = Math.min(2.5, +(t.s + 0.25).toFixed(2)), sm: t => t.s = Math.max(0.5, +(t.s - 0.25).toFixed(2)), kp: t => t.k = Math.min(60, t.k + 15), km: t => t.k = Math.max(-60, t.k - 15) };
+const NAME = { L: "переміщення", R: "переміщення", U: "переміщення", D: "переміщення", rl: "обертання", rr: "обертання", fh: "віддзеркалення горизонтально", fv: "віддзеркалення вертикально", sp: "масштабування", sm: "масштабування", kp: "нахил", km: "нахил", zu: "піднято на передній план", zd: "опущено на задній план" };
+function act(op) {
+  if (won) return;
+  if (op === "zu" || op === "zd") { order = order.filter(i => i !== selI); op === "zu" ? order.push(selI) : order.unshift(selI); }
+  else OPS[op](cur[selI]);
+  moves++; draw();
+  if (solvedNow()) { won = true; solved.add(li); const lv = L[li]; const st = moves <= lv.best ? 3 : moves <= lv.best + 4 ? 2 : 1;
+    $("#st").textContent = "★".repeat(st) + "☆".repeat(3 - st); $("#fb").className = "fb ok";
+    $("#fb").innerHTML = `✔ Збіглося! Кроків: ${moves} (найкоротший розв’язок — ${lv.best}).` + (li === L.length - 1 ? " Усі рівні пройдено!" : "");
+    $("#nx").disabled = li === L.length - 1; $$(".lv")[li].classList.add("done"); return; }
+  const near = L[li].sh.map((_, i) => match(i));
+  $("#fb").className = "fb info"; $("#fb").textContent = `Виконано: ${NAME[op]}.` + (near.every(Boolean) && L[li].order ? " Форми на місці — тепер зміни порядок об’єктів." : "");
+}
+$$("[data-op]").forEach(b => b.onclick = () => act(b.dataset.op));
+document.addEventListener("keydown", e => { const m = { ArrowLeft: "L", ArrowRight: "R", ArrowUp: "U", ArrowDown: "D" }[e.key]; if (m && !e.target.matches("input")) { e.preventDefault(); act(m); } });
+$("#reset").onclick = () => load(li); $("#nx").onclick = () => load(li + 1);
+$("#tBig").onclick = e => { const on = document.documentElement.classList.toggle("big"); e.target.setAttribute("aria-pressed", on); };
+$("#tCon").onclick = e => { const on = document.documentElement.classList.toggle("contrast"); e.target.setAttribute("aria-pressed", on); };
+window.GAME = { act, load, state: () => ({ li, cur, order, selI, moves, won }), sel: i => { selI = i; draw(); }, levels: L };
+load(0);
+</script>
+</body>
+</html>

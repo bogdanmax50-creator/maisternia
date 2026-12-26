@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор «Черепашка Python» · SIM-07-007 · Цифрова майстерня 7.12</title>
+<meta name="description" content="Навчальний симулятор для 7 класу: програми мовою Python з модулем turtle виконуються просто в браузері, покроково, з панеллю змінних і повідомленнями про помилки, як у Thonny.">
+<style>
+/* SIM-07-007. Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає. Підмножина Python: змінні, арифметика, рядки, print, input, модулі turtle, math, random. */
+:root{--c:#9333EA;--cd:#7E22CE;--ct:#F3E8FF;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--focus:#F59E0B}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#5B0FA8;--cd:#3F0A75}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+button,select,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+.tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 16px;background:#EDE9FE;border-bottom:2px solid var(--line)}
+.btn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:6px 11px;font-weight:700;cursor:pointer}.btn.primary{background:var(--c);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+.tools label{font-size:.9rem;color:var(--ink2)}
+#task{max-width:100%;min-width:0}.inrow input{min-width:0}
+main{max-width:1280px;margin:0 auto;padding:12px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;min-width:0}
+h2{font-size:1rem;margin:0 0 6px}
+.ed{display:flex;border:2px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.gut{background:#F1F5F9;color:#64748B;text-align:right;padding:8px 6px;font-family:"Courier New","Liberation Mono","DejaVu Sans Mono",monospace;font-size:15px;line-height:22px;user-select:none;min-width:2.8rem;overflow:hidden;white-space:pre}
+.gut .cur{background:#FDE68A;color:#000;font-weight:700;display:block}.gut .errl{background:var(--badt);color:var(--bad);font-weight:700;display:block}
+#code{flex:1;border:0;resize:vertical;min-height:330px;padding:8px 10px;font-family:"Courier New","Liberation Mono","DejaVu Sans Mono",monospace;font-size:15px;line-height:22px;white-space:pre;overflow:auto;tab-size:4;outline:none}
+#cv{width:100%;height:auto;display:block;border:2px solid var(--line);border-radius:10px;background:#fff}
+.shell{font-family:"Courier New","Liberation Mono","DejaVu Sans Mono",monospace;background:#0F172A;color:#E2E8F0;border-radius:10px;padding:8px 10px;white-space:pre-wrap;word-break:break-word;font-size:.9rem;min-height:6.5rem;max-height:15rem;overflow:auto}
+.shell .e{color:#FCA5A5}.shell .i{color:#93C5FD}.shell .h{color:#94A3B8}
+.inrow[hidden]{display:none}.inrow{display:flex;gap:6px;margin-top:6px}.inrow input{flex:1;border:2px solid var(--c);border-radius:8px;padding:5px 8px;font-family:"Courier New",monospace}
+table.vars{width:100%;border-collapse:collapse;font-size:.9rem}table.vars th,table.vars td{border:1px solid var(--line);padding:3px 6px;text-align:left}table.vars th{background:#F1F5F9}
+table.vars td.v{font-family:"Courier New","Liberation Mono",monospace}
+.task{background:var(--ct);border-left:8px solid var(--c);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.fb{border-radius:10px;padding:7px 10px;margin-top:8px;min-height:2.4rem}
+.fb.ok{background:var(--okt);border:2px solid var(--ok);color:#14532D}.fb.bad{background:var(--badt);border:2px solid var(--bad);color:#7F1D1D}.fb.info{background:#F1F5F9;border:2px solid var(--line)}
+.note{font-size:.86rem;color:var(--ink2)}
+.cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;margin-top:10px}
+@media (max-width:600px){.cols{grid-template-columns:minmax(0,1fr)}}
+footer{max-width:1280px;margin:0 auto;padding:8px 16px 22px;font-size:.8rem;color:var(--ink2)}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/SIM-07-007.html">← Про ресурс</a><a href="../../m/DM-07-012.html">Майстерня 7.12</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header><span class="badge">7 клас</span><h1>Цифрова майстерня № 7.12 · Симулятор «Черепашка Python»</h1>
+<button class="tbtn" id="tBig" aria-pressed="false">А+ Великий шрифт</button><button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button></header>
+<div class="tools" role="toolbar" aria-label="Керування програмою">
+  <label for="task">Завдання:</label><select id="task"></select>
+  <button class="btn primary" id="run" title="Запустити поточний скрипт (F5)">▶ Запустити</button>
+  <button class="btn" id="step" title="Виконати один рядок (F6)">⤵ Крок</button>
+  <button class="btn" id="stop" title="Зупинити">■ Стоп</button>
+  <button class="btn" id="check">✔ Перевірити</button>
+  <button class="btn" id="sample">Зразок</button>
+  <label for="speed">Швидкість:</label><select id="speed"><option value="1">повільно</option><option value="3" selected>нормально</option><option value="10">швидко</option><option value="0">миттєво</option></select>
+</div>
+<main>
+<section class="panel" aria-labelledby="hEd">
+  <div class="task" id="taskText" aria-live="polite"></div>
+  <h2 id="hEd">Редактор коду · main.py</h2>
+  <div class="ed"><div class="gut" id="gut" aria-hidden="true"></div><textarea id="code" spellcheck="false" aria-label="Текст програми мовою Python" autocomplete="off" autocapitalize="off"></textarea></div>
+  <p class="note">F5 — запустити, F6 — крок. Підтримано: змінні, арифметику (+ − * / // % **), рядки й зрізи, print, input, int, float, str, len, round, type, модулі turtle, math, random.</p>
+</section>
+<section class="panel" aria-labelledby="hCv">
+  <h2 id="hCv">Вікно черепашки</h2>
+  <svg id="cv" viewBox="-300 -230 600 460" role="img" aria-label="Полотно черепашки: початок координат у центрі"></svg>
+  <div class="cols">
+    <div><h2>Оболонка</h2><div class="shell" id="shell" role="log" aria-live="polite"></div>
+      <div class="inrow" id="inrow" hidden><input id="inp" aria-label="Введення даних для input()" placeholder="введи значення й натисни Enter"><button class="btn" id="inok">Enter</button></div></div>
+    <div><h2>Змінні</h2><table class="vars"><thead><tr><th>Ім’я</th><th>Значення</th><th>Тип</th></tr></thead><tbody id="vars"></tbody></table></div>
+  </div>
+  <div id="fb" class="fb info" role="status">Обери завдання, допиши програму й натисни «Запустити».</div>
+  <details style="margin-top:8px"><summary><b>Для вчителя</b></summary><p class="note">Симулятор виконує підмножину мови Python 3 так само, як Thonny: спершу перевіряє синтаксис усієї програми, потім виконує рядок за рядком; повідомлення про помилки — у форматі Python (Traceback, номер рядка, NameError, TypeError, ZeroDivisionError, ValueError, SyntaxError…). Геометрія черепашки (координати, кути, коло circle) — як у стандартному модулі turtle; малюнки зразкових програм звірено з результатами справжнього Python. Режим «Крок» з панеллю «Змінні» — аналог налагодження в Thonny (Морзе Н. В., Барна О. В. Інформатика, 7 кл. — Оріон, 2024, с. 205–206, 222–226, 231–233). Цикли й розгалуження в симуляторі не підтримано — їх вивчають у наступній майстерні в Thonny.</p></details>
+</section>
+</main>
+<footer>SIM-07-007 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. Без звуку. Це навчальна модель: справжні програми запускайте в Thonny. · «Цифрова майстерня вчителя інформатики», 2026–2027.</footer>
+<script>
+"use strict";
+const TASKS = [{"title": "Літера S", "text": "Допиши програму з підручника (мал. 28.3): черепашка малює літеру S зі сторонами по 50 кроків.", "start": "# Літера S (підручник, мал. 28.3)\nimport turtle\nturtle.shape('turtle')\nturtle.forward(50)\nturtle.left(90)\n# допиши решту команд\n", "sample": "# Літера S (підручник, мал. 28.3)\nimport turtle\nturtle.shape('turtle')\nturtle.forward(50)\nturtle.left(90)\nturtle.forward(50)\nturtle.left(90)\nturtle.forward(50)\nturtle.right(90)\nturtle.forward(50)\nturtle.right(90)\nturtle.forward(50)\n", "seg": [[0.0, 0.0, 50.0, 0.0, "black", 1], [50.0, 0.0, 50.0, 50.0, "black", 1], [50.0, 50.0, 0.0, 50.0, "black", 1], [0.0, 50.0, 0.0, 100.0, "black", 1], [0.0, 100.0, 50.0, 100.0, "black", 1]]}, {"title": "Квадрат із кольоровими сторонами", "text": "Завдання 10, с. 223: довжину й товщину вводить користувач; сторони — red, green, blue, orange.", "start": "# Квадрат із кольоровими сторонами (підручник, завдання 10, с. 223)\n# Заготовка: допиши команди там, де стоїть «...»\nimport turtle\na = int(input('Довжина сторони (50–300): '))\nh = int(input('Товщина пензлика (1–10): '))\nturtle.shape('arrow')\nturtle.width(h)\nturtle.color('red')\nturtle.forward(a)\nturtle.left(90)\nturtle.color('green')\n# ... друга сторона\n# ... третя сторона (колір 'blue')\n# ... четверта сторона (колір 'orange')\n", "sample": "# Квадрат із кольоровими сторонами (підручник, завдання 10, с. 223)\nimport turtle\na = int(input('Довжина сторони (50–300): '))\nh = int(input('Товщина пензлика (1–10): '))\nturtle.shape('arrow')\nturtle.width(h)\nturtle.color('red')\nturtle.forward(a)\nturtle.left(90)\nturtle.color('green')\nturtle.forward(a)\nturtle.left(90)\nturtle.color('blue')\nturtle.forward(a)\nturtle.left(90)\nturtle.color('orange')\nturtle.forward(a)\nturtle.left(90)\n", "rule": "square"}, {"title": "Літера П", "text": "Мініпроєкт «Абетка» (с. 224): літера П висотою v і шириною s. Використай змінні в командах.", "start": "# Літера П\nimport turtle\nv = 120          # висота літери\ns = 70           # ширина літери\nturtle.width(8)\nturtle.color('purple')\nturtle.left(90)\n# допиши команди\n", "sample": "# Літера П (мініпроєкт «Абетка», завдання 13, с. 224)\nimport turtle\nv = 120          # висота літери\ns = 70           # ширина літери\nturtle.width(8)\nturtle.color('purple')\nturtle.left(90)\nturtle.forward(v)\nturtle.right(90)\nturtle.forward(s)\nturtle.right(90)\nturtle.forward(v)\n", "seg": [[0.0, 0.0, 0.0, 120.0, "purple", 8], [0.0, 120.0, 70.0, 120.0, "purple", 8], [70.0, 120.0, 70.0, 0.0, "purple", 8]]}, {"title": "Будиночок", "text": "Квадрат зі стороною a = 100 із жовтою заливкою і червоний дах-трикутник висотою 60. Використай begin_fill(), end_fill(), penup(), goto().", "start": "# Будиночок\nimport turtle\na = 100\nturtle.width(3)\nturtle.color('brown', 'yellow')\nturtle.begin_fill()\n# стіни: чотири сторони квадрата\nturtle.end_fill()\n# дах\n", "sample": "# Будиночок: квадрат і дах із заливкою\nimport turtle\na = 100\nturtle.width(3)\nturtle.color('brown', 'yellow')\nturtle.begin_fill()\nturtle.forward(a)\nturtle.left(90)\nturtle.forward(a)\nturtle.left(90)\nturtle.forward(a)\nturtle.left(90)\nturtle.forward(a)\nturtle.left(90)\nturtle.end_fill()\nturtle.penup()\nturtle.goto(0, a)\nturtle.pendown()\nturtle.color('darkred', 'red')\nturtle.begin_fill()\nturtle.goto(a / 2, a + 60)\nturtle.goto(a, a)\nturtle.goto(0, a)\nturtle.end_fill()\n", "seg": [[0.0, 0.0, 100.0, 0.0, "brown", 3], [100.0, 0.0, 100.0, 100.0, "brown", 3], [100.0, 100.0, 0.0, 100.0, "brown", 3], [0.0, 100.0, 0.0, 0.0, "brown", 3], [0.0, 100.0, 50.0, 160.0, "darkred", 3], [50.0, 160.0, 100.0, 100.0, "darkred", 3], [100.0, 100.0, 0.0, 100.0, "darkred", 3]]}, {"title": "Сходинки", "text": "Три сходинки заввишки й завширшки k = 40.", "start": "# Сходинки\nimport turtle\nk = 40\nturtle.width(4)\nturtle.color('teal')\n# допиши команди\n", "sample": "# Сходинки (змінні в командах)\nimport turtle\nk = 40\nturtle.width(4)\nturtle.color('teal')\nturtle.left(90)\nturtle.forward(k)\nturtle.right(90)\nturtle.forward(k)\nturtle.left(90)\nturtle.forward(k)\nturtle.right(90)\nturtle.forward(k)\nturtle.left(90)\nturtle.forward(k)\nturtle.right(90)\nturtle.forward(k)\n", "seg": [[0.0, 0.0, 0.0, 40.0, "teal", 4], [0.0, 40.0, 40.0, 40.0, "teal", 4], [40.0, 40.0, 40.0, 80.0, "teal", 4], [40.0, 80.0, 80.0, 80.0, "teal", 4], [80.0, 80.0, 80.0, 120.0, "teal", 4], [80.0, 120.0, 120.0, 120.0, "teal", 4]]}, {"title": "Власна літера", "text": "Придумай програму для своєї літери української абетки (мініпроєкт, завдання 13). Мінімум 3 відрізки.", "start": "# Моя літера\nimport turtle\nturtle.width(6)\n", "sample": "# Літера П (мініпроєкт «Абетка», завдання 13, с. 224)\nimport turtle\nv = 120          # висота літери\ns = 70           # ширина літери\nturtle.width(8)\nturtle.color('purple')\nturtle.left(90)\nturtle.forward(v)\nturtle.right(90)\nturtle.forward(s)\nturtle.right(90)\nturtle.forward(v)\n", "free": true}];
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/* ---------------- значення Python ---------------- */
+const I = v => ({ t: "int", v }), F = v => ({ t: "float", v }), S = v => ({ t: "str", v }), B = v => ({ t: "bool", v }), NONE = { t: "NoneType", v: null };
+class PyErr extends Error { constructor(type, msg, line) { super(msg); this.type = type; this.pyline = line; } }
+class NeedInput extends Error {}
+const isNum = x => x.t === "int" || x.t === "float" || x.t === "bool";
+const num = x => x.t === "bool" ? (x.v ? 1 : 0) : x.v;
+function fstr(v) { if (!isFinite(v)) return v > 0 ? "inf" : (v < 0 ? "-inf" : "nan"); if (Number.isInteger(v) && Math.abs(v) < 1e16) return v.toFixed(1);
+  let s = String(v); if (/e/.test(s)) { s = s.replace(/e([+-])(\d)$/, "e$10$2"); } return s; }
+function pstr(x) { switch (x.t) { case "int": return String(x.v); case "float": return fstr(x.v); case "str": return x.v; case "bool": return x.v ? "True" : "False"; case "NoneType": return "None";
+  case "type": return `<class '${x.v}'>`; case "module": return `<module '${x.v}'>`; case "tuple": return "(" + x.v.map(prepr).join(", ") + ")"; default: return String(x.v); } }
+function prepr(x) { if (x.t === "str") { const q = x.v.includes("'") && !x.v.includes('"') ? '"' : "'"; return q + x.v.replace(/\\/g, "\\\\").replace(/\n/g, "\\n") + q; } return pstr(x); }
+const tname = x => x.t;
+
+/* ---------------- лексер ---------------- */
+const KW = new Set(["False", "None", "True", "and", "as", "assert", "async", "await", "break", "class", "continue", "def", "del", "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in", "is", "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while", "with", "yield"]);
+function lex(line, ln) {
+  const toks = []; let i = 0;
+  while (i < line.length) {
+    const ch = line[i];
+    if (ch === " " || ch === "\t") { i++; continue; }
+    if (ch === "#") break;
+    if (ch === "'" || ch === '"') {
+      let j = i + 1, s = "";
+      while (j < line.length && line[j] !== ch) { if (line[j] === "\\" && j + 1 < line.length) { const n = line[j + 1]; s += n === "n" ? "\n" : n === "t" ? "\t" : n; j += 2; } else s += line[j++]; }
+      if (j >= line.length) throw new PyErr("SyntaxError", `unterminated string literal (detected at line ${ln})`, ln);
+      toks.push({ k: "str", v: s, c: i }); i = j + 1; continue;
+    }
+    let m = /^(\d+\.\d*(?:[eE][+-]?\d+)?|\.\d+(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+|\d+)/.exec(line.slice(i));
+    if (m) { const t = m[1]; toks.push({ k: "num", v: /[.eE]/.test(t) ? F(parseFloat(t)) : I(parseInt(t, 10)), c: i }); i += t.length; if (/^[\p{L}_]/u.test(line.slice(i))) throw new PyErr("SyntaxError", "invalid decimal literal", ln); continue; }
+    m = /^[\p{L}_][\p{L}\p{N}_]*/u.exec(line.slice(i));
+    if (m) { toks.push({ k: KW.has(m[0]) && !["True", "False", "None"].includes(m[0]) ? "kw" : "name", v: m[0], c: i }); i += m[0].length; continue; }
+    m = /^(\*\*=|\/\/=|\*\*|\/\/|\+=|-=|\*=|\/=|%=|==|!=|<=|>=|[+\-*\/%()[\],.=:<>])/.exec(line.slice(i));
+    if (m) { toks.push({ k: "op", v: m[0], c: i }); i += m[0].length; continue; }
+    throw new PyErr("SyntaxError", `invalid character '${ch}' (U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, "0")})`, ln);
+  }
+  return toks;
+}
+
+/* ---------------- парсер (рядок → дерево) ---------------- */
+function parseLine(raw, ln) {
+  if (/^\s+\S/.test(raw) && !/^\s+#/.test(raw)) throw new PyErr("IndentationError", "unexpected indent", ln);
+  const toks = lex(raw, ln); if (!toks.length) return null;
+  let p = 0; const peek = () => toks[p], next = () => toks[p++], isOp = v => toks[p] && toks[p].k === "op" && toks[p].v === v;
+  const bad = () => { const t = toks[p]; if (!t) { const opens = toks.filter(x => x.k === "op" && "([".includes(x.v)).length - toks.filter(x => x.k === "op" && ")]".includes(x.v)).length;
+      if (opens > 0) { const o = [...toks].reverse().find(x => x.k === "op" && "([".includes(x.v)); throw new PyErr("SyntaxError", `'${o.v}' was never closed`, ln); } }
+    throw new PyErr("SyntaxError", "invalid syntax", ln); };
+  function expect(v) { if (!isOp(v)) bad(); next(); }
+  function atom() {
+    const t = next(); if (!t) bad();
+    let e;
+    if (t.k === "num") e = { k: "lit", v: t.v };
+    else if (t.k === "str") { let s = t.v; while (peek() && peek().k === "str") s += next().v; e = { k: "lit", v: S(s) }; }
+    else if (t.k === "name") e = t.v === "True" ? { k: "lit", v: B(true) } : t.v === "False" ? { k: "lit", v: B(false) } : t.v === "None" ? { k: "lit", v: NONE } : { k: "name", n: t.v };
+    else if (t.k === "op" && t.v === "(") { const items = []; if (!isOp(")")) { items.push(expr()); while (isOp(",")) { next(); if (isOp(")")) break; items.push(expr()); } } expect(")"); e = items.length === 1 ? items[0] : { k: "tuple", items }; }
+    else { p--; bad(); }
+    for (;;) {
+      if (isOp(".")) { next(); const a = next(); if (!a || a.k !== "name") { p--; bad(); } e = { k: "attr", o: e, a: a.v }; }
+      else if (isOp("(")) { next(); const args = [], kw = {}; while (!isOp(")")) { if (peek() && peek().k === "name" && toks[p + 1] && toks[p + 1].k === "op" && toks[p + 1].v === "=") { const n = next().v; next(); kw[n] = expr(); } else args.push(expr()); if (isOp(",")) next(); else break; } expect(")"); e = { k: "call", f: e, args, kw }; }
+      else if (isOp("[")) { next(); let a = null, b = null, c = null, sl = false; if (!isOp(":")) a = expr(); if (isOp(":")) { sl = true; next(); if (!isOp("]") && !isOp(":")) b = expr(); if (isOp(":")) { next(); if (!isOp("]")) c = expr(); } } expect("]"); e = sl ? { k: "slice", o: e, a, b, c } : { k: "index", o: e, i: a }; }
+      else break;
+    }
+    return e;
+  }
+  function power() { let b = atom(); if (isOp("**")) { next(); const ex = unary(); b = { k: "bin", op: "**", l: b, r: ex }; } return b; }
+  function unary() { if (isOp("-") || isOp("+")) { const op = next().v; return { k: "un", op, e: unary() }; } return power(); }
+  function term() { let l = unary(); while (isOp("*") || isOp("/") || isOp("//") || isOp("%")) { const op = next().v; l = { k: "bin", op, l, r: unary() }; } return l; }
+  function arith() { let l = term(); while (isOp("+") || isOp("-")) { const op = next().v; l = { k: "bin", op, l, r: term() }; } return l; }
+  function comp() { let l = arith(); if (isOp("<") || isOp(">") || isOp("<=") || isOp(">=") || isOp("==") || isOp("!=")) { const op = next().v; l = { k: "cmp", op, l, r: arith() }; } return l; }
+  function expr() { return comp(); }
+  let st;
+  const t0 = toks[0];
+  if (t0.k === "kw" && t0.v === "import") { next(); const n = next(); if (!n || n.k !== "name") { p--; bad(); } st = { k: "import", n: n.v }; }
+  else if (t0.k === "kw") { if (["for", "while", "if", "def", "elif", "else"].includes(t0.v)) throw new PyErr("SyntaxError", `конструкцію «${t0.v}» цей симулятор не підтримує — її вивчають у наступній майстерні (Thonny)`, ln); bad(); }
+  else if (t0.k === "name" && toks[1] && toks[1].k === "op" && toks[1].v === "=") { next(); next(); st = { k: "assign", n: t0.v, e: expr() }; }
+  else if (t0.k === "name" && toks[1] && toks[1].k === "op" && /^(\+|-|\*|\/|\/\/|%|\*\*)=$/.test(toks[1].v)) { next(); const op = next().v.slice(0, -1); st = { k: "assign", n: t0.v, e: { k: "bin", op, l: { k: "name", n: t0.v }, r: expr() } }; }
+  else { const e = expr(); if (isOp("=")) throw new PyErr("SyntaxError", "cannot assign to expression here. Maybe you meant '==' instead of '='?", ln); st = { k: "expr", e }; }
+  if (p < toks.length) bad();
+  st.line = ln; st.src = raw.trim(); return st;
+}
+
+/* ---------------- черепашка ---------------- */
+const TT = { x: 0, y: 0, h: 0, down: true, pc: "black", fc: "black", w: 1, fill: null, shape: "classic", visible: true };
+let SEGS = [], FILLS = [], TEXTS = [], BG = "#ffffff";
+function tReset() { Object.assign(TT, { x: 0, y: 0, h: 0, down: true, pc: "black", fc: "black", w: 1, fill: null, shape: "classic", visible: true }); SEGS = []; FILLS = []; TEXTS = []; BG = "#ffffff"; }
+const r6 = v => Math.round(v * 1e6) / 1e6 + 0;
+function tMove(nx, ny) { if (TT.down) SEGS.push([r6(TT.x), r6(TT.y), r6(nx), r6(ny), TT.pc, TT.w]); if (TT.fill) TT.fill.push([r6(nx), r6(ny)]); TT.x = nx; TT.y = ny; }
+function tFd(d) { const a = TT.h * Math.PI / 180; tMove(TT.x + d * Math.cos(a), TT.y + d * Math.sin(a)); }
+function tLeft(a) { TT.h = ((TT.h + a) % 360 + 360) % 360; }
+function tCircle(radius, extent) { if (extent === undefined) extent = 360; const frac = Math.abs(extent) / 360; const steps = 1 + Math.floor(Math.min(11 + Math.abs(radius) / 6, 59) * frac);
+  let w = extent / steps, w2 = 0.5 * w, l = 2 * radius * Math.sin(w2 * Math.PI / 180); if (radius < 0) { l = -l; w = -w; w2 = -w2; } tLeft(w2); for (let i = 0; i < steps; i++) { tFd(l); tLeft(w); } tLeft(-w2); }
+function okColor(c, ln) { const s = new Option().style; s.color = c; if (!s.color && !/^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(c)) throw new PyErr("turtle.TurtleGraphicsError", `bad color string: ${c}`, ln); return c; }
+function needNum(x, fn, ln) { if (!isNum(x)) throw new PyErr("TypeError", `${fn}(): аргумент має бути числом, а не '${tname(x)}'`, ln); return num(x); }
+const TURTLE = {
+  forward: (a, ln) => { tFd(needNum(a[0], "forward", ln)); }, backward: (a, ln) => { tFd(-needNum(a[0], "backward", ln)); },
+  left: (a, ln) => { tLeft(needNum(a[0], "left", ln)); }, right: (a, ln) => { tLeft(-needNum(a[0], "right", ln)); },
+  penup: () => { TT.down = false; }, pendown: () => { TT.down = true; },
+  goto: (a, ln) => { let x = a[0], y = a[1]; if (a.length === 1 && x.t === "tuple") { y = x.v[1]; x = x.v[0]; } tMove(needNum(x, "goto", ln), needNum(y, "goto", ln)); },
+  setheading: (a, ln) => { TT.h = ((needNum(a[0], "setheading", ln) % 360) + 360) % 360; }, home: () => { tMove(0, 0); TT.h = 0; },
+  color: (a, ln) => { if (a.length === 1) TT.pc = TT.fc = okColor(pstr(a[0]), ln); else if (a.length === 2) { TT.pc = okColor(pstr(a[0]), ln); TT.fc = okColor(pstr(a[1]), ln); } },
+  pencolor: (a, ln) => { TT.pc = okColor(pstr(a[0]), ln); }, fillcolor: (a, ln) => { TT.fc = okColor(pstr(a[0]), ln); },
+  width: (a, ln) => { TT.w = needNum(a[0], "width", ln); },
+  begin_fill: () => { TT.fill = [[r6(TT.x), r6(TT.y)]]; }, end_fill: () => { if (TT.fill && TT.fill.length > 2) FILLS.push({ pts: TT.fill, c: TT.fc, at: SEGS.length }); TT.fill = null; },
+  circle: (a, ln) => { tCircle(needNum(a[0], "circle", ln), a[1] ? needNum(a[1], "circle", ln) : undefined); },
+  shape: (a) => { if (a[0]) TT.shape = pstr(a[0]); }, speed: () => {}, hideturtle: () => { TT.visible = false; }, showturtle: () => { TT.visible = true; }, stamp: () => {}, done: () => {}, mainloop: () => {},
+  bgcolor: (a, ln) => { BG = okColor(pstr(a[0]), ln); }, write: (a) => { TEXTS.push({ x: TT.x, y: TT.y, s: pstr(a[0]), c: TT.pc, at: SEGS.length }); },
+  position: () => ({ t: "tuple", v: [F(TT.x), F(TT.y)] }), heading: () => F(TT.h), xcor: () => F(TT.x), ycor: () => F(TT.y)
+};
+const ALIAS = { fd: "forward", bk: "backward", back: "backward", lt: "left", rt: "right", pu: "penup", up: "penup", pd: "pendown", down: "pendown", setpos: "goto", setposition: "goto", seth: "setheading", pensize: "width", ht: "hideturtle", st: "showturtle", pos: "position" };
+function factorial(n) { let r = 1; for (let i = 2; i <= n; i++) r *= i; return r; }
+const MODS = {
+  turtle: n => { const f = TURTLE[ALIAS[n] || n]; return f ? { t: "fn", v: (a, kw, ln) => { const r = f(a, ln); return r || NONE; }, n: "turtle." + n } : null; },
+  random: n => n === "randint" ? { t: "fn", v: (a, kw, ln) => { const lo = needNum(a[0], "randint", ln), hi = needNum(a[1], "randint", ln); return I(lo + Math.floor(Math.random() * (hi - lo + 1))); }, n } : null
+};
+function mathFn(n) { const tbl = { sqrt: (a, kw, ln) => { const x = needNum(a[0], "sqrt", ln); if (x < 0) throw new PyErr("ValueError", "math domain error", ln); return F(Math.sqrt(x)); },
+  factorial: (a, kw, ln) => { const x = a[0]; if (x.t !== "int") throw new PyErr("TypeError", "'float' object cannot be interpreted as an integer", ln); if (x.v < 0) throw new PyErr("ValueError", "factorial() not defined for negative values", ln); return I(factorial(x.v)); },
+  fabs: (a, kw, ln) => F(Math.abs(needNum(a[0], "fabs", ln))), ceil: (a, kw, ln) => I(Math.ceil(needNum(a[0], "ceil", ln))), floor: (a, kw, ln) => I(Math.floor(needNum(a[0], "floor", ln))) };
+  return tbl[n] ? { t: "fn", v: tbl[n], n } : (n === "pi" ? F(Math.PI) : null); }
+MODS.math = mathFn;
+
+/* ---------------- інтерпретатор ---------------- */
+let VARS = {}, INQ = [], OUT = [], LINES = [];
+function roundHalfEven(x) { const f = Math.floor(x), d = x - f; if (d > 0.5) return f + 1; if (d < 0.5) return f; return f % 2 === 0 ? f : f + 1; }
+function pyRound(x, nd) { if (nd === undefined) return roundHalfEven(x); const m = Math.pow(10, nd), y = x * m; if (Number.isInteger(y * 2) && !Number.isInteger(y)) return roundHalfEven(y) / m; return Number(x.toFixed(Math.max(0, nd))); }
+const BUILTIN = {
+  print: (a, kw, ln) => { const sep = kw.sep ? pstr(kw.sep) : " ", end = kw.end ? pstr(kw.end) : "\n"; OUT.push([a.map(pstr).join(sep) + end, ""]); return NONE; },
+  input: (a, kw, ln) => { if (!INQ.length) throw new NeedInput(a[0] ? pstr(a[0]) : ""); const v = INQ.shift(); OUT.push([(a[0] ? pstr(a[0]) : ""), ""], [v + "\n", "i"]); return S(v); },
+  int: (a, kw, ln) => { const x = a[0]; if (!x) return I(0); if (x.t === "str") { if (!/^\s*[+-]?\d+\s*$/.test(x.v)) throw new PyErr("ValueError", `invalid literal for int() with base 10: ${prepr(x)}`, ln); return I(parseInt(x.v, 10)); }
+    if (isNum(x)) return I(Math.trunc(num(x))); throw new PyErr("TypeError", `int() argument must be a string, a bytes-like object or a real number, not '${tname(x)}'`, ln); },
+  float: (a, kw, ln) => { const x = a[0]; if (!x) return F(0); if (x.t === "str") { if (!/^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/.test(x.v)) throw new PyErr("ValueError", `could not convert string to float: ${prepr(x)}`, ln); return F(parseFloat(x.v)); }
+    if (isNum(x)) return F(num(x)); throw new PyErr("TypeError", `float() argument must be a string or a real number, not '${tname(x)}'`, ln); },
+  str: (a) => S(a[0] ? pstr(a[0]) : ""),
+  len: (a, kw, ln) => { const x = a[0]; if (x.t !== "str") throw new PyErr("TypeError", `object of type '${tname(x)}' has no len()`, ln); return I([...x.v].length); },
+  abs: (a, kw, ln) => { const x = a[0]; if (!isNum(x)) throw new PyErr("TypeError", `bad operand type for abs(): '${tname(x)}'`, ln); return x.t === "float" ? F(Math.abs(x.v)) : I(Math.abs(num(x))); },
+  round: (a, kw, ln) => { const x = a[0]; if (!isNum(x)) throw new PyErr("TypeError", `type ${tname(x)} doesn't define __round__ method`, ln); if (a.length > 1) { const r = pyRound(num(x), num(a[1])); return x.t === "int" ? I(r) : F(r); } return I(pyRound(num(x))); },
+  type: (a) => ({ t: "type", v: tname(a[0]) }),
+  ord: (a, kw, ln) => { const x = a[0]; if (x.t !== "str" || [...x.v].length !== 1) throw new PyErr("TypeError", `ord() expected a character, but string of length ${x.t === "str" ? [...x.v].length : "?"} found`, ln); return I(x.v.codePointAt(0)); },
+  chr: (a, kw, ln) => S(String.fromCodePoint(needNum(a[0], "chr", ln)))
+};
+function binop(op, l, r, ln) {
+  const TE = () => { throw new PyErr("TypeError", l.t === "str" && op === "+" && r.t !== "str" ? `can only concatenate str (not "${tname(r)}") to str` : `unsupported operand type(s) for ${op}: '${tname(l)}' and '${tname(r)}'`, ln); };
+  if (l.t === "str" || r.t === "str") {
+    if (op === "+" && l.t === "str" && r.t === "str") return S(l.v + r.v);
+    if (op === "*" && l.t === "str" && (r.t === "int" || r.t === "bool")) return S(l.v.repeat(Math.max(0, num(r))));
+    if (op === "*" && r.t === "str" && (l.t === "int" || l.t === "bool")) return S(r.v.repeat(Math.max(0, num(l))));
+    if (op === "%" && l.t === "str") { if (!/%[sdif%]/.test(l.v)) throw new PyErr("TypeError", "not all arguments converted during string formatting", ln); return S(l.v.replace(/%[sdif]/, pstr(r))); }
+    if (op === "*" && (l.t === "float" || r.t === "float")) throw new PyErr("TypeError", "can't multiply sequence by non-int of type 'float'", ln);
+    TE();
+  }
+  if (!isNum(l) || !isNum(r)) TE();
+  const a = num(l), b = num(r), fl = l.t === "float" || r.t === "float";
+  switch (op) {
+    case "+": return fl ? F(a + b) : I(a + b); case "-": return fl ? F(a - b) : I(a - b); case "*": return fl ? F(a * b) : I(a * b);
+    case "/": if (b === 0) throw new PyErr("ZeroDivisionError", "division by zero", ln); return F(a / b);
+    case "//": if (b === 0) throw new PyErr("ZeroDivisionError", fl ? "float floor division by zero" : "integer division or modulo by zero", ln); return fl ? F(Math.floor(a / b)) : I(Math.floor(a / b));
+    case "%": if (b === 0) throw new PyErr("ZeroDivisionError", fl ? "float modulo" : "integer modulo by zero", ln); { const m = a - b * Math.floor(a / b); return fl ? F(m) : I(m); }
+    case "**": if (a === 0 && b < 0) throw new PyErr("ZeroDivisionError", "0.0 cannot be raised to a negative power", ln); return (fl || b < 0) ? F(Math.pow(a, b)) : I(Math.pow(a, b));
+  }
+}
+function cmp(op, l, r, ln) {
+  let a, b;
+  if (isNum(l) && isNum(r)) { a = num(l); b = num(r); } else if (l.t === "str" && r.t === "str") { a = l.v; b = r.v; }
+  else { if (op === "==") return B(false); if (op === "!=") return B(true); throw new PyErr("TypeError", `'${op}' not supported between instances of '${tname(l)}' and '${tname(r)}'`, ln); }
+  return B({ "<": a < b, ">": a > b, "<=": a <= b, ">=": a >= b, "==": a === b, "!=": a !== b }[op]);
+}
+function strIdx(s, i, ln) { const ch = [...s]; let k = num(i); if (k < 0) k += ch.length; if (k < 0 || k >= ch.length) throw new PyErr("IndexError", "string index out of range", ln); return S(ch[k]); }
+function strSlice(s, a, b, c) { const ch = [...s], n = ch.length; const st = c === null ? 1 : c; let lo, hi;
+  const norm = (v, d) => { if (v === null) return d; v = v < 0 ? v + n : v; return v; };
+  if (st > 0) { lo = Math.min(Math.max(norm(a, 0), 0), n); hi = Math.min(Math.max(norm(b, n), 0), n); let r = ""; for (let i = lo; i < hi; i += st) r += ch[i]; return S(r); }
+  lo = a === null ? n - 1 : Math.min(Math.max(norm(a, n - 1), -1), n - 1); hi = b === null ? -1 : Math.min(Math.max(norm(b, -1), -1), n - 1); let r = ""; for (let i = lo; i > hi; i += st) r += ch[i]; return S(r); }
+function ev(e, ln) {
+  switch (e.k) {
+    case "lit": return e.v;
+    case "tuple": return { t: "tuple", v: e.items.map(x => ev(x, ln)) };
+    case "name": if (e.n in VARS) return VARS[e.n]; if (e.n in BUILTIN) return { t: "fn", v: BUILTIN[e.n], n: e.n };
+      throw new PyErr("NameError", `name '${e.n}' is not defined` + (e.n === "inrut" || e.n === "imput" ? ". Did you mean: 'input'?" : e.n === "pritn" || e.n === "prnt" ? ". Did you mean: 'print'?" : ""), ln);
+    case "attr": { const o = ev(e.o, ln); if (o.t === "module") { const r = MODS[o.v](e.a); if (!r) throw new PyErr("AttributeError", `module '${o.v}' has no attribute '${e.a}'`, ln); return r; }
+      throw new PyErr("AttributeError", `'${tname(o)}' object has no attribute '${e.a}'`, ln); }
+    case "call": { const f = ev(e.f, ln); if (f.t !== "fn") throw new PyErr("TypeError", `'${tname(f)}' object is not callable`, ln); const a = e.args.map(x => ev(x, ln)), kw = {}; for (const k in e.kw) kw[k] = ev(e.kw[k], ln); return f.v(a, kw, ln); }
+    case "un": { const v = ev(e.e, ln); if (!isNum(v)) throw new PyErr("TypeError", `bad operand type for unary ${e.op}: '${tname(v)}'`, ln); return e.op === "-" ? (v.t === "float" ? F(-v.v) : I(-num(v))) : v; }
+    case "bin": return binop(e.op, ev(e.l, ln), ev(e.r, ln), ln);
+    case "cmp": return cmp(e.op, ev(e.l, ln), ev(e.r, ln), ln);
+    case "index": { const o = ev(e.o, ln), i = ev(e.i, ln); if (o.t !== "str") throw new PyErr("TypeError", `'${tname(o)}' object is not subscriptable`, ln); if (i.t !== "int") throw new PyErr("TypeError", "string indices must be integers, not '" + tname(i) + "'", ln); return strIdx(o.v, i, ln); }
+    case "slice": { const o = ev(e.o, ln); if (o.t !== "str") throw new PyErr("TypeError", `'${tname(o)}' object is not subscriptable`, ln); const g = x => x ? num(ev(x, ln)) : null; return strSlice(o.v, g(e.a), g(e.b), g(e.c)); }
+  }
+}
+function exec(st) {
+  const ln = st.line;
+  if (st.k === "import") { if (!MODS[st.n]) throw new PyErr("ModuleNotFoundError", `No module named '${st.n}'`, ln); VARS[st.n] = { t: "module", v: st.n }; return; }
+  if (st.k === "assign") { VARS[st.n] = ev(st.e, ln); return; }
+  ev(st.e, ln);
+}
+
+/* ---------------- керування виконанням ---------------- */
+let PROG = [], pc = 0, running = false, stepping = false, timer = null, anim = null, errLine = 0;
+function compile(src) { LINES = src.replace(/\r/g, "").split("\n"); const prog = []; LINES.forEach((raw, k) => { const st = parseLine(raw, k + 1); if (st) prog.push(st); }); return prog; }
+function tbText(e) { const src = (LINES[e.pyline - 1] || "").trim();
+  if (e.type === "SyntaxError" || e.type === "IndentationError") return `  File "main.py", line ${e.pyline}\n    ${src}\n${e.type}: ${e.message}`;
+  return `Traceback (most recent call last):\n  File "main.py", line ${e.pyline}, in <module>\n    ${src}\n${e.type}: ${e.message}`; }
+function resetRun() { VARS = {}; OUT = []; tReset(); pc = 0; errLine = 0; draw(); renderShell(); renderVars(); gutter(); }
+function start(stepMode) {
+  stop(true); resetRun(); INQ = [];
+  try { PROG = compile($("#code").value); } catch (e) { if (!(e instanceof PyErr)) throw e; OUT.push([tbText(e), "e"]); errLine = e.pyline; renderShell(); gutter(); fb("bad", `✘ ${e.type} у рядку ${e.pyline}: програма не запустилась. Виправ запис і запусти знову.`); return false; }
+  running = true; stepping = stepMode; OUT.push([`>>> %Run main.py\n`, "h"]); renderShell();
+  if (stepMode) { gutter(); fb("info", "Режим «Крок»: натискай «Крок» (F6), щоб виконати наступний рядок. Стеж за змінними."); return true; }
+  loop(); return true;
+}
+function speed() { return +$("#speed").value; }
+function runOne() {
+  if (pc >= PROG.length) { finish(); return false; }
+  const st = PROG[pc], before = SEGS.length;
+  try { exec(st); }
+  catch (e) {
+    if (e instanceof NeedInput) { askInput(e.message); return false; }
+    if (!(e instanceof PyErr)) { e = new PyErr("RuntimeError", String(e.message || e), st.line); }
+    OUT.push([tbText(e), "e"]); errLine = e.pyline; running = false; renderShell(); renderVars(); draw(); gutter();
+    fb("bad", `✘ ${e.type} у рядку ${e.pyline}. Прочитай повідомлення в Оболонці.`); return false;
+  }
+  pc++; renderShell(); renderVars(); gutter();
+  const added = SEGS.length - before; draw(added > 0 && speed() > 0 ? before : null);
+  return true;
+}
+function loop() {
+  if (!running || stepping) return;
+  if (speed() === 0) { let n = 0; while (running && runOne() && n++ < 100000) {} return; }
+  const ok = runOne(); if (!ok) return;
+  timer = setTimeout(loop, 420 / speed());
+}
+function finish() { running = false; stepping = false; gutter(); draw(); if (!OUT.some(o => o[1] === "e")) fb("info", "Програму виконано. Натисни «Перевірити», щоб звірити малюнок із завданням."); }
+function stop(silent) { clearTimeout(timer); if (anim) cancelAnimationFrame(anim); anim = null; running = false; stepping = false; $("#inrow").hidden = true; if (!silent) { fb("info", "Виконання зупинено."); gutter(); } }
+function askInput(prompt) { $("#inrow").hidden = false; $("#inp").value = ""; $("#inp").focus(); OUT.push([prompt, ""]); renderShell(); OUT.pop(); fb("info", "Програма чекає введення даних: введи значення внизу Оболонки й натисни Enter."); }
+function submitInput() { const v = $("#inp").value; $("#inrow").hidden = true; INQ.push(v); if (runOne()) { if (stepping) return; loop(); } }
+
+/* ---------------- відображення ---------------- */
+function renderShell() { $("#shell").innerHTML = OUT.map(o => `<span class="${o[1]}">${esc(o[0])}</span>`).join(""); $("#shell").scrollTop = 1e9; }
+function renderVars() { const ks = Object.keys(VARS).filter(k => VARS[k].t !== "module"); $("#vars").innerHTML = ks.length ? ks.map(k => `<tr><td>${esc(k)}</td><td class="v">${esc(prepr(VARS[k]))}</td><td>${VARS[k].t}</td></tr>`).join("") : '<tr><td colspan="3" class="note">змінних ще немає</td></tr>'; }
+function gutter() { const n = $("#code").value.split("\n").length; const cur = (running && stepping && PROG[pc]) ? PROG[pc].line : 0;
+  $("#gut").innerHTML = Array.from({ length: n }, (_, k) => k + 1 === cur ? `<span class="cur">${k + 1}</span>` : k + 1 === errLine ? `<span class="errl">${k + 1}</span>` : `<span>${k + 1}</span>`).join("\n"); $("#gut").scrollTop = $("#code").scrollTop; }
+function turtleIcon() { const a = -TT.h, x = TT.x, y = -TT.y;
+  if (!TT.visible) return ""; if (TT.shape === "turtle") return `<g transform="translate(${x} ${y}) rotate(${a})"><ellipse rx="10" ry="8" fill="#16A34A" stroke="#14532D" stroke-width="1.5"/><circle cx="12" cy="0" r="4" fill="#16A34A" stroke="#14532D"/><circle cx="-4" cy="-9" r="3" fill="#16A34A"/><circle cx="-4" cy="9" r="3" fill="#16A34A"/><circle cx="5" cy="-9" r="3" fill="#16A34A"/><circle cx="5" cy="9" r="3" fill="#16A34A"/></g>`;
+  return `<g transform="translate(${x} ${y}) rotate(${a})"><polygon points="12,0 -8,-7 -4,0 -8,7" fill="${TT.pc}" stroke="#111" stroke-width="1"/></g>`; }
+function draw(animFrom) {
+  let g = `<rect x="-300" y="-230" width="600" height="460" fill="${BG}"/>`;
+  for (let x = -300; x <= 300; x += 20) g += `<line x1="${x}" y1="-230" x2="${x}" y2="230" stroke="${x === 0 ? "#CBD5E1" : "#F1F5F9"}" stroke-width="1"/>`;
+  for (let y = -220; y <= 220; y += 20) g += `<line x1="-300" y1="${y}" x2="300" y2="${y}" stroke="${y === 0 ? "#CBD5E1" : "#F1F5F9"}" stroke-width="1"/>`;
+  g += `<text x="292" y="-6" font-size="11" fill="#94A3B8" text-anchor="end">x</text><text x="6" y="-218" font-size="11" fill="#94A3B8">y</text>`;
+  const segs = animFrom === null || animFrom === undefined ? SEGS : SEGS.slice(0, animFrom);
+  FILLS.filter(f => f.at <= segs.length).forEach(f => g += `<polygon points="${f.pts.map(p => p[0] + "," + (-p[1])).join(" ")}" fill="${f.c}"/>`);
+  segs.forEach(s => g += `<line x1="${s[0]}" y1="${-s[1]}" x2="${s[2]}" y2="${-s[3]}" stroke="${s[4]}" stroke-width="${Math.max(1, s[5])}" stroke-linecap="round"/>`);
+  TEXTS.filter(t => t.at <= segs.length).forEach(t => g += `<text x="${t.x}" y="${-t.y}" font-size="14" fill="${t.c}">${esc(t.s)}</text>`);
+  $("#cv").innerHTML = g + `<g id="anim"></g>` + turtleIcon();
+  if (animFrom !== null && animFrom !== undefined) animate(animFrom);
+}
+function animate(from) {
+  const todo = SEGS.slice(from); let k = 0, t0 = null; const dur = 380 / speed();
+  const step = ts => { if (t0 === null) t0 = ts; const s = todo[k]; const f = Math.min(1, (ts - t0) / (dur / Math.max(1, todo.length)));
+    const done = todo.slice(0, k).map(s => `<line x1="${s[0]}" y1="${-s[1]}" x2="${s[2]}" y2="${-s[3]}" stroke="${s[4]}" stroke-width="${Math.max(1, s[5])}" stroke-linecap="round"/>`).join("");
+    const x = s[0] + (s[2] - s[0]) * f, y = s[1] + (s[3] - s[1]) * f;
+    const a = $("#anim"); if (a) a.innerHTML = done + `<line x1="${s[0]}" y1="${-s[1]}" x2="${x}" y2="${-y}" stroke="${s[4]}" stroke-width="${Math.max(1, s[5])}" stroke-linecap="round"/>`;
+    if (f >= 1) { k++; t0 = ts; } if (k < todo.length) anim = requestAnimationFrame(step); else { anim = null; draw(); } };
+  anim = requestAnimationFrame(step);
+}
+function fb(k, h) { $("#fb").className = "fb " + k; $("#fb").innerHTML = h; }
+
+/* ---------------- завдання й перевірка ---------------- */
+const key = s => { const a = [Math.round(s[0] * 10) / 10, Math.round(s[1] * 10) / 10], b = [Math.round(s[2] * 10) / 10, Math.round(s[3] * 10) / 10]; return (a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1]) ? [a, b] : [b, a]).flat().join(","); };
+function check() {
+  const T = TASKS[+$("#task").value];
+  if (running) { fb("info", "Дочекайся завершення програми."); return null; }
+  if (!SEGS.length) { fb("bad", "✘ Черепашка ще нічого не намалювала. Запусти програму."); return false; }
+  if (T.free) { const ok = SEGS.length >= 3; fb(ok ? "ok" : "bad", ok ? `✔ Малюнок готовий: ${SEGS.length} відрізків. Покажи його в класі й поясни свої команди.` : "✘ Для літери потрібно щонайменше 3 відрізки."); return ok; }
+  if (T.rule === "square") {
+    const ok = SEGS.length === 4 && SEGS.every(s => Math.abs(Math.hypot(s[2] - s[0], s[3] - s[1]) - Math.hypot(SEGS[0][2] - SEGS[0][0], SEGS[0][3] - SEGS[0][1])) < 0.01)
+      && Math.abs(SEGS[3][2] - SEGS[0][0]) < 0.01 && Math.abs(SEGS[3][3] - SEGS[0][1]) < 0.01 && SEGS.map(s => s[4]).join() === "red,green,blue,orange";
+    fb(ok ? "ok" : "bad", ok ? "✔ Квадрат замкнений, сторони рівні, кольори — червоний, зелений, синій, помаранчевий." : "✘ Потрібно 4 рівні сторони, замкнений квадрат і кольори red, green, blue, orange (по черзі)."); return ok;
+  }
+  const want = new Set(T.seg.map(key)), got = new Set(SEGS.map(key));
+  const miss = [...want].filter(k => !got.has(k)).length, extra = [...got].filter(k => !want.has(k)).length;
+  const ok = miss === 0 && extra === 0;
+  fb(ok ? "ok" : "bad", ok ? `✔ Малюнок збігся із зразком (${want.size} відрізків).` : `✘ Не збігається: бракує відрізків — ${miss}, зайвих — ${extra}. Порівняй довжини й кути поворотів.`);
+  return ok;
+}
+function loadTask(i) { const T = TASKS[i]; $("#task").value = String(i); $("#taskText").innerHTML = `<b>${esc(T.title)}.</b> ${T.text}`; $("#code").value = T.start; stop(true); resetRun(); fb("info", "Допиши програму й натисни «Запустити» (F5)."); }
+
+$("#task").innerHTML = TASKS.map((t, i) => `<option value="${i}">${i + 1}. ${esc(t.title)}</option>`).join("");
+$("#task").onchange = () => loadTask(+$("#task").value);
+$("#run").onclick = () => start(false);
+$("#step").onclick = () => { if (!(running && stepping)) { if (!start(true)) return; } else if (runOne() === false && !running) return; if (pc >= PROG.length && running) finish(); };
+$("#stop").onclick = () => stop(false);
+$("#check").onclick = check;
+$("#sample").onclick = () => { $("#code").value = TASKS[+$("#task").value].sample; gutter(); fb("info", "Завантажено зразок. Запусти його й порівняй зі своєю програмою."); };
+$("#inok").onclick = submitInput; $("#inp").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submitInput(); } });
+$("#code").addEventListener("input", () => { errLine = 0; gutter(); }); $("#code").addEventListener("scroll", () => $("#gut").scrollTop = $("#code").scrollTop);
+$("#code").addEventListener("keydown", e => { if (e.key === "Tab") { e.preventDefault(); const t = e.target, s = t.selectionStart; t.value = t.value.slice(0, s) + "    " + t.value.slice(t.selectionEnd); t.selectionStart = t.selectionEnd = s + 4; gutter(); } });
+document.addEventListener("keydown", e => { if (e.key === "F5") { e.preventDefault(); start(false); } if (e.key === "F6") { e.preventDefault(); $("#step").click(); } });
+$("#tBig").onclick = e => { const on = document.documentElement.classList.toggle("big"); e.target.setAttribute("aria-pressed", on); };
+$("#tCon").onclick = e => { const on = document.documentElement.classList.toggle("contrast"); e.target.setAttribute("aria-pressed", on); };
+/* тестовий доступ */
+window.TS = { setCode: c => { $("#code").value = c; gutter(); }, runSync: (inputs) => { $("#speed").value = "0"; stop(true); resetRun(); INQ = (inputs || []).slice();
+    try { PROG = compile($("#code").value); } catch (e) { OUT.push([tbText(e), "e"]); errLine = e.pyline; renderShell(); return TS.state(); }
+    running = true; stepping = false; OUT.push([`>>> %Run main.py\n`, "h"]); let n = 0; while (running && n++ < 100000) { if (!runOne()) break; } if (pc >= PROG.length) finish(); return TS.state(); },
+  state: () => ({ segs: SEGS, fills: FILLS, out: OUT.filter(o => o[1] !== "e").map(o => o[0]).join(""), err: (OUT.find(o => o[1] === "e") || [""])[0], errLine, vars: Object.fromEntries(Object.entries(VARS).filter(([, v]) => v.t !== "module").map(([k, v]) => [k, prepr(v)])), end: [TT.x, TT.y, TT.h], pc, running }),
+  check, loadTask, tasks: TASKS };
+loadTask(0);
+</script>
+</body>
+</html>

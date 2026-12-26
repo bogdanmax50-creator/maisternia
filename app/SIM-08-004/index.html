@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор «Антивірусна лабораторія» · SIM-08-004 · Цифрова майстерня 8.03</title>
+<meta name="description" content="Навчальний симулятор для 8 класу: віртуальний комп’ютер з вигаданими файлами, швидке, повне й вибіркове сканування, стара й оновлена база сигнатур, проактивний захист і помилкове спрацювання, лікування, карантин, видалення, винятки, монітор у реальному часі, брандмауер.">
+<style>
+/* SIM-08-004. Навчальна модель: жодного справжнього шкідливого коду. Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає. */
+:root{--c:#EA580C;--cd:#C2410C;--ct:#FFEDD5;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--warn:#B45309;--warnt:#FEF3C7;--focus:#2563EB}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#9A3412;--cd:#7C2D12}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1240px;margin:0 auto;padding:12px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tabs button{border:2px solid var(--c);background:#fff;border-radius:10px 10px 0 0;padding:7px 12px;font-weight:700;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--c);color:#fff}
+.panel{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;min-width:0}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:12px}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:1.02rem;margin:0 0 6px}
+.missions{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:6px}
+.mis{border:2px solid var(--line);border-radius:10px;padding:6px 8px;font-size:.88rem;background:#fff}
+.mis b{color:var(--cd)}.mis.done{border-color:var(--ok);background:var(--okt)}.mis.done b::after{content:" ✓";color:var(--ok)}
+.folder{margin:6px 0 2px;font-weight:700;color:var(--ink2);font-size:.9rem}
+.file{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;border:1px solid transparent;font-size:.92rem}
+.file .nm{flex:1;min-width:0;overflow-wrap:anywhere;font-family:"Courier New","Liberation Mono",monospace}
+.chip{font-size:.75rem;border-radius:8px;padding:1px 7px;white-space:nowrap;border:1px solid var(--line);background:#F1F5F9}
+.chip.bad{background:var(--badt);border-color:var(--bad);color:#7F1D1D}.chip.sus{background:var(--warnt);border-color:var(--warn);color:#78350F}
+.chip.ok{background:var(--okt);border-color:var(--ok);color:#14532D}.chip.q{background:#DBEAFE;border-color:#1D4ED8;color:#1E3A8A}.chip.del{background:#E5E7EB;color:#374151;text-decoration:line-through}
+.file.gone .nm{text-decoration:line-through;color:#6B7280}
+.fi{width:1.6rem;height:1.6rem;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:#fff;flex:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+.ctrl label{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
+.ctrl select{border:2px solid var(--line);border-radius:8px;padding:4px}
+.btn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:6px 11px;font-weight:700;cursor:pointer}.btn.primary{background:var(--c);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+.btn.sm{padding:3px 8px;font-size:.82rem}
+.db{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:2px dashed var(--line);border-radius:10px;padding:6px 8px}
+.bar{height:12px;background:#E2E8F0;border-radius:6px;overflow:hidden;flex:1 1 160px}.bar i{display:block;height:100%;width:0;background:var(--c);transition:width .2s}
+table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}th{background:var(--ct)}
+td .nm{font-family:"Courier New","Liberation Mono",monospace;overflow-wrap:anywhere}
+.acts{display:flex;flex-wrap:wrap;gap:4px}
+.fb{border-radius:10px;padding:7px 10px;margin-top:8px;min-height:2.4rem}
+.fb.ok{background:var(--okt);border:2px solid var(--ok);color:#14532D}.fb.bad{background:var(--badt);border:2px solid var(--bad);color:#7F1D1D}.fb.info{background:#F1F5F9;border:2px solid var(--line)}.fb.warn{background:var(--warnt);border:2px solid var(--warn);color:#78350F}
+.log{font-family:"Courier New","Liberation Mono",monospace;font-size:.82rem;background:#0F172A;color:#E2E8F0;border-radius:10px;padding:6px 8px;max-height:9.5rem;overflow:auto;margin:6px 0}
+.note{font-size:.86rem;color:var(--ink2)}
+.switch{display:inline-flex;align-items:center;gap:8px;font-weight:700;cursor:pointer;padding-right:2.2rem}
+.switch input{width:2.6rem;height:1.4rem;accent-color:var(--ok)}
+.ev{display:grid;gap:6px}.alertbox{border:3px solid var(--bad);border-radius:12px;padding:8px;background:#FFF1F2;margin-top:8px}
+.pc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.pc span{font-family:"Courier New",monospace;font-size:.8rem;border:2px solid var(--line);border-radius:8px;padding:2px 6px;background:#fff}.pc span.inf{border-color:var(--bad);background:var(--badt)}
+.conn{border:2px solid var(--line);border-radius:12px;padding:8px;margin:6px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.conn .d{flex:1 1 280px}.conn.okc{border-color:var(--ok);background:var(--okt)}.conn.badc{border-color:var(--bad);background:var(--badt)}
+footer{max-width:1240px;margin:0 auto;padding:6px 12px 20px;font-size:.8rem;color:var(--ink2)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/SIM-08-004.html">← Про ресурс</a><a href="../../m/DM-08-003.html">Майстерня 8.03</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header><span class="badge">8 клас</span><h1>Цифрова майстерня № 8.03 · Симулятор «Антивірусна лабораторія»</h1>
+<button class="tbtn" id="tBig" aria-pressed="false">А+ Великий шрифт</button><button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button></header>
+<main>
+ <div class="panel"><h2>Місії лабораторії</h2><div class="missions" id="missions"></div>
+  <p class="note">Усі файли, «віруси» й сигнатури — вигадані навчальні моделі. Справжній антивірус працює складніше, але кроки ті самі: сканування → порівняння з базою → виявлення → оповіщення → усунення → оновлення бази (мал. 6.2 підручника).</p></div>
+ <div class="tabs" role="tablist">
+  <button role="tab" id="tabA" aria-selected="true" aria-controls="pA">🛡 Антивірус</button>
+  <button role="tab" id="tabM" aria-selected="false" aria-controls="pM">👁 Захист у реальному часі</button>
+  <button role="tab" id="tabF" aria-selected="false" aria-controls="pF">🧱 Брандмауер</button>
+  <button class="btn sm" id="reset" style="margin-left:auto">↺ Почати спочатку</button>
+ </div>
+ <section id="pA" role="tabpanel" aria-labelledby="tabA">
+  <div class="grid">
+   <div class="panel"><h2>Мій комп’ютер</h2><div id="tree"></div></div>
+   <div class="panel">
+    <h2>Антивірус «Кібервартовий»</h2>
+    <div class="db"><span>База сигнатур: <b id="dbName"></b></span><div class="bar" aria-hidden="true"><i id="dbBar"></i></div><button class="btn sm" id="upd">⟳ Оновити базу</button></div>
+    <div class="ctrl"><label class="switch"><input type="checkbox" id="pro"> Проактивний захист (аналіз поведінки)</label></div>
+    <div class="ctrl" role="radiogroup" aria-label="Режим сканування">
+     <label><input type="radio" name="mode" value="quick" checked> Швидке</label>
+     <label><input type="radio" name="mode" value="full"> Повне</label>
+     <label><input type="radio" name="mode" value="custom"> Вибіркове:</label>
+     <select id="folder" aria-label="Папка для вибіркового сканування"></select>
+    </div>
+    <div class="ctrl"><button class="btn primary" id="scan">▶ Почати сканування</button><div class="bar" aria-hidden="true"><i id="scanBar"></i></div></div>
+    <div class="log" id="log" aria-live="polite"></div>
+    <div id="resWrap"><table><thead><tr><th>Файл</th><th>Чому підозрілий</th><th>Дія</th></tr></thead><tbody id="res"><tr><td colspan="3" class="note">Ще не сканували.</td></tr></tbody></table></div>
+    <div class="fb info" id="fb" aria-live="polite">Обери режим і почни сканування.</div>
+   </div>
+  </div>
+ </section>
+ <section id="pM" role="tabpanel" aria-labelledby="tabM" hidden>
+  <div class="grid">
+   <div class="panel"><h2>Монітор (фільтр) антивіруса</h2>
+    <p class="note">Монітор постійно перебуває в оперативній пам’яті й перехоплює підозрілі дії програм, пропонуючи: «Дозволити чи заборонити?» (с. 45).</p>
+    <label class="switch"><input type="checkbox" id="mon" checked> Захист у реальному часі увімкнено</label>
+    <h2 style="margin-top:10px">Що робить користувач</h2>
+    <div class="ev" id="events"></div>
+   </div>
+   <div class="panel"><h2>Що відбувається з комп’ютером</h2>
+    <div id="monOut" class="fb info" aria-live="polite">Обери дію користувача ліворуч.</div>
+    <div id="ask" class="alertbox" hidden><b>Монітор «Кібервартовий»:</b> <span id="askText"></span><div class="ctrl"><button class="btn" id="allow">Дозволити</button><button class="btn primary" id="deny">Заборонити</button></div></div>
+    <h2 style="margin-top:10px">Програми комп’ютера</h2><div class="pc" id="progs"></div>
+    <p class="note" id="monStat"></p>
+   </div>
+  </div>
+ </section>
+ <section id="pF" role="tabpanel" aria-labelledby="tabF" hidden>
+  <div class="panel"><h2>Брандмауер (міжмережевий екран)</h2>
+   <p class="note">Брандмауер стежить за всіма під’єднаннями і дозволяє чи блокує доступ. Він може не впустити вірус чи хробака, але не здатен знайти й знищити їх (с. 51). Прийми рішення щодо кожного з’єднання.</p>
+   <div id="conns"></div><div class="fb info" id="fwfb" aria-live="polite"></div>
+  </div>
+ </section>
+</main>
+<footer>SIM-08-004 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. Навчальна модель антивіруса з вигаданими файлами — жодного справжнього шкідливого коду. Підручник: Морзе Н. В., Барна О. В. Інформатика, 8 кл. — Оріон, 2025, Квести 6–7, с. 37–51. · «Цифрова майстерня вчителя інформатики», 2026–2027.</footer>
+<script>
+"use strict";
+const D = {"files": [{"id": "f1", "name": "Реферат_Кібербезпека.docx", "dir": "Документи", "kind": "doc", "sig": null, "beh": [], "real": "clean", "value": true}, {"id": "f2", "name": "Бюджет_класу.xlsm", "dir": "Документи", "kind": "xls", "sig": "MACRO.Kopiika", "beh": ["макрос копіює себе в інші таблиці"], "real": "macro", "value": true, "cure": true}, {"id": "f3", "name": "Фото_екскурсія.jpg", "dir": "Документи", "kind": "img", "sig": null, "beh": [], "real": "clean", "value": true}, {"id": "f4", "name": "Безкоштовна_гра_FULL.exe", "dir": "Завантаження", "kind": "exe", "sig": "TROJAN.FreeGame", "beh": ["надсилає паролі на невідомий сервер"], "real": "trojan", "value": false, "cure": false}, {"id": "f5", "name": "Конвертер_відео.exe", "dir": "Завантаження", "kind": "exe", "sig": null, "beh": ["відкриває багато файлів підряд"], "real": "clean", "value": true, "fp": true}, {"id": "f6", "name": "Прискорювач_інтернету.exe", "dir": "Завантаження", "kind": "exe", "sig": "ADWARE.TurboPop", "beh": ["вбудовує рекламу в сторінки"], "real": "adware", "value": false, "cure": false}, {"id": "f7", "name": "Install.exe", "dir": "Флешка E:", "kind": "exe", "sig": "VIRUS.Startik", "beh": ["дописує код до інших програм"], "real": "virus", "value": false, "cure": false}, {"id": "f8", "name": "Презентація_фізика.pptx", "dir": "Флешка E:", "kind": "ppt", "sig": null, "beh": [], "real": "clean", "value": true}, {"id": "f9", "name": "calc.exe", "dir": "Система", "kind": "exe", "sig": "VIRUS.Startik", "beh": ["код вірусу дописано в кінець файлу"], "real": "virus", "value": true, "cure": true, "sys": true}, {"id": "f10", "name": "update_helper.exe", "dir": "Система", "kind": "exe", "sig": null, "beh": ["копіює себе на інші комп’ютери мережі", "прописується в автозапуск"], "real": "worm", "value": false, "cure": false}, {"id": "f11", "name": "Розклад_уроків.pdf", "dir": "Документи", "kind": "pdf", "sig": null, "beh": [], "real": "clean", "value": true}, {"id": "f12", "name": "Клавіатура_емодзі.exe", "dir": "Завантаження", "kind": "exe", "sig": "SPY.KeyNote", "beh": ["записує натискання клавіш"], "real": "spy", "value": false, "cure": false}], "db": {"stale": {"name": "База від 01.09.2026", "sigs": ["VIRUS.Startik", "MACRO.Kopiika", "ADWARE.TurboPop"]}, "fresh": {"name": "База від 20.12.2026", "sigs": ["VIRUS.Startik", "MACRO.Kopiika", "ADWARE.TurboPop", "TROJAN.FreeGame", "SPY.KeyNote"]}}, "scope": {"quick": ["Система", "Завантаження"], "full": ["Документи", "Завантаження", "Флешка E:", "Система"]}, "fw": [{"id": "c1", "prog": "Браузер", "dir": "вихідне", "to": "сайт школи (HTTPS)", "ok": "allow", "why": "Звичайний захищений перегляд сайту — дозволити."}, {"id": "c2", "prog": "update_helper.exe", "dir": "вихідне", "to": "невідомий сервер, щохвилини", "ok": "block", "why": "Невідома програма з автозапуску постійно звертається до чужого сервера — блокувати й перевірити антивірусом."}, {"id": "c3", "prog": "(з мережі)", "dir": "вхідне", "to": "запит на віддалене керування ПК", "ok": "block", "why": "Ніхто не просив віддаленого керування — блокувати вхідний запит."}, {"id": "c4", "prog": "Thonny", "dir": "вихідне", "to": "сервер пакетів Python (HTTPS)", "ok": "allow", "why": "Відома програма завантажує пакети з офіційного сервера — дозволити."}, {"id": "c5", "prog": "Клавіатура_емодзі.exe", "dir": "вихідне", "to": "невідомий сервер: «keys.txt»", "ok": "block", "why": "Програма надсилає файл із натисканнями клавіш — це шпигунство, блокувати."}], "events": [{"title": "Відкрити вкладення «Розклад.pdf.exe» з листа", "ask": "програма «Розклад.pdf.exe» намагається записати свій код у файли інших програм. Дозволити чи заборонити?", "on": "Заборонено. Файл поміщено в карантин. Подвійне розширення .pdf.exe — типова пастка: це програма, а не документ.", "off": "Файл запущено: вірус дописав свій код до програм calc.exe, paint.exe і game.exe.", "infects": ["calc.exe", "paint.exe", "game.exe"]}, {"title": "Вставити флешку друга й відкрити ярлик «Фото»", "ask": "ярлик «Фото.lnk» запускає прихований файл, який змінює автозапуск системи. Дозволити чи заборонити?", "on": "Заборонено. Справжня папка «Фото» на флешці прихована — монітор не дав запустити підміну.", "off": "Програму запущено: вона прописалась в автозапуск і копіюватиме себе на кожну флешку.", "infects": ["автозапуск", "notepad.exe"]}, {"title": "Встановити «Клавіатуру з емодзі» з невідомого сайту", "ask": "програма намагається перехоплювати натискання клавіш і надсилати їх у мережу. Дозволити чи заборонити?", "on": "Заборонено. Програма, що записує натискання клавіш, — шпигунська.", "off": "Програму встановлено: вона записує все, що ви набираєте, разом із паролями.", "infects": ["паролі браузера"]}], "progs": ["calc.exe", "paint.exe", "game.exe", "notepad.exe", "автозапуск", "паролі браузера"]};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const KIND = {doc:["W","#2563EB"], xls:["X","#15803D"], img:["▣","#7C3AED"], exe:["EXE","#475569"], ppt:["P","#C2410C"], pdf:["PDF","#B91C1C"]};
+const REAL = {clean:"безпечний файл", macro:"макровірус", trojan:"троян", adware:"рекламна програма", virus:"файловий вірус", worm:"хробак", spy:"шпигунська програма"};
+let S;
+function fresh(){
+  S = {db:"stale", pro:false, st:{}, det:[], scans:[], mon:true, monLog:[], infected:[], fw:{}, lost:[], m:{}};
+  D.files.forEach(f => S.st[f.id] = "none");
+}
+const file = id => D.files.find(f => f.id === id);
+const alive = f => !["deleted","quarantine","cured","except"].includes(S.st[f.id]);
+// ---------- сканування ----------
+function detect(f){
+  if (!alive(f)) return null;
+  if (f.sig && D.db[S.db].sigs.includes(f.sig)) return {how:"sig", text:"сигнатура " + f.sig + " є в базі"};
+  if (S.pro && f.beh.length) return {how:"beh", text:"підозріла поведінка: " + f.beh.join("; ")};
+  return null;
+}
+function scope(mode, folder){ return mode === "custom" ? [folder] : D.scope[mode]; }
+function scan(mode, folder){
+  const dirs = scope(mode, folder), files = D.files.filter(f => dirs.includes(f.dir));
+  S.det = []; const log = [];
+  files.forEach(f => {
+    if (S.st[f.id] === "deleted") return;
+    const d = detect(f);
+    if (d){ S.det.push({id:f.id, how:d.how, text:d.text}); S.st[f.id] = d.how === "sig" ? "threat" : "sus"; log.push("⚠ " + f.dir + "\\" + f.name + " — " + (d.how === "sig" ? "ЗАГРОЗА" : "ПІДОЗРІЛИЙ")); }
+    else { if (alive(f)) S.st[f.id] = "checked"; log.push("✓ " + f.dir + "\\" + f.name); }
+  });
+  S.scans.push({mode, dirs, db:S.db, pro:S.pro, found:S.det.map(d => d.id)});
+  return {checked:files.filter(f => S.st[f.id] !== "deleted").length, found:S.det.map(d => ({id:d.id, how:d.how})), log};
+}
+// ---------- дії з виявленими файлами ----------
+function act(id, a){
+  const f = file(id); let ok, msg;
+  if (a === "cure"){
+    if (f.real === "clean"){ ok = false; msg = "Лікувати нічого: у файлі немає шкідливого коду. Якщо ви впевнені в програмі — додайте її у винятки."; }
+    else if (f.cure){ S.st[id] = "cured"; ok = true; msg = "Шкідливий код видалено, файл «" + f.name + "» працює, дані збережено. Найкраще рішення для цінного файлу."; }
+    else { ok = false; msg = "Вилікувати не вдалося: увесь файл — шкідлива програма (" + REAL[f.real] + "). Помістіть його в карантин або видаліть."; }
+  } else if (a === "quar"){
+    if (f.real === "clean"){ S.st[id] = "quarantine"; ok = false; msg = "Ви ізолювали безпечну програму — вона більше не запуститься. Це помилкове спрацювання: краще було додати у винятки."; }
+    else { S.st[id] = "quarantine"; ok = true; msg = f.value && f.cure ? "Файл ізольовано, вірус не поширюється. Але його можна було вилікувати й одразу повернути дані." : "Файл ізольовано в карантині: вірус не поширюється. Його можна видалити пізніше."; }
+  } else if (a === "del"){
+    S.st[id] = "deleted";
+    if (f.real === "clean"){ ok = false; S.lost.push(id); msg = "Ви видалили потрібну програму «" + f.name + "»! Антивірус помилився (помилкове спрацювання проактивного захисту), а рішення приймали ви."; }
+    else if (f.value && f.cure){ ok = false; S.lost.push(id); msg = "Загрозу знищено, але разом із цінним файлом. Спершу варто спробувати вилікувати."; }
+    else { ok = true; msg = "Шкідливу програму (" + REAL[f.real] + ") видалено. Вона не мала корисних даних — правильне рішення."; }
+  } else if (a === "exc"){
+    if (f.real === "clean"){ S.st[id] = "except"; ok = true; msg = "Правильно: «" + f.name + "» — відома програма з офіційного сайту, вона просто відкриває багато файлів. Додано у винятки."; }
+    else { S.st[id] = "except"; ok = false; S.lost.push(id); msg = "Небезпечно! «" + f.name + "» — це " + REAL[f.real] + ". Додавати у винятки можна лише тоді, коли ви впевнені, що файл безпечний."; }
+  }
+  S.det = S.det.filter(d => d.id !== id);
+  return {ok, msg, state:S.st[id]};
+}
+// ---------- монітор ----------
+function monEvent(i){
+  const e = D.events[i];
+  if (S.mon) return {blocked:true, ask:true, text:e.ask};
+  S.infected = Array.from(new Set(S.infected.concat(e.infects)));
+  S.monLog.push({i, blocked:false});
+  return {blocked:false, text:e.off};
+}
+function monAnswer(i, allow){
+  const e = D.events[i];
+  if (allow){ S.infected = Array.from(new Set(S.infected.concat(e.infects))); S.monLog.push({i, blocked:false}); return {ok:false, text:"Ви дозволили. " + e.off}; }
+  S.monLog.push({i, blocked:true}); return {ok:true, text:e.on};
+}
+// ---------- брандмауер ----------
+function fw(id, dec){ const c = D.fw.find(x => x.id === id); S.fw[id] = dec; return {ok:c.ok === dec, why:c.why}; }
+// ---------- місії ----------
+const threats = () => D.files.filter(f => f.real !== "clean");
+const MIS = [
+  {t:"1. Перевір флешку", d:"Вибіркове сканування папки «Флешка E:» — знайди загрозу.", ok:() => S.scans.some(s => s.dirs.length === 1 && s.dirs[0] === "Флешка E:" && s.found.includes("f7"))},
+  {t:"2. Онови базу", d:"Повне сканування зі старою базою, потім онови базу й повтори: скільки нових загроз?", ok:() => { const a = S.scans.findIndex(s => s.dirs.length === 4 && s.db === "stale"); return a >= 0 && S.scans.slice(a + 1).some(s => s.dirs.length === 4 && s.db === "fresh"); }},
+  {t:"3. Невідомий порушник", d:"Увімкни проактивний захист: знайди програму, якої немає в базі, і розпізнай помилкове спрацювання.", ok:() => S.scans.some(s => s.pro && s.found.includes("f10") && s.found.includes("f5"))},
+  {t:"4. Знешкодь усі загрози", d:"Цінні файли — вилікуй, шкідливі програми — видали або в карантин, безпечну — у винятки.", ok:() => threats().every(f => ["cured","deleted","quarantine"].includes(S.st[f.id])) && S.st.f5 === "except" && !S.lost.length && file("f2") && S.st.f2 === "cured" && S.st.f9 === "cured"},
+  {t:"5. Монітор і брандмауер", d:"Із захистом у реальному часі заборони всі 3 підозрілі дії; прийми правильні рішення щодо 5 з’єднань.", ok:() => D.events.every((e, i) => S.monLog.some(l => l.i === i && l.blocked)) && D.fw.every(c => S.fw[c.id] === c.ok)},
+];
+function missions(){ return MIS.map(m => !!m.ok()); }
+// ---------- інтерфейс ----------
+function chipOf(f){
+  const s = S.st[f.id];
+  return {none:["не перевірено",""], checked:["чистий","ok"], threat:["загроза!","bad"], sus:["підозрілий","sus"], cured:["вилікувано","ok"], quarantine:["у карантині","q"], deleted:["видалено","del"], except:["виняток","q"]}[s];
+}
+function drawTree(){
+  const dirs = D.scope.full;
+  $("#tree").innerHTML = dirs.map(d => '<div class="folder">📁 ' + esc(d) + '</div>' + D.files.filter(f => f.dir === d).map(f => {
+    const [txt, cls] = chipOf(f), [k, col] = KIND[f.kind];
+    return '<div class="file' + (S.st[f.id] === "deleted" ? ' gone' : '') + '" data-id="' + f.id + '"><span class="fi" style="background:' + col + '">' + k + '</span><span class="nm">' + esc(f.name) + '</span><span class="chip ' + cls + '">' + txt + '</span></div>';
+  }).join("")).join("");
+  $("#dbName").textContent = D.db[S.db].name + " (" + D.db[S.db].sigs.length + " сигнатур)";
+  $("#dbBar").style.width = S.db === "fresh" ? "100%" : "35%";
+  $("#upd").disabled = S.db === "fresh"; $("#upd").textContent = S.db === "fresh" ? "✓ База актуальна" : "⟳ Оновити базу";
+}
+function drawRes(){
+  if (!S.det.length){ $("#res").innerHTML = '<tr><td colspan="3" class="note">' + (S.scans.length ? "Загроз не виявлено або всі рішення прийнято." : "Ще не сканували.") + '</td></tr>'; return; }
+  $("#res").innerHTML = S.det.map(d => { const f = file(d.id); return '<tr data-id="' + f.id + '"><td><span class="nm">' + esc(f.name) + '</span><br><span class="note">' + esc(f.dir) + '</span></td><td>' + (d.how === "sig" ? "🔴 " : "🟡 ") + esc(d.text) + '</td><td><div class="acts">' +
+    '<button class="btn sm" data-a="cure">Вилікувати</button><button class="btn sm" data-a="quar">Карантин</button><button class="btn sm" data-a="del">Видалити</button><button class="btn sm" data-a="exc">Виняток</button></div></td></tr>'; }).join("");
+}
+function drawMis(){
+  const st = missions();
+  $("#missions").innerHTML = MIS.map((m, i) => '<div class="mis' + (st[i] ? " done" : "") + '"><b>' + esc(m.t) + '</b><br>' + esc(m.d) + '</div>').join("");
+}
+function drawMon(){
+  $("#events").innerHTML = D.events.map((e, i) => { const l = S.monLog.filter(x => x.i === i).pop(); return '<button class="btn" data-ev="' + i + '">' + esc(e.title) + (l ? (l.blocked ? " — заборонено ✓" : " — дозволено ✗") : "") + '</button>'; }).join("");
+  $("#progs").innerHTML = D.progs.map(p => '<span class="' + (S.infected.includes(p) ? "inf" : "") + '">' + esc(p) + (S.infected.includes(p) ? " ☣" : "") + '</span>').join("");
+  $("#monStat").textContent = S.infected.length ? "Заражено програм: " + S.infected.length + ". Вірус поширюється, коли запускають заражені файли." : "Усі програми чисті.";
+  $("#mon").checked = S.mon;
+}
+function drawFw(){
+  $("#conns").innerHTML = D.fw.map(c => { const d = S.fw[c.id], cls = d ? (d === c.ok ? " okc" : " badc") : "";
+    return '<div class="conn' + cls + '" data-c="' + c.id + '"><div class="d"><b>' + esc(c.prog) + '</b> · ' + esc(c.dir) + ' з’єднання → ' + esc(c.to) + (d ? '<br><span class="note">' + (d === c.ok ? "✓ " : "✗ ") + esc(c.why) + '</span>' : '') + '</div>' +
+      '<button class="btn sm" data-d="allow"' + (d === "allow" ? ' aria-pressed="true"' : '') + '>Дозволити</button><button class="btn sm" data-d="block"' + (d === "block" ? ' aria-pressed="true"' : '') + '>Блокувати</button></div>'; }).join("");
+  const n = D.fw.filter(c => S.fw[c.id] === c.ok).length, m = Object.keys(S.fw).length;
+  $("#fwfb").className = "fb " + (m === D.fw.length ? (n === m ? "ok" : "warn") : "info");
+  $("#fwfb").textContent = m ? "Правильних рішень: " + n + " з " + D.fw.length + "." + (n === D.fw.length ? " Брандмауер налаштовано!" : "") : "Прийми рішення щодо кожного з’єднання.";
+}
+function draw(){ drawTree(); drawRes(); drawMis(); drawMon(); drawFw(); }
+function fbk(el, cls, html){ el.className = "fb " + cls; el.innerHTML = html; }
+function doScan(){
+  const mode = document.querySelector("input[name=mode]:checked").value, folder = $("#folder").value;
+  const r = scan(mode, folder), lines = r.log;
+  const fin = () => {
+    $("#log").innerHTML = lines.map(esc).join("<br>");
+    const ns = r.found.filter(x => x.how === "sig").length, nb = r.found.length - ns;
+    const names = {quick:"Швидке", full:"Повне", custom:"Вибіркове (" + folder + ")"};
+    fbk($("#fb"), r.found.length ? "warn" : "ok", names[mode] + " сканування: перевірено файлів — " + r.checked + ". Загроз за базою: " + ns + (S.pro ? ", підозрілих за поведінкою: " + nb : "") + "." +
+        (mode === "quick" ? " Швидке сканування перевіряє лише системні папки й завантаження." : "") + (S.db === "stale" && mode === "full" ? " Увага: база сигнатур застаріла!" : ""));
+    $("#scanBar").style.width = "100%"; draw();
+  };
+  if (window.FAST){ fin(); return; }
+  $("#scan").disabled = true; let k = 0; $("#log").innerHTML = "";
+  const tick = () => { k++; $("#scanBar").style.width = Math.round(100 * k / lines.length) + "%"; $("#log").innerHTML = lines.slice(0, k).map(esc).join("<br>"); $("#log").scrollTop = 1e6;
+    if (k < lines.length) setTimeout(tick, 160); else { $("#scan").disabled = false; fin(); } };
+  tick();
+}
+function bind(){
+  $("#folder").innerHTML = D.scope.full.map(d => '<option>' + esc(d) + '</option>').join(""); $("#folder").value = "Флешка E:";
+  $("#scan").onclick = doScan;
+  $("#upd").onclick = () => { S.db = "fresh"; fbk($("#fb"), "info", "Базу оновлено: додано сигнатури " + D.db.fresh.sigs.filter(s => !D.db.stale.sigs.includes(s)).join(", ") + ". Тепер повтори сканування."); draw(); };
+  $("#pro").onchange = e => { S.pro = e.target.checked; fbk($("#fb"), "info", S.pro ? "Проактивний захист увімкнено: антивірус стежитиме й за поведінкою програм. Можливі помилкові спрацювання!" : "Проактивний захист вимкнено: лише пошук за базою сигнатур."); };
+  $("#res").onclick = e => { const b = e.target.closest("button[data-a]"); if (!b) return; const id = b.closest("tr").dataset.id; const r = act(id, b.dataset.a); fbk($("#fb"), r.ok ? "ok" : "bad", esc(r.msg)); draw(); };
+  $("#mon").onchange = e => { S.mon = e.target.checked; $("#ask").hidden = true; fbk($("#monOut"), S.mon ? "info" : "warn", S.mon ? "Монітор увімкнено: підозрілі дії перехоплюються." : "Увага: захист у реальному часі вимкнено!"); };
+  let cur = -1;
+  $("#events").onclick = e => { const b = e.target.closest("button[data-ev]"); if (!b) return; cur = +b.dataset.ev; const r = monEvent(cur);
+    if (r.ask){ $("#ask").hidden = false; $("#askText").textContent = r.text; fbk($("#monOut"), "info", "Монітор перехопив дію. Прочитай запит і вирішуй."); $("#deny").focus(); }
+    else { $("#ask").hidden = true; fbk($("#monOut"), "bad", esc(r.text)); } draw(); };
+  const ans = allow => { if (cur < 0) return; const r = monAnswer(cur, allow); $("#ask").hidden = true; fbk($("#monOut"), r.ok ? "ok" : "bad", esc(r.text)); cur = -1; draw(); };
+  $("#allow").onclick = () => ans(true); $("#deny").onclick = () => ans(false);
+  $("#conns").onclick = e => { const b = e.target.closest("button[data-d]"); if (!b) return; fw(b.closest(".conn").dataset.c, b.dataset.d); draw(); };
+  document.querySelectorAll(".tabs [role=tab]").forEach(t => t.onclick = () => { document.querySelectorAll(".tabs [role=tab]").forEach(x => { x.setAttribute("aria-selected", x === t); $("#" + x.getAttribute("aria-controls")).hidden = x !== t; }); });
+  $("#reset").onclick = () => { fresh(); $("#pro").checked = false; $("#log").innerHTML = ""; $("#scanBar").style.width = "0"; fbk($("#fb"), "info", "Комп’ютер повернуто до початкового стану."); fbk($("#monOut"), "info", "Обери дію користувача ліворуч."); draw(); };
+  $("#tBig").onclick = e => { const on = document.documentElement.classList.toggle("big"); e.target.setAttribute("aria-pressed", on); };
+  $("#tCon").onclick = e => { const on = document.documentElement.classList.toggle("contrast"); e.target.setAttribute("aria-pressed", on); };
+}
+fresh(); bind(); draw();
+window.AV = {D, get S(){ return S; }, scan, act, monEvent, monAnswer, fw, missions, reset(){ fresh(); draw(); }, setDB(k){ S.db = k; draw(); }, setPro(b){ S.pro = b; $("#pro").checked = b; }, setMon(b){ S.mon = b; draw(); }, draw, doScan};
+</script>
+</body>
+</html>

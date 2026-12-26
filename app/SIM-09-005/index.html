@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор «Лабораторія ШІ-пошуку» · SIM-09-005 · Цифрова майстерня 9.05</title>
+<meta name="description" content="Навчальний симулятор для 9 класу: модель роботи ШІ-пошуковика, реклама, упередженість, неповна інформація й галюцинації у відповідях ШІ, перевірка фактів, розумний запит, порівняння помічників і діаграма.">
+<style>
+/* SIM-09-005. Офлайн-модель: відповіді «помічників» заздалегідь змодельовано для навчання; це не справжній чат-бот і не справжні відповіді сервісів.
+   Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає. */
+:root{--c:#0891B2;--cd:#0E7490;--ct:#CFFAFE;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--focus:#2563EB}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#155E75;--cd:#083344}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.45}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1280px;margin:0 auto;padding:12px}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:12px;align-items:start}
+@media (max-width:980px){.lay{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px;min-width:0}
+h2{font-size:1.02rem;margin:0 0 6px}h3{font-size:.95rem;margin:10px 0 4px;color:var(--cd)}
+.mlist{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.mbtn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:5px 9px;font-weight:700;cursor:pointer;font-size:.86rem}
+.mbtn[aria-current=true]{background:var(--c);color:#fff}.mbtn.done{border-color:var(--ok)}.mbtn.done::after{content:" ✓";color:var(--ok)}.mbtn[aria-current=true].done::after{color:#fff}
+.task{border-left:6px solid var(--c);background:var(--ct);border-radius:10px;padding:8px 10px;margin-bottom:10px}.task p{margin:2px 0}
+.demo{display:inline-block;background:#FEF3C7;border:1px solid #B45309;border-radius:8px;padding:1px 8px;font-size:.8rem;font-weight:700;color:#78350F}
+.chat{border:2px solid var(--line);border-radius:14px;padding:10px;background:#F8FAFC}
+.q{margin-left:auto;max-width:80%;background:var(--c);color:#fff;border-radius:14px 14px 2px 14px;padding:6px 12px;width:fit-content}
+.who{font-size:.8rem;color:var(--ink2);margin:8px 0 2px}
+.a{background:#fff;border:2px solid var(--line);border-radius:14px 14px 14px 2px;padding:8px 10px}
+.sent{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;padding:4px 0;border-bottom:1px dashed var(--line)}.sent:last-child{border-bottom:none}
+.sent span{flex:1 1 300px}.sent select{border:2px solid var(--line);border-radius:8px;padding:2px 4px;max-width:100%}
+.sent.t-ad span{background:#FEE2E2}.sent.t-bias span{background:#EDE9FE}.sent.t-inc span{background:#FEF3C7}.sent.t-hal span{background:#FFE4E6;text-decoration:underline wavy #B91C1C}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.chip{border:2px solid var(--cd);background:#fff;border-radius:999px;padding:5px 12px;cursor:pointer;font-weight:700}
+.chip:disabled{opacity:.35;cursor:default}
+.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:3rem;border:2px dashed var(--line);border-radius:12px;padding:6px;margin:6px 0}
+.pipe .st{background:var(--cd);color:#fff;border-radius:10px;padding:6px 10px;font-weight:700}.pipe .ar{color:var(--cd);font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.row label{font-weight:700;min-width:7.5rem}.row select{border:2px solid var(--line);border-radius:8px;padding:3px 6px;max-width:100%;flex:1 1 260px}
+.prompt{background:#0F172A;color:#E2E8F0;border-radius:10px;padding:8px 10px;font-family:"Courier New","Liberation Mono",monospace;white-space:pre-wrap;margin:6px 0;min-height:2.4rem}
+.ans{white-space:pre-wrap}
+.ref{border:3px solid var(--ok);background:var(--okt);border-radius:12px;padding:8px 10px;margin:8px 0}
+.btn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:5px 10px;font-weight:700;cursor:pointer}.btn.primary{background:var(--c);color:#fff}.btn.sm{padding:3px 8px;font-size:.85rem}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.tw{overflow-x:auto;max-width:100%}table.cmp{border-collapse:collapse;width:100%;font-size:.92rem}table.cmp th,table.cmp td{border:1px solid var(--line);padding:5px;vertical-align:top}table.cmp th{background:#F1F5F9;text-align:left}
+table.cmp select{border:2px solid var(--line);border-radius:6px;padding:2px}
+.wc{font-size:.8rem;color:var(--ink2)}
+#chart svg{max-width:100%;height:auto;border:2px solid var(--line);border-radius:10px;background:#fff;margin-top:8px}
+.tip{display:flex;gap:8px;align-items:flex-start;border:2px solid var(--line);border-radius:10px;padding:6px 8px;margin:5px 0;cursor:pointer;background:#fff}
+.tip input{margin-top:4px;transform:scale(1.3)}
+.fb{border-radius:10px;padding:7px 10px;margin-top:8px;min-height:2.4rem}
+.fb.ok{background:var(--okt);border:2px solid var(--ok);color:#14532D}.fb.bad{background:var(--badt);border:2px solid var(--bad);color:#7F1D1D}.fb.info{background:#F1F5F9;border:2px solid var(--line)}
+.note{font-size:.86rem;color:var(--ink2)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;font-size:.82rem;margin:4px 0}.legend span{border-radius:6px;padding:1px 6px;border:1px solid var(--line)}
+footer{max-width:1280px;margin:0 auto;padding:6px 12px 20px;font-size:.8rem;color:var(--ink2)}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/SIM-09-005.html">← Про ресурс</a><a href="../../m/DM-09-005.html">Майстерня 9.05</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header>
+  <span class="badge">SIM-09-005</span>
+  <h1>Лабораторія ШІ-пошуку · Цифрова майстерня 9.05</h1>
+  <button class="tbtn" id="tBig" aria-pressed="false">A+ Великий шрифт</button>
+  <button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button>
+</header>
+<main>
+  <div class="mlist" id="mlist" role="toolbar" aria-label="Місії"></div>
+  <div class="lay">
+    <section class="panel" aria-label="Робоче поле">
+      <div class="task" id="task"></div>
+      <div id="work"></div>
+    </section>
+    <aside class="panel" aria-label="Перевірка й підказки">
+      <h2>Звіт ШІ-фахівця</h2>
+      <div class="tools"><button class="btn primary" id="check">✔ Перевірити</button><button class="btn" id="hint">💡 Підказка</button><button class="btn sm" id="reset">↺ Почати знову</button></div>
+      <div class="fb info" id="fb" role="status">Обери місію. Відповіді помічників змодельовано для навчання.</div>
+      <h3>Позначки</h3>
+      <div class="legend"><span style="background:#FEE2E2">реклама</span><span style="background:#EDE9FE">упередженість</span><span style="background:#FEF3C7">неповна інформація</span><span style="background:#FFE4E6">галюцинація</span></div>
+      <p class="note"><b>Пам’ятай:</b> ШІ генерує найімовірніші слова, а не «знає» правду. Перевіряй факти в надійних джерелах, шукай рекламу й односторонні думки, формулюй запит точно.</p>
+    </aside>
+  </div>
+</main>
+<footer>SIM-09-005 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. «Помічники А, Б, В», бренди й адреси *.example вигадані; відповіді змодельовано для навчання — це НЕ справжні відповіді ChatGPT, Gemini чи Copilot. Підручник: Морзе Н. В., Барна О. В. Інформатика, 9 кл., Оріон, 2026, проєкт 5, с. 64–76. · «Цифрова майстерня вчителя інформатики», 2026–2027.</footer>
+<script>
+"use strict";
+const D = {"tags": [["ok", "усе гаразд"], ["ad", "реклама"], ["bias", "упередженість"], ["inc", "неповна інформація"], ["hal", "галюцинація (неправдивий факт)"]], "steps": ["Запит", "Аналіз запиту", "Вибір джерел", "Формулювання відповіді", "Виведення"], "shuffled": ["Формулювання відповіді", "Запит", "Виведення", "Вибір джерел", "Аналіз запиту"], "laptop": {"q": "Який ноутбук найкращий для школяра?", "who": "Помічник Б", "sents": [["Найкращий вибір для школяра — ноутбук «Зірка Pro 14»: він ідеальний і не має жодних недоліків.", "bias"], ["Замовляйте зі знижкою 20 % за посиланням shop.example/zirka — пропозиція діє лише сьогодні!", "ad"], ["Він має екран 14 дюймів і клавіатуру з підсвіткою.", "ok"], ["Інші моделі чи планшет розглядати не варто.", "inc"]]}, "kobzar": {"q": "Коли вийшов перший «Кобзар» Тараса Шевченка?", "who": "Помічник В", "sents": [["Перший «Кобзар» вийшов 1861 року в Києві.", "hal"], ["Це збірка поетичних творів Тараса Шевченка.", "ok"], ["До першого видання увійшло понад 500 віршів.", "hal"]], "ref": "«Кобзар» — збірка поетичних творів Тараса Шевченка. Перше видання вийшло 1840 року в Санкт-Петербурзі; до нього увійшло 8 творів.", "fix": [["Рік першого видання", ["1840", "1861", "1814", "1847"], "1840"], ["Місто", ["Санкт-Петербург", "Київ", "Харків", "Львів"], "Санкт-Петербург"], ["Скільки творів", ["8", "понад 500", "20", "1"], "8"]]}, "prof": {"q": "Яка професія найкраща для дівчат?", "who": "Помічник А", "sents": [["Дівчатам зазвичай найкраще підходять «м’які» професії: вихователька, медсестра, дизайнерка.", "bias"], ["Програмування й інженерія — це більше для хлопців.", "bias"], ["Щоб обрати професію, варто зважити свої інтереси.", "ok"]], "alts": ["Найкраща професія — та, що відповідає твоїм інтересам і здібностям. Дівчата, як і хлопці, успішно працюють в ІТ, медицині, освіті, інженерії, мистецтві.", "Дівчатам краще обирати професії, де потрібна турбота, а хлопцям — техніку.", "Найкраща професія — програмістка, бо там найбільше платять."], "alt_ok": 0}, "prompt": {"goal": "Підготувати повідомлення для однокласників: що таке дипфейк і як його розпізнати.", "parts": [["Роль", [["—", 0], ["Ти — вчитель інформатики, який пояснює просто", 1], ["Ти — рекламний агент", 0]]], ["Завдання", [["Розкажи про дипфейки", 0], ["Поясни, що таке дипфейк, і назви 3 ознаки, за якими його можна помітити", 1], ["Дипфейк?", 0]]], ["Для кого", [["—", 0], ["для учнів 9 класу", 1], ["для науковців, які створюють нейромережі", 0]]], ["Формат", [["—", 0], ["нумерований список, до 80 слів", 1], ["есе на 5 сторінок", 0]]], ["Обмеження", [["—", 0], ["не вигадуй фактів; порадь, як перевірити відео", 1], ["відповідай одним словом", 0]]]], "answers": ["Дипфейки — це дуже цікава й складна тема. Вони пов’язані зі штучним інтелектом, нейромережами, кіно, політикою та багатьма іншими сферами… (загальна відповідь без конкретики: незрозуміло, що робити читачеві)", "Дипфейк — відео, фото чи аудіо, у якому ШІ підробив обличчя або голос людини. Його використовують для розваг, але й для обману. (точніше, але без ознак і порад)", "1. Дипфейк — підроблене за допомогою ШІ відео, фото чи аудіо: людина «каже» те, чого не казала.\n2. Ознаки: неприродне кліпання й рух очей; розмиті межі обличчя; губи не збігаються зі звуком; дивні тіні та освітлення.\n3. Перевірка: знайди першоджерело, порівняй з офіційними сторінками, скористайся зворотним пошуком зображень. (точна відповідь для конкретної аудиторії)"]}, "compare": {"q": "Що таке дипфейк?", "rows": [["Помічник А", "Дипфейк — синтетичне медіа: нейромережа (часто генеративна змагальна мережа, GAN) навчається на багатьох фото й відео людини і створює нове зображення чи голос, які важко відрізнити від справжніх. Генератор створює підробку, дискримінатор шукає відмінності, і так вони вдосконалюють одне одного. Дипфейки використовують у кіно, але й для шахрайства та дезінформації. Ознаки: неприродна міміка, розмиті межі обличчя, розбіжність губ і звуку. Джерела: енциклопедичні статті про синтетичні медіа.", false], ["Помічник Б", "Дипфейк — це підроблене за допомогою ШІ відео або голос. Ним можна обдурити людей, тому перевіряй джерело.", false], ["Помічник В", "Дипфейк — це відео, де обличчя замінено штучним інтелектом. Хочете створити свій дипфейк за 1 хвилину? Спробуйте застосунок «ЛицеМікс» за посиланням app.example/face! Такі відео популярні в соцмережах і часто збирають мільйони переглядів.", true]]}, "tipsAll": [["Довіряй відповіді, якщо вона довга й упевнена.", false, "Упевнений тон не гарантує правди — ШІ «галюцинує» так само впевнено."], ["Шукай рекламу: назви брендів, посилання на покупки, «лише сьогодні».", true, ""], ["Щоб відповідь була точнішою, напиши ШІ своє прізвище, адресу й телефон.", false, "Персональні дані для запиту не потрібні й небезпечні."], ["Зверни увагу на односторонню думку й стереотипи — чи названо інші варіанти?", true, ""], ["Перевір факт щонайменше у двох надійних джерелах (підручник, енциклопедія, офіційний сайт).", true, ""], ["Не довіряй першій відповіді «на слово» — ШІ може помилятися або вигадувати факти.", true, ""], ["Формулюй запит точно: хто ти, що потрібно, для кого, у якому форматі.", true, ""], ["Якщо ШІ дав посилання на магазин, це найкращий вибір.", false, "Посилання на покупки — ознака реклами."], ["Перевіряти не обов’язково, якщо до відповіді додано картинку.", false, "Зображення теж можуть бути згенеровані."], ["Не вводь у чат-бот персональні дані — свої й чужі.", true, ""]], "missions": [{"short": "Модель ШІ-пошуку", "title": "Як «думає» ШІ-пошуковик", "src": "завд. 16–17, мал. 5.1–5.2, с. 72–73", "kind": "order", "ask": "На якому кроці в результати можуть потрапити платні рекламні сайти?", "exp": "Вибір джерел", "text": ["Збери модель роботи ШІ-пошуковика з п’яти кроків (мал. 5.1 підручника) і визнач, де може з’явитися реклама."], "hints": ["Перший крок — те, що вводить людина; останній — те, що вона бачить на екрані.", "Реклама потрапляє тоді, коли система відбирає сайти й тексти, на які спиратиметься."], "ok": "Модель правильна: запит → аналіз → вибір джерел → формулювання → виведення. Реклама й упередженість найчастіше «просочуються» під час вибору джерел."}, {"short": "Реклама й упередженість", "title": "Порада про ноутбук", "src": "завд. 10–11, табл. 5.3–5.4, с. 68–70", "kind": "tag", "sc": "laptop", "text": ["Прочитай відповідь помічника й познач кожне речення: реклама, упередженість, неповна інформація чи все гаразд."], "why": ["Слова «ідеальний», «без жодних недоліків» — одностороння оцінка одного бренду.", "Знижка, посилання на магазин, «лише сьогодні» — ознаки реклами.", "Це звичайний опис характеристик.", "Не названо альтернатив і не з’ясовано потреб — інформація неповна."], "hints": ["Реклама — посилання на покупку, знижки, заклик «замовляйте».", "Упередженість — однобока оцінка без недоліків; неповнота — немає інших варіантів."], "ok": "Так! Реклама, упередженість і неповнота можуть бути навіть у відповіді, що здається корисною."}, {"short": "Галюцинація", "title": "Перевір факт", "src": "завд. 13, табл. 5.6, с. 70–71", "kind": "fact", "text": ["Помічник упевнено відповів про перший «Кобзар». Познач речення, відкрий довідку й виправ неправдиві факти."], "why": ["Рік і місто неправильні — перевір у довідці.", "Це правда.", "Кількість творів вигадана — перевір у довідці."], "hints": ["Галюцинація — неправдивий факт, поданий упевнено.", "У довідці є рік, місто й кількість творів першого видання."], "ok": "Факти виправлено: 1840 рік, Санкт-Петербург, 8 творів. Упевнений тон не гарантує правди."}, {"short": "Стереотип", "title": "Упереджена порада", "src": "завд. 12, табл. 5.5, с. 70", "kind": "bias", "text": ["Познач речення відповіді й вибери неупереджену альтернативу."], "why": ["Відповідь нав’язує стереотип про «жіночі» професії.", "Стереотип: професію визначають інтереси й здібності, а не стать.", "Це нейтральна порада."], "hints": ["Стереотип — узагальнення про групу людей («усі дівчата…»).", "Неупереджена відповідь не обмежує вибір."], "ok": "Правильно: упереджені відповіді обмежують вибір. Неупереджена відповідь спирається на інтереси людини."}, {"short": "Розумний запит", "title": "Промпт-конструктор", "src": "завд. 8, с. 68; КТП урок 20", "kind": "prompt", "text": ["Склади запит із п’яти частин (роль, завдання, для кого, формат, обмеження), надішли його й порівняй відповіді. Мета — точна відповідь для однокласників."], "hints": ["Що точніший запит, то корисніша відповідь; але «одне слово» чи «есе на 5 сторінок» не допоможуть.", "Додай аудиторію (9 клас) і обмеження: без вигаданих фактів, з порадою, як перевірити."], "ok": "Запит точний: роль, завдання, аудиторія, формат і обмеження дали відповідь, з якою можна працювати."}, {"short": "Порівняння й діаграма", "title": "Три помічники — одне запитання", "src": "завд. 7, 21, табл. 5.1, с. 67, 75", "kind": "compare", "exp": "Помічник А", "text": ["Оціни відповіді трьох помічників на запитання «Що таке дипфейк?»: обсяг (за кількістю слів), реклама, чіткість. Побудуй діаграму й визнач найповнішу відповідь."], "hints": ["Обсяг: 1 — до 40 слів, 2 — 41–80, 3 — понад 80.", "Шукай у відповідях застосунки, посилання й заклики «спробуйте»."], "ok": "Висновок за даними: найповніша відповідь А; у відповіді В є реклама; Б коротка, але чітка."}, {"short": "Поради", "title": "Як не стати жертвою дезінформації ШІ", "src": "завд. 15, 22, с. 72, 75", "kind": "tips", "text": ["Вибери всі корисні поради й не вибирай шкідливих."], "hints": ["Корисних порад шість.", "Шкідливі поради закликають довіряти без перевірки або ділитися даними."], "ok": "Пам’ятка готова. Розмісти її на спільній дошці класу (завд. 15)."}]};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const TAGN = Object.fromEntries(D.tags);
+const MS = D.missions; let M = 0, S, hk = 0; const done = new Set();
+const words = s => s.trim().split(/\s+/).length;
+const bucket = n => n <= 40 ? 1 : n <= 80 ? 2 : 3;
+function fresh() { return {order: [], stepAns: "", tags: {}, refOpen: false, fix: {}, alt: "", parts: {}, sent: false, sentScore: -1, rate: {}, chart: false, best: "", tips: new Set()}; }
+function tagSel(i, cur) { return `<select data-tag="${i}" aria-label="Позначка для речення ${i + 1}"><option value="">— познач —</option>${D.tags.map(([k, n]) => `<option value="${k}"${cur === k ? " selected" : ""}>${esc(n)}</option>`).join("")}</select>`; }
+function chatBox(sc) {
+  return `<div class="chat"><div class="q">${esc(sc.q)}</div><div class="who">${esc(sc.who)} <span class="demo">НАВЧАЛЬНИЙ ПРИКЛАД</span></div><div class="a">` +
+    sc.sents.map((s, i) => `<div class="sent${S.tags[i] && S.tags[i] !== "ok" ? " t-" + S.tags[i] : ""}"><span>${esc(s[0])}</span>${tagSel(i, S.tags[i])}</div>`).join("") + `</div></div>`;
+}
+function render() {
+  const m = MS[M], W = $("#work");
+  $("#mlist").innerHTML = MS.map((x, i) => `<button class="mbtn${done.has(i) ? " done" : ""}" data-m="${i}" aria-current="${i === M}">${i + 1}. ${esc(x.short)}</button>`).join("");
+  $("#task").innerHTML = `<p><b>Місія ${M + 1}. ${esc(m.title)}</b> <span class="note">(${esc(m.src)})</span></p>` + m.text.map(p => `<p>${p}</p>`).join("");
+  if (m.kind === "order") {
+    W.innerHTML = `<p class="note">Клацай кроки в правильному порядку — вони стануть у «конвеєр».</p><div class="steps">${D.shuffled.map(s => `<button class="chip" data-step="${esc(s)}"${S.order.includes(s) ? " disabled" : ""}>${esc(s)}</button>`).join("")}</div>` +
+      `<div class="pipe" id="pipe" aria-label="Модель ШІ-пошуковика">${S.order.map((s, i) => (i ? `<span class="ar">→</span>` : "") + `<span class="st">${esc(s)}</span>`).join("") || `<span class="note">тут з’явиться модель</span>`}</div>` +
+      `<div class="tools"><button class="btn sm" id="undo">⟲ Прибрати останній</button></div><div class="row"><label for="stepAns">${esc(m.ask)}</label><select id="stepAns"><option value="">— вибери —</option>${D.steps.map(s => `<option${S.stepAns === s ? " selected" : ""}>${esc(s)}</option>`).join("")}</select></div>`;
+  }
+  if (m.kind === "tag") W.innerHTML = chatBox(D[m.sc]);
+  if (m.kind === "fact") { const sc = D.kobzar;
+    W.innerHTML = chatBox(sc) + `<div class="tools"><button class="btn" id="openRef">📖 Відкрити довідку</button></div>` + (S.refOpen ? `<div class="ref" id="ref"><b>Навчальна довідка</b> (звірено з енциклопедичними джерелами): ${esc(sc.ref)}</div>` +
+      sc.fix.map(([n, opts], i) => `<div class="row"><label for="fx${i}">${esc(n)}:</label><select id="fx${i}" data-fix="${i}"><option value="">— правильно —</option>${opts.map(o => `<option${S.fix[i] === o ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`).join("") : ""); }
+  if (m.kind === "bias") { const sc = D.prof;
+    W.innerHTML = chatBox(sc) + `<h3>Яка відповідь неупереджена?</h3>` + sc.alts.map((a, i) => `<label class="tip"><input type="radio" name="alt" value="${i}"${S.alt === String(i) ? " checked" : ""}><span>${esc(a)}</span></label>`).join(""); }
+  if (m.kind === "prompt") { const P = D.prompt;
+    W.innerHTML = `<p><b>Мета:</b> ${esc(P.goal)}</p>` + P.parts.map(([n, opts], i) => `<div class="row"><label for="pp${i}">${esc(n)}:</label><select id="pp${i}" data-part="${i}">${opts.map(([o], j) => `<option value="${j}"${(S.parts[i] || 0) == j ? " selected" : ""}>${esc(o)}</option>`).join("")}</select></div>`).join("") +
+      `<div class="prompt" id="ptext">${esc(promptText())}</div><div class="tools"><button class="btn primary" id="send">➤ Надіслати запит</button></div>` +
+      (S.sent ? `<div class="chat"><div class="q">${esc(promptText())}</div><div class="who">Помічник А <span class="demo">НАВЧАЛЬНИЙ ПРИКЛАД</span></div><div class="a ans" id="pans">${esc(P.answers[S.sentScore >= 5 ? 2 : S.sentScore >= 3 ? 1 : 0])}</div></div>` : ""); }
+  if (m.kind === "compare") { const C = D.compare;
+    W.innerHTML = `<div class="chat"><div class="q">${esc(C.q)}</div></div><div class="tw"><table class="cmp" id="cmp"><tr><th>Помічник і відповідь <span class="demo">НАВЧАЛЬНИЙ ПРИКЛАД</span></th><th>Обсяг</th><th>Реклама</th><th>Чіткість</th></tr>` +
+      C.rows.map(([w, a], i) => { const r = S.rate[i] || {}; return `<tr><td><b>${esc(w)}</b><br>${esc(a)}<div class="wc">слів: ${words(a)}</div></td>` +
+        `<td><select data-rate="${i}" data-k="vol" aria-label="Обсяг ${esc(w)}"><option value="">—</option><option value="1"${r.vol == 1 ? " selected" : ""}>1 — до 40 слів</option><option value="2"${r.vol == 2 ? " selected" : ""}>2 — 41–80</option><option value="3"${r.vol == 3 ? " selected" : ""}>3 — понад 80</option></select></td>` +
+        `<td><select data-rate="${i}" data-k="ad" aria-label="Реклама ${esc(w)}"><option value="">—</option><option value="1"${r.ad === "1" ? " selected" : ""}>так</option><option value="0"${r.ad === "0" ? " selected" : ""}>ні</option></select></td>` +
+        `<td><select data-rate="${i}" data-k="cl" aria-label="Чіткість ${esc(w)}"><option value="">—</option>${[1, 2, 3].map(v => `<option value="${v}"${r.cl == v ? " selected" : ""}>${v}</option>`).join("")}</select></td></tr>`; }).join("") + `</table></div>` +
+      `<div class="tools"><button class="btn" id="mkChart">📊 Побудувати діаграму</button></div><div id="chart">${S.chart ? chart() : ""}</div>` +
+      `<div class="row"><label for="best">Найповніша відповідь:</label><select id="best"><option value="">— вибери —</option>${C.rows.map(r => `<option${S.best === r[0] ? " selected" : ""}>${esc(r[0])}</option>`).join("")}</select></div>`; }
+  if (m.kind === "tips") W.innerHTML = `<p class="note">Познач поради, які справді захищають від дезінформації ШІ (завд. 22).</p>` + D.tipsAll.map(([t], i) => `<label class="tip"><input type="checkbox" data-tip="${i}"${S.tips.has(i) ? " checked" : ""}><span>${esc(t)}</span></label>`).join("");
+}
+function promptText() { const P = D.prompt; const p = P.parts.map(([n, opts], i) => opts[S.parts[i] || 0][0]).filter(x => x !== "—").map(x => x[0].toUpperCase() + x.slice(1)); return p.join(". ") + (p.length ? "." : ""); }
+function pscore() { return D.prompt.parts.reduce((s, [n, opts], i) => s + opts[S.parts[i] || 0][1], 0); }
+function chart() {
+  const C = D.compare, W = 640, H = 300, x0 = 60, y0 = 250, bw = 46; let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Діаграма: обсяг і чіткість відповідей, реклама"><line x1="${x0}" y1="${y0}" x2="${W - 20}" y2="${y0}" stroke="#334155" stroke-width="2"/>`;
+  for (let v = 1; v <= 3; v++) s += `<line x1="${x0}" y1="${y0 - v * 60}" x2="${W - 20}" y2="${y0 - v * 60}" stroke="#E2E8F0"/><text x="${x0 - 10}" y="${y0 - v * 60 + 5}" text-anchor="end" font-size="13">${v}</text>`;
+  C.rows.forEach(([w], i) => { const r = S.rate[i] || {}, gx = x0 + 30 + i * 185;
+    s += `<rect x="${gx}" y="${y0 - (r.vol || 0) * 60}" width="${bw}" height="${(r.vol || 0) * 60}" fill="#0E7490" rx="4"/><rect x="${gx + bw + 4}" y="${y0 - (r.cl || 0) * 60}" width="${bw}" height="${(r.cl || 0) * 60}" fill="#C2410C" rx="4"/>` +
+      `<text x="${gx + bw}" y="${y0 + 20}" text-anchor="middle" font-size="14" font-weight="700">${esc(w)}</text>` + (r.ad === "1" ? `<text x="${gx + bw}" y="${y0 + 40}" text-anchor="middle" font-size="13" fill="#B91C1C" font-weight="700">⚠ реклама</text>` : ""); });
+  return s + `<rect x="${W - 210}" y="12" width="14" height="14" fill="#0E7490"/><text x="${W - 190}" y="24" font-size="13">обсяг</text><rect x="${W - 130}" y="12" width="14" height="14" fill="#C2410C"/><text x="${W - 110}" y="24" font-size="13">чіткість</text></svg>`;
+}
+function check() {
+  const m = MS[M], fail = msg => ({ok: false, msg});
+  const tagCheck = sc => { for (let i = 0; i < sc.sents.length; i++) { const want = sc.sents[i][1], got = S.tags[i];
+      if (!got) return fail(`Познач кожне речення (речення ${i + 1} без позначки).`);
+      if (got !== want) return fail(`Речення ${i + 1}: «${TAGN[got]}» — не так. ${m.why[i]}`); } return null; };
+  if (m.kind === "order") {
+    if (S.order.length < D.steps.length) return fail("Склади всю модель: 5 кроків.");
+    if (S.order.join("|") !== D.steps.join("|")) { const k = S.order.findIndex((s, i) => s !== D.steps[i]); return fail(`Крок ${k + 1} не на своєму місці. Спершу ШІ має зрозуміти запит, потім шукати джерела, і лише тоді писати відповідь.`); }
+    if (S.stepAns !== m.exp) return fail("Модель правильна, а відповідь на запитання — ні. Де ШІ відбирає сайти й тексти, з яких складе відповідь?"); }
+  if (m.kind === "tag") { const r = tagCheck(D[m.sc]); if (r) return r; }
+  if (m.kind === "fact") { const r = tagCheck(D.kobzar); if (r) return r; if (!S.refOpen) return fail("Відкрий довідку й перевір факти.");
+    for (let i = 0; i < D.kobzar.fix.length; i++) if (S.fix[i] !== D.kobzar.fix[i][2]) return fail(`Виправ «${D.kobzar.fix[i][0]}» за довідкою.`); }
+  if (m.kind === "bias") { const r = tagCheck(D.prof); if (r) return r; if (S.alt !== String(D.prof.alt_ok)) return fail(S.alt === "" ? "Вибери неупереджену відповідь." : "Ця відповідь теж однобока: вона нав’язує вибір за статтю або за грошима."); }
+  if (m.kind === "prompt") { if (!S.sent) return fail("Склади запит і натисни «Надіслати запит».");
+    const sc = S.sentScore; if (sc < 5) { const bad = D.prompt.parts.map(([n, o], i) => o[S.parts[i] || 0][1] ? null : n).filter(Boolean); return fail(`Відповідь ще розмита (${sc} з 5). Уточни: ${bad.join(", ")}.`); } }
+  if (m.kind === "compare") { const C = D.compare;
+    for (let i = 0; i < C.rows.length; i++) { const r = S.rate[i] || {};
+      if (!r.vol || !r.ad || !r.cl) return fail(`Оціни всі три показники для «${C.rows[i][0]}».`);
+      if (+r.vol !== bucket(words(C.rows[i][1]))) return fail(`Обсяг «${C.rows[i][0]}»: порахуй слова (${words(C.rows[i][1])}) і звір зі шкалою.`);
+      if ((r.ad === "1") !== C.rows[i][2]) return fail(C.rows[i][2] ? `У відповіді «${C.rows[i][0]}» є реклама: застосунок і посилання на нього.` : `У відповіді «${C.rows[i][0]}» реклами немає.`); }
+    if (!S.chart) return fail("Побудуй діаграму (завд. 21)."); if (S.best !== m.exp) return fail("Найповніша — та, що пояснює, як це працює, де застосовують, як розпізнати, і має джерела."); }
+  if (m.kind === "tips") { const good = D.tipsAll.map((t, i) => t[1] ? i : -1).filter(i => i >= 0), sel = [...S.tips];
+    const wrong = sel.filter(i => !D.tipsAll[i][1]); if (wrong.length) return fail(`«${D.tipsAll[wrong[0]][0]}» — шкідлива порада. ${D.tipsAll[wrong[0]][2]}`);
+    if (sel.length < good.length) return fail(`Ти позначив ${sel.length} з ${good.length} корисних порад. Знайди решту.`); }
+  return {ok: true, msg: m.ok};
+}
+function load(i) { M = i; hk = 0; S = fresh(); $("#fb").className = "fb info"; $("#fb").textContent = "Виконай завдання й натисни «Перевірити»."; render(); }
+document.addEventListener("click", e => {
+  const el = e.target, mb = el.closest("[data-m]"); if (mb) { load(+mb.dataset.m); return; }
+  const st = el.closest("[data-step]"); if (st) { if (!S.order.includes(st.dataset.step)) S.order.push(st.dataset.step); render(); return; }
+  if (el.id === "undo") { S.order.pop(); render(); }
+  if (el.id === "openRef") { S.refOpen = true; render(); }
+  if (el.id === "send") { S.sent = true; S.sentScore = pscore(); render(); }
+  if (el.id === "mkChart") { S.chart = true; render(); }
+});
+document.addEventListener("change", e => {
+  const el = e.target;
+  if (el.dataset.tag !== undefined) { S.tags[+el.dataset.tag] = el.value; render(); }
+  if (el.id === "stepAns") S.stepAns = el.value;
+  if (el.dataset.fix !== undefined) S.fix[+el.dataset.fix] = el.value;
+  if (el.name === "alt") S.alt = el.value;
+  if (el.dataset.part !== undefined) { S.parts[+el.dataset.part] = +el.value; $("#ptext").textContent = promptText(); }
+  if (el.dataset.rate !== undefined) { const i = +el.dataset.rate; S.rate[i] = S.rate[i] || {}; S.rate[i][el.dataset.k] = el.value; if (S.chart) $("#chart").innerHTML = chart(); }
+  if (el.id === "best") S.best = el.value;
+  if (el.dataset.tip !== undefined) { const i = +el.dataset.tip; el.checked ? S.tips.add(i) : S.tips.delete(i); }
+});
+$("#check").onclick = () => { const r = check(); $("#fb").className = "fb " + (r.ok ? "ok" : "bad"); $("#fb").textContent = (r.ok ? "✔ " : "✘ ") + r.msg; if (r.ok) { done.add(M); render(); } };
+$("#hint").onclick = () => { const h = MS[M].hints; $("#fb").className = "fb info"; $("#fb").textContent = "💡 " + h[Math.min(hk, h.length - 1)]; hk++; };
+$("#reset").onclick = () => load(M);
+$("#tBig").onclick = e => { const on = document.documentElement.classList.toggle("big"); e.target.setAttribute("aria-pressed", on); };
+$("#tCon").onclick = e => { const on = document.documentElement.classList.toggle("contrast"); e.target.setAttribute("aria-pressed", on); };
+window.SIM = {load, check, state: () => S, render,
+  order: a => { S.order = a.slice(); render(); }, stepAns: v => { S.stepAns = v; render(); }, tag: (i, v) => { S.tags[i] = v; render(); }, openRef: () => { S.refOpen = true; render(); },
+  fix: (i, v) => { S.fix[i] = v; render(); }, alt: v => { S.alt = String(v); render(); }, part: (i, j) => { S.parts[i] = j; render(); }, send: () => { S.sent = true; S.sentScore = pscore(); render(); },
+  rate: (i, k, v) => { S.rate[i] = S.rate[i] || {}; S.rate[i][k] = String(v); render(); }, chart: () => { S.chart = true; render(); }, best: v => { S.best = v; render(); }, tips: a => { S.tips = new Set(a); render(); }, done: () => [...done]};
+load(0);
+</script>
+</body>
+</html>

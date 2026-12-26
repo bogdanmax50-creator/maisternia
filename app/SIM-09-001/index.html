@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор «Запит до БД» · SIM-09-001 · Цифрова майстерня 9.03</title>
+<meta name="description" content="Навчальна модель системи керування базами даних для 9 класу: об’єкти бази, конструктор таблиці, типи даних, ключі, схема даних, пошук, сортування, фільтри (за виділеним, текстові й числові, «Змінити фільтр» з умовами АБО), конструктор запитів, запит з параметром, режим SQL.">
+<style>
+/* SIM-09-001. Навчальна модель СКБД (за мотивами інтерфейсу MS Access, який використовує підручник). Це не MS Access і не його знімок.
+   Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає. Усі особи в даних вигадані. */
+:root{--c:#0891B2;--cd:#0E7490;--ct:#CFFAFE;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--focus:#2563EB;--acc:#A4373A}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#155E75;--cd:#083344}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1360px;margin:0 auto;padding:12px}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;align-items:start}
+@media (max-width:1050px){.lay{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;min-width:0}
+h2{font-size:1.02rem;margin:0 0 6px}h3{font-size:.95rem;margin:8px 0 4px;color:var(--cd)}
+.mlist{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.mbtn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:5px 9px;font-weight:700;cursor:pointer;font-size:.86rem}
+.mbtn[aria-current=true]{background:var(--c);color:#fff}.mbtn.done{border-color:var(--ok)}.mbtn.done::after{content:" ✓";color:var(--ok)}.mbtn[aria-current=true].done::after{color:#fff}
+.task{border-left:6px solid var(--c);background:var(--ct);border-radius:10px;padding:8px 10px;margin-bottom:8px}.task p{margin:2px 0}
+/* «стрічка» */
+.ribtabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:3px solid var(--acc)}
+.rt{border:none;background:#F1F5F9;padding:5px 12px;cursor:pointer;border-radius:8px 8px 0 0;font-size:.9rem}
+.rt[aria-selected=true]{background:var(--acc);color:#fff;font-weight:700}
+.ribbon{display:flex;flex-wrap:wrap;gap:10px;padding:6px;background:#F8FAFC;border:1px solid var(--line);border-top:none;border-radius:0 0 10px 10px;min-height:3.4rem;align-items:stretch}
+.grp{display:flex;flex-direction:column;gap:3px;border-right:1px solid var(--line);padding-right:10px}
+.grp:last-child{border-right:none}.grp .gl{font-size:.72rem;color:var(--ink2);text-align:center;margin-top:auto}
+.grp .gb{display:flex;flex-wrap:wrap;gap:4px}
+.rb{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 8px;cursor:pointer;font-size:.85rem;white-space:nowrap}
+.rb[aria-pressed=true]{background:#FDE68A;border-color:#B45309}.rb:disabled{opacity:.45;cursor:default}
+.rb.act{border-color:var(--acc);color:var(--acc);font-weight:700}
+.ws{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px;margin-top:8px}
+@media (max-width:640px){.ws{grid-template-columns:minmax(0,1fr)}}
+.nav{border:2px solid var(--line);border-radius:10px;padding:6px;font-size:.88rem;background:#fff;align-self:start}
+.nav h4{margin:4px 0 2px;font-size:.78rem;color:#fff;background:var(--acc);border-radius:6px;padding:2px 6px}
+.nav button{display:block;width:100%;text-align:left;border:none;background:none;padding:3px 6px;border-radius:6px;cursor:pointer}
+.nav button:hover,.nav button.on{background:var(--ct)}
+.doc{min-width:0}
+.dtabs{display:flex;gap:3px;flex-wrap:wrap}
+.dt{border:1px solid var(--line);border-bottom:none;border-radius:8px 8px 0 0;background:#F1F5F9;padding:3px 8px;cursor:pointer;font-size:.85rem}
+.dt[aria-selected=true]{background:#fff;border-color:var(--acc);font-weight:700}
+.dt .x{margin-left:6px;color:var(--ink2)}
+.pane{border:2px solid var(--line);border-radius:0 10px 10px 10px;background:#fff;min-height:300px;padding:6px;overflow:auto;max-height:62vh}
+table.sh{border-collapse:collapse;font-size:.88rem}
+table.sh th{background:#F1F5F9;border:1px solid #CBD5E1;padding:3px 6px;text-align:left;white-space:nowrap;position:sticky;top:0;z-index:1;font-weight:700}
+table.sh td{border:1px solid #E2E8F0;padding:2px 6px;white-space:nowrap;cursor:cell}
+table.sh td.num{text-align:right}table.sh td.sel{outline:3px solid var(--acc);outline-offset:-3px;background:#FEF3C7}
+table.sh td.rs{background:#F1F5F9;width:1.4rem;cursor:default}
+.hb{margin-left:4px;border:1px solid #94A3B8;background:#fff;border-radius:4px;padding:0 4px;cursor:pointer;font-size:.75rem}
+.hb.on{background:#FDE68A;border-color:#B45309}
+.st{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:.85rem;background:#F1F5F9;border-radius:8px;padding:4px 8px;margin-top:6px}
+.st .flt{border:1px solid var(--line);border-radius:6px;padding:1px 6px;background:#fff;cursor:pointer}
+.st .flt.on{background:#FDE68A;border-color:#B45309;font-weight:700}
+.menu{position:absolute;z-index:20;background:#fff;border:2px solid var(--line);border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.18);padding:4px;min-width:250px;font-size:.88rem;max-height:70vh;overflow:auto}
+.menu button.mi{display:block;width:100%;text-align:left;border:none;background:none;padding:4px 8px;border-radius:6px;cursor:pointer}
+.menu button.mi:hover,.menu button.mi:focus{background:var(--ct)}
+.menu .sep{border-top:1px solid var(--line);margin:4px 0}.menu label{display:block;padding:1px 8px}
+.menu .mb{display:flex;gap:6px;justify-content:flex-end;padding:4px}
+.dlgbg{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:30;display:flex;align-items:center;justify-content:center;padding:10px}
+.dlg{background:#fff;border:3px solid var(--acc);border-radius:14px;padding:12px;max-width:640px;width:100%;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.dlg h3{margin:0 0 8px;color:var(--acc)}.dlg .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.dlg select,.dlg input[type=text]{border:2px solid var(--line);border-radius:8px;padding:3px 6px;max-width:100%}
+.btn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:5px 10px;font-weight:700;cursor:pointer}.btn.primary{background:var(--c);color:#fff}
+.btn.sm{padding:2px 8px;font-size:.84rem}
+/* конструктор */
+table.des{border-collapse:collapse;font-size:.88rem;width:100%}
+table.des th{background:#F1F5F9;border:1px solid #CBD5E1;padding:3px 6px;text-align:left}
+table.des td{border:1px solid #E2E8F0;padding:2px 6px}table.des tr.sel td{background:#FEF3C7}
+table.des select{border:1px solid var(--line);border-radius:6px;padding:1px 4px}
+.key{color:#B45309;font-weight:700}
+.props{margin-top:8px;border:1px solid var(--line);border-radius:8px;padding:6px;font-size:.85rem}
+.props table td{padding:1px 8px}
+/* конструктор запиту */
+.qtop{background:#E2E8F0;border-radius:8px;min-height:170px;position:relative;margin-bottom:6px;overflow:auto}
+.qtop svg{display:block}
+table.qg{border-collapse:collapse;font-size:.85rem}
+table.qg th{background:#F1F5F9;border:1px solid #CBD5E1;padding:2px 6px;text-align:left;white-space:nowrap}
+table.qg td{border:1px solid #CBD5E1;padding:1px 2px}
+table.qg select,table.qg input[type=text]{width:9.5rem;border:1px solid transparent;padding:2px 3px;background:#fff}
+table.qg input[type=text]:focus,table.qg select:focus{border-color:var(--acc)}
+pre.sql{background:#0F172A;color:#E2E8F0;border-radius:8px;padding:10px;white-space:pre-wrap;font-size:.9rem}
+.ftabs{display:flex;gap:3px;margin-top:6px}.ftab{border:1px solid var(--line);border-top:none;border-radius:0 0 8px 8px;background:#F1F5F9;padding:2px 10px;cursor:pointer}
+.ftab[aria-selected=true]{background:#fff;border-color:var(--acc);font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.fb{border-radius:10px;padding:7px 10px;margin-top:8px;min-height:2.4rem}
+.fb.ok{background:var(--okt);border:2px solid var(--ok);color:#14532D}.fb.bad{background:var(--badt);border:2px solid var(--bad);color:#7F1D1D}.fb.info{background:#F1F5F9;border:2px solid var(--line)}
+.ans{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.ans input,.ans select{border:2px solid var(--line);border-radius:8px;padding:4px 6px;min-width:8rem}
+.note{font-size:.84rem;color:var(--ink2)}
+.warnline{background:#FEF3C7;border:1px solid #B45309;border-radius:8px;padding:3px 8px;font-size:.84rem;margin:4px 0}
+footer{max-width:1360px;margin:0 auto;padding:6px 12px 20px;font-size:.8rem;color:var(--ink2)}
+svg text{font-family:Arial,"Liberation Sans",sans-serif}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/SIM-09-001.html">← Про ресурс</a><a href="../../m/DM-09-003.html">Майстерня 9.03</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header>
+  <span class="badge">SIM-09-001</span>
+  <h1>Запит до БД · навчальна модель СКБД · Цифрова майстерня 9.03</h1>
+  <button class="tbtn" id="tBig" aria-pressed="false">A+ Великий шрифт</button>
+  <button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button>
+</header>
+<main>
+  <div class="mlist" id="mlist" role="toolbar" aria-label="Місії"></div>
+  <div class="lay">
+    <section class="panel" aria-label="База даних «Успішність»">
+      <div class="task" id="task"></div>
+      <div class="ribtabs" role="tablist" aria-label="Вкладки стрічки" id="ribtabs"></div>
+      <div class="ribbon" id="ribbon" role="toolbar"></div>
+      <div class="ws">
+        <nav class="nav" id="nav" aria-label="Область переходів"></nav>
+        <div class="doc"><div class="dtabs" id="dtabs" role="tablist" aria-label="Відкриті об’єкти"></div><div class="pane" id="pane" tabindex="0"></div><div class="st" id="st" aria-live="polite"></div></div>
+      </div>
+    </section>
+    <aside class="panel" aria-label="Відповідь і підказки">
+      <h2>Звіт адміністратора</h2>
+      <div id="ansbox"></div>
+      <div class="tools"><button class="btn primary" id="check">✔ Перевірити</button><button class="btn" id="hint">💡 Підказка</button><button class="btn sm" id="reset">↺ Почати місію знову</button></div>
+      <div class="fb info" id="fb" role="status">Обери місію, виконай дії з базою й перевір себе.</div>
+      <h3>Пам’ятка</h3>
+      <p class="note">Фільтр <b>за виділеним</b> і текстові/числові фільтри в кількох полях поєднуються логічним <b>І</b>. Умови <b>АБО</b> — через <b>Додатково → Змінити фільтр</b> (вкладка «Або») або позначками у списку значень поля. Фільтр показує всі поля однієї таблиці й не зберігається; <b>запит</b> вибирає потрібні поля з кількох зв’язаних таблиць і зберігається в базі.</p>
+      <p class="note">У рядку «Умова відбору» конструктора запиту: <code>&lt;6</code>, <code>&gt;=9</code>, <code>"музика" Or "література"</code>, <code>Like "К*"</code>, <code>Between 7 And 9</code>, параметр — <code>[Введіть прізвище]</code>.</p>
+    </aside>
+  </div>
+</main>
+<footer>SIM-09-001 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. Модель інтерфейсу СКБД за мотивами MS Access (як у підручнику); це не MS Access і не його знімок. Усі особи в базі вигадані. Підручник: Морзе Н. В., Барна О. В. Інформатика, 9 кл., Оріон, 2026, проєкт 3, с. 26–55. · «Цифрова майстерня вчителя інформатики», 2026–2027.</footer>
+<script>
+"use strict";
+const DATA = {"types": ["Короткий текст", "Довгий текст", "Число", "Дата й час", "Грошова одиниця", "Автонумерація", "Так/ні", "Об’єкт OLE", "Гіперпосилання", "Вкладення", "Обчислюваний", "Майстер підстановок"], "tables": {"Учні": {"fields": [{"name": "Код_учня", "type": "Автонумерація", "desc": "ключове поле, лічильник", "key": true}, {"name": "Прізвище", "type": "Короткий текст", "desc": "", "key": false}, {"name": "Ім’я", "type": "Короткий текст", "desc": "", "key": false}, {"name": "Стать", "type": "Короткий текст", "desc": "ч або ж", "key": false}, {"name": "Клас", "type": "Короткий текст", "desc": "", "key": false}, {"name": "Захоплення", "type": "Короткий текст", "desc": "одне головне захоплення", "key": false}], "rows": [[1, "Бондар", "Олена", "ж", "9-А", "комп’ютери"], [2, "Василенко", "Максим", "ч", "9-А", "спорт"], [3, "Гнатюк", "Софія", "ж", "9-Б", "музика"], [4, "Дмитренко", "Артем", "ч", "9-Б", "комп’ютери"], [5, "Ковальчук", "Дарина", "ж", "9-А", "література"], [6, "Кравець", "Назар", "ч", "9-А", "музика"], [7, "Лисенко", "Анна", "ж", "9-Б", "комп’ютери"], [8, "Мельник", "Богдан", "ч", "9-Б", "спорт"], [9, "Новак", "Вероніка", "ж", "9-А", "малювання"], [10, "Остапчук", "Ілля", "ч", "9-А", "література"], [11, "Павлюк", "Марія", "ж", "9-Б", "музика"], [12, "Романюк", "Денис", "ч", "9-Б", "комп’ютери"], [13, "Савчук", "Катерина", "ж", "9-А", "спорт"], [14, "Ткачук", "Олег", "ч", "9-Б", "малювання"], [15, "Шевчук", "Ірина", "ж", "9-Б", "комп’ютери"], [16, "Яковенко", "Тарас", "ч", "9-А", "література"]]}, "Вчителі": {"fields": [{"name": "Код_вчителя", "type": "Автонумерація", "desc": "ключове поле / зовнішній ключ", "key": true}, {"name": "Прізвище", "type": "Короткий текст", "desc": "", "key": false}, {"name": "Ім’я", "type": "Короткий текст", "desc": "", "key": false}, {"name": "Email", "type": "Гіперпосилання", "desc": "службова пошта (вигадана)", "key": false}], "rows": [[1, "Гаврилюк", "Ніна", "n.havryliuk@school.example"], [2, "Демчук", "Павло", "p.demchuk@school.example"], [3, "Зінчук", "Лариса", "l.zinchuk@school.example"], [4, "Марчук", "Андрій", "a.marchuk@school.example"]]}, "Предмети": {"fields": [{"name": "Код_предмета", "type": "Автонумерація", "desc": "ключове поле / зовнішній ключ", "key": true}, {"name": "Назва", "type": "Короткий текст", "desc": "", "key": false}, {"name": "Код_вчителя", "type": "Число", "desc": "ключове поле / зовнішній ключ", "key": false}], "rows": [[1, "Алгебра", 2], [2, "Біологія", 3], [3, "Географія", 3], [4, "Інформатика", 4], [5, "Історія України", 1], [6, "Українська мова", 1]]}, "Оцінки": {"fields": [{"name": "Код_оцінки", "type": "Автонумерація", "desc": "", "key": true}, {"name": "Код_учня", "type": "Число", "desc": "ключове поле, лічильник", "key": false}, {"name": "Код_предмета", "type": "Число", "desc": "ключове поле / зовнішній ключ", "key": false}, {"name": "Оцінка", "type": "Число", "desc": "від 1 до 12", "key": false}, {"name": "Дата", "type": "Дата й час", "desc": "", "key": false}], "rows": [[1, 1, 1, 8, "2026-09-15"], [2, 1, 6, 6, "2026-09-29"], [3, 1, 3, 6, "2026-10-13"], [4, 1, 4, 3, "2026-10-27"], [5, 2, 3, 5, "2026-09-15"], [6, 2, 1, 8, "2026-09-29"], [7, 2, 4, 6, "2026-10-13"], [8, 2, 2, 5, "2026-10-27"], [9, 3, 3, 10, "2026-09-15"], [10, 3, 2, 9, "2026-09-29"], [11, 3, 4, 8, "2026-10-13"], [12, 3, 6, 7, "2026-10-27"], [13, 4, 1, 9, "2026-09-15"], [14, 4, 4, 11, "2026-09-29"], [15, 4, 3, 11, "2026-10-13"], [16, 4, 2, 7, "2026-10-27"], [17, 5, 3, 8, "2026-09-15"], [18, 5, 2, 7, "2026-09-29"], [19, 5, 1, 7, "2026-10-13"], [20, 5, 4, 4, "2026-10-27"], [21, 6, 1, 10, "2026-09-15"], [22, 6, 5, 12, "2026-09-29"], [23, 6, 6, 11, "2026-10-13"], [24, 6, 3, 7, "2026-10-27"], [25, 7, 4, 9, "2026-09-15"], [26, 7, 5, 7, "2026-09-29"], [27, 7, 6, 9, "2026-10-13"], [28, 7, 2, 7, "2026-10-27"], [29, 8, 5, 6, "2026-09-15"], [30, 8, 2, 4, "2026-09-29"], [31, 8, 1, 7, "2026-10-13"], [32, 8, 4, 4, "2026-10-27"], [33, 9, 1, 9, "2026-09-15"], [34, 9, 3, 11, "2026-09-29"], [35, 9, 5, 7, "2026-10-13"], [36, 9, 6, 8, "2026-10-27"], [37, 10, 2, 7, "2026-09-15"], [38, 10, 1, 6, "2026-09-29"], [39, 10, 4, 9, "2026-10-13"], [40, 10, 5, 9, "2026-10-27"], [41, 11, 2, 8, "2026-09-15"], [42, 11, 3, 7, "2026-09-29"], [43, 11, 5, 3, "2026-10-13"], [44, 11, 6, 4, "2026-10-27"], [45, 12, 3, 10, "2026-09-15"], [46, 12, 2, 11, "2026-09-29"], [47, 12, 6, 12, "2026-10-13"], [48, 12, 1, 10, "2026-10-27"], [49, 13, 5, 8, "2026-09-15"], [50, 13, 2, 8, "2026-09-29"], [51, 13, 1, 7, "2026-10-13"], [52, 13, 4, 5, "2026-10-27"], [53, 14, 4, 6, "2026-09-15"], [54, 14, 1, 6, "2026-09-29"], [55, 14, 5, 10, "2026-10-13"], [56, 14, 3, 8, "2026-10-27"], [57, 15, 1, 6, "2026-09-15"], [58, 15, 3, 9, "2026-09-29"], [59, 15, 6, 8, "2026-10-13"], [60, 15, 2, 7, "2026-10-27"], [61, 16, 6, 8, "2026-09-15"], [62, 16, 5, 7, "2026-09-29"], [63, 16, 3, 5, "2026-10-13"], [64, 16, 1, 10, "2026-10-27"]]}}, "rels": [{"t1": "Учні", "f1": "Код_учня", "t2": "Оцінки", "f2": "Код_учня", "integrity": true, "oneToMany": true}, {"t1": "Предмети", "f1": "Код_предмета", "t2": "Оцінки", "f2": "Код_предмета", "integrity": true, "oneToMany": true}, {"t1": "Вчителі", "f1": "Код_вчителя", "t2": "Предмети", "f2": "Код_вчителя", "integrity": true, "oneToMany": true}], "missions": [{"short": "Ключ таблиці", "title": "Об’єкти бази й ключове поле", "src": "завд. 3–6, 10–12, с. 28–37", "kind": "design", "table": "Оцінки", "start": [["open", "table", "Оцінки"]], "text": ["База «Успішність» містить таблиці <b>Учні</b>, <b>Вчителі</b>, <b>Предмети</b>, <b>Оцінки</b>. Відкрий таблицю <b>Оцінки</b> в режимі <b>Конструктор</b> (Основне → Подання → 📐 Конструктор).", "Знайди поле зі значком ключа 🔑 і подивись типи даних полів."], "ask": "так", "askText": "Ключове поле таблиці «Оцінки»:", "opts": ["Код_оцінки", "Код_учня", "Код_предмета", "Оцінка", "Дата"], "exp": "Код_оцінки", "hints": ["Подання → Конструктор показує ім’я поля, тип даних та опис.", "Ключ 🔑 однозначно визначає запис і не повторюється. «Код_учня» в «Оцінках» повторюється — це зовнішній ключ."], "ok": "Так! «Код_оцінки» — ключове поле (Автонумерація). «Код_учня» і «Код_предмета» тут — зовнішні ключі: вони посилаються на ключі інших таблиць."}, {"short": "Нова таблиця", "title": "Конструктор таблиці «Книги»", "src": "табл. 3.3, завд. 15–16, с. 35–40", "kind": "newtable", "start": [], "text": ["Створи таблицю для бази шкільної бібліотеки: <b>Створити → 📐 Конструктор таблиці</b>.", "Для кожного поля вибери тип даних (табл. 3.3 підручника) і задай <b>ключове поле</b>."], "exp": {"Код_книги": ["Автонумерація"], "Назва": ["Короткий текст"], "Автор": ["Короткий текст"], "Жанр": ["Короткий текст", "Майстер підстановок"], "Рік": ["Число"], "Кількість": ["Число"], "Є_електронна": ["Так/ні"]}, "why": {"Код_книги": "Для коду, який СКБД нумерує сама, — Автонумерація.", "Назва": "Назва — короткий текст (до 255 символів).", "Автор": "Ім’я автора — короткий текст.", "Жанр": "Жанр — короткий текст або вибір зі списку (Майстер підстановок).", "Рік": "З роком порівнюють і рахують — це Число, а не текст і не дата.", "Кількість": "Кількість примірників — Число.", "Є_електронна": "Відповідь «так» чи «ні» — тип Так/ні."}, "key": "Код_книги", "hints": ["Код, що збільшується сам, — Автонумерація; числа, з якими рахують, — Число.", "Виділи рядок «Код_книги» (клацни ім’я поля) і натисни «🔑 Ключове поле» на вкладці «Конструктор таблиці»."], "ok": "Таблицю спроєктовано правильно: ключ «Код_книги» (Автонумерація), числові поля — Число, «Є_електронна» — Так/ні."}, {"short": "Схема даних", "title": "Зв’язки «один-до-багатьох»", "src": "завд. 17–21, с. 40–44", "kind": "rels", "start": [["open", "schema", "Схема даних"]], "startRels": [{"t1": "Вчителі", "f1": "Код_вчителя", "t2": "Предмети", "f2": "Код_вчителя", "integrity": true, "oneToMany": true}], "text": ["У схемі даних поки є лише зв’язок <b>Вчителі → Предмети</b>. Створи ще два: <b>Учні → Оцінки</b> і <b>Предмети → Оцінки</b> (кнопка «🔗 Змінити зв’язки…»).", "Познач «Забезпечення цілісності даних». Що з’єднуєш: ключ головної таблиці з однойменним полем пов’язаної."], "exp": [["Учні", "Код_учня", "Оцінки", "Код_учня"], ["Предмети", "Код_предмета", "Оцінки", "Код_предмета"]], "hints": ["Головна таблиця — та, де поле є ключем (🔑): «Учні», «Предмети». Пов’язана — «Оцінки».", "Тип зв’язку має бути «один-до-багатьох»: один учень — багато оцінок."], "ok": "Схема готова: «1» біля ключа, «∞» біля зовнішнього ключа. Тепер СКБД не дозволить внести оцінку неіснуючому учневі."}, {"short": "Пошук", "title": "Знайди учня", "src": "мал. 3.20–3.21, с. 45–46", "kind": "find", "table": "Учні", "start": [["open", "table", "Учні"]], "text": ["Відкрий таблицю <b>Учні</b> і знайди запис учня з прізвищем <b>Остапчук</b> інструментом <b>🔍 Знайти</b> (група «Пошук»)."], "ask": "Захоплення", "askText": "Захоплення цього учня:", "exp": "література", "hints": ["Основне → Пошук → Знайти. Впиши частину прізвища.", "Курсор стане на знайдену клітинку — подивись поле «Захоплення» в тому ж рядку."], "ok": "Знайдено: Остапчук Ілля, захоплення — література."}, {"short": "Сортування", "title": "Упорядкування за спаданням", "src": "завд. 26, с. 47", "kind": "filter", "table": "Учні", "start": [["open", "table", "Учні"]], "sort": ["Прізвище", -1], "text": ["Упорядкуй таблицю <b>Учні</b> за прізвищем <b>від Я до А</b> (за спаданням)."], "ask": "так", "askText": "Чиє прізвище тепер перше?", "exp": "Яковенко", "hints": ["Виділи будь-яку клітинку стовпця «Прізвище».", "Основне → Сортування й фільтр → «Я→А За спаданням» або ▾ у заголовку стовпця."], "ok": "Записи впорядковано за спаданням. Сортування змінює лише порядок показу, а не дані в таблиці."}, {"short": "За виділеним", "title": "Фільтр за виділеним", "src": "завд. 25, 27, с. 47", "kind": "filter", "table": "Оцінки", "start": [["open", "table", "Оцінки"]], "ids": [9, 10, 11, 12], "need": ["sel"], "needMsg": "Скористайся фільтром за виділеним: стань на клітинку зі значенням і вибери Основне → Виділення ▾ → Дорівнює.", "text": ["У таблиці <b>Оцінки</b> покажи всі оцінки учениці з кодом <b>3</b> (Гнатюк Софія) <b>фільтром за виділеним</b>."], "ask": "так", "askText": "Зі скількох предметів у неї є оцінки?", "exp": "4", "hints": ["Клацни клітинку зі значенням 3 у стовпці «Код_учня».", "Основне → «Виділення ▾» → «Дорівнює 3»."], "ok": "Так! Фільтр залишив 4 записи — 4 предмети. Значок ⚲ у заголовку показує, що поле відфільтровано."}, {"short": "Учениці й комп’ютери", "title": "Дві умови — логічне І", "src": "завд. 28, с. 48", "kind": "filter", "table": "Учні", "start": [["open", "table", "Учні"]], "ids": [1, 7, 15], "wrong": [{"ids": [1, 3, 5, 7, 9, 11, 13, 15], "msg": "Залишилися всі учениці. Додай другу умову: «Захоплення» = «комп’ютери»."}, {"ids": [1, 4, 7, 12, 15], "msg": "Залишилися всі, хто захоплюється комп’ютерами, зокрема учні. Додай умову для поля «Стать»."}], "text": ["У таблиці <b>Учні</b> знайди записи про <b>учениць</b>, які захоплюються <b>комп’ютерами</b>.", "Підручник радить: фільтр за виділеним «комп’ютери», а в полі «Стать» — «Не містить ч»."], "ask": "так", "askText": "Скільки таких учениць?", "exp": "3", "hints": ["Умови в різних полях поєднуються логічним І — застосуй два фільтри один за одним.", "Стань на «комп’ютери» → Виділення → Дорівнює; потім стань на «ч» у полі «Стать» → Виділення → Не містить (або на «ж» → Дорівнює)."], "ok": "Правильно: 3 учениці. Обидві умови виконуються одночасно — це логічне І."}, {"short": "Не менше 9", "title": "Фільтр чисел і сортування", "src": "завд. 30, с. 49", "kind": "filter", "table": "Оцінки", "start": [["open", "table", "Оцінки"]], "ids": [9, 10, 13, 14, 15, 21, 22, 23, 25, 27, 33, 34, 39, 40, 45, 46, 47, 48, 55, 58, 64], "sort": ["Код_предмета", 1], "wrong": [{"ids": [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 16, 17, 18, 19, 20, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 49, 50, 51, 52, 53, 54, 56, 57, 58, 59, 60, 61, 62, 63], "msg": "«Не менше 9» означає 9 і більше: потрібна умова «Більше або дорівнює 9». (У кроці 2 завдання 30 підручника помилково названо «Менше або дорівнює».)"}, {"ids": [9, 14, 15, 21, 22, 23, 34, 45, 46, 47, 48, 55, 64], "msg": "«Не менше 9» включає й саму 9: потрібно «Більше або дорівнює 9», а не «більше 9»."}], "text": ["У таблиці <b>Оцінки</b> залиш оцінки <b>не менше 9 балів</b> (▾ у заголовку «Оцінка» → Фільтри чисел).", "Потім упорядкуй записи за полем <b>Код_предмета</b> за зростанням."], "ask": "так", "askText": "Скільки записів залишилося?", "exp": "21", "hints": ["«Не менше 9» = «≥ 9».", "Після фільтра виділи стовпець «Код_предмета» і натисни «А→Я За зростанням»."], "ok": "Так: 21 оцінок від 9 до 12, згруповані за предметами."}, {"short": "Музика АБО література", "title": "Змінити фільтр: логічне АБО", "src": "завд. 31–32, с. 50", "kind": "filter", "table": "Учні", "start": [["open", "table", "Учні"]], "ids": [3, 5, 6, 10, 11, 16], "need": ["form", "in"], "needMsg": "Умову АБО задай через Додатково → Змінити фільтр (вкладки «Шукати» і «Або») або позначками в списку значень поля.", "wrong": [{"ids": [], "msg": "Записів не залишилося: умови «музика» і «література» поєднано логічним І. Одне поле не може мати два значення одночасно — потрібне АБО."}], "text": ["У таблиці <b>Учні</b> знайди всіх, хто захоплюється <b>музикою або літературою</b>.", "Скористайся <b>Додатково → ✎ Змінити фільтр</b>: «музика» на вкладці «Шукати», «література» — на вкладці «Або»."], "ask": "так", "askText": "Скільки таких учнів?", "exp": "6", "hints": ["Фільтр за виділеним дає лише І. Для АБО потрібна форма «Змінити фільтр».", "Після введення першої умови з’явиться вкладка «Або» — впиши там другу й натисни OK."], "ok": "Правильно: 6. АБО об’єднує записи, що відповідають хоча б одній умові."}, {"short": "Прізвища на «К»", "title": "Текстовий фільтр із метасимволом", "src": "завд. 29, с. 48–49", "kind": "filter", "table": "Учні", "start": [["open", "table", "Учні"]], "ids": [5, 6], "need": ["sel", "form"], "needMsg": "Скористайся текстовим фільтром (▾ → Починається з…) або виразом К* у формі «Змінити фільтр».", "text": ["У таблиці <b>Учні</b> залиш тих, чиє прізвище <b>починається з літери «К»</b>: ▾ у заголовку «Прізвище» → Текстові фільтри → <b>Починається з…</b>"], "ask": "так", "askText": "Скільки таких учнів?", "exp": "2", "hints": ["Умова «починається з К» — те саме, що метасимвол К* (зірочка — будь-яка кількість символів)."], "ok": "Так: 2. Метасимвол * заміняє будь-яку кількість символів, ? — один символ."}, {"short": "Запит із 3 таблиць", "title": "Запит на вибірку: оцінки учнів", "src": "завд. 36 (1), с. 54", "kind": "query", "start": [], "fields": ["Учні.Прізвище", "Учні.Ім’я", "Предмети.Назва", "Оцінки.Оцінка"], "rows": [["Бондар", "Олена", "Алгебра", 8], ["Бондар", "Олена", "Географія", 6], ["Бондар", "Олена", "Інформатика", 3], ["Бондар", "Олена", "Українська мова", 6], ["Василенко", "Максим", "Алгебра", 8], ["Василенко", "Максим", "Біологія", 5], ["Василенко", "Максим", "Географія", 5], ["Василенко", "Максим", "Інформатика", 6], ["Гнатюк", "Софія", "Біологія", 9], ["Гнатюк", "Софія", "Географія", 10], ["Гнатюк", "Софія", "Інформатика", 8], ["Гнатюк", "Софія", "Українська мова", 7], ["Дмитренко", "Артем", "Алгебра", 9], ["Дмитренко", "Артем", "Біологія", 7], ["Дмитренко", "Артем", "Географія", 11], ["Дмитренко", "Артем", "Інформатика", 11], ["Ковальчук", "Дарина", "Алгебра", 7], ["Ковальчук", "Дарина", "Біологія", 7], ["Ковальчук", "Дарина", "Географія", 8], ["Ковальчук", "Дарина", "Інформатика", 4], ["Кравець", "Назар", "Алгебра", 10], ["Кравець", "Назар", "Географія", 7], ["Кравець", "Назар", "Історія України", 12], ["Кравець", "Назар", "Українська мова", 11], ["Лисенко", "Анна", "Біологія", 7], ["Лисенко", "Анна", "Інформатика", 9], ["Лисенко", "Анна", "Історія України", 7], ["Лисенко", "Анна", "Українська мова", 9], ["Мельник", "Богдан", "Алгебра", 7], ["Мельник", "Богдан", "Біологія", 4], ["Мельник", "Богдан", "Інформатика", 4], ["Мельник", "Богдан", "Історія України", 6], ["Новак", "Вероніка", "Алгебра", 9], ["Новак", "Вероніка", "Географія", 11], ["Новак", "Вероніка", "Історія України", 7], ["Новак", "Вероніка", "Українська мова", 8], ["Остапчук", "Ілля", "Алгебра", 6], ["Остапчук", "Ілля", "Біологія", 7], ["Остапчук", "Ілля", "Інформатика", 9], ["Остапчук", "Ілля", "Історія України", 9], ["Павлюк", "Марія", "Біологія", 8], ["Павлюк", "Марія", "Географія", 7], ["Павлюк", "Марія", "Історія України", 3], ["Павлюк", "Марія", "Українська мова", 4], ["Романюк", "Денис", "Алгебра", 10], ["Романюк", "Денис", "Біологія", 11], ["Романюк", "Денис", "Географія", 10], ["Романюк", "Денис", "Українська мова", 12], ["Савчук", "Катерина", "Алгебра", 7], ["Савчук", "Катерина", "Біологія", 8], ["Савчук", "Катерина", "Інформатика", 5], ["Савчук", "Катерина", "Історія України", 8], ["Ткачук", "Олег", "Алгебра", 6], ["Ткачук", "Олег", "Географія", 8], ["Ткачук", "Олег", "Інформатика", 6], ["Ткачук", "Олег", "Історія України", 10], ["Шевчук", "Ірина", "Алгебра", 6], ["Шевчук", "Ірина", "Біологія", 7], ["Шевчук", "Ірина", "Географія", 9], ["Шевчук", "Ірина", "Українська мова", 8], ["Яковенко", "Тарас", "Алгебра", 10], ["Яковенко", "Тарас", "Географія", 5], ["Яковенко", "Тарас", "Історія України", 7], ["Яковенко", "Тарас", "Українська мова", 8]], "text": ["Створи запит, який виводить <b>прізвище й ім’я</b> учня, <b>назву предмета</b> та <b>оцінку</b>: Створити → 📐 Конструктор запитів.", "Додай таблиці <b>Учні</b>, <b>Оцінки</b>, <b>Предмети</b>, у рядку «Поле» вибери 4 поля й натисни <b style=\"color:#B91C1C\">!</b> Виконати."], "hints": ["Таблиця «Оцінки» з’єднує учнів і предмети — без неї зв’язку немає.", "У рядку «Поле» вибери: Прізвище (Учні), Ім’я (Учні), Назва (Предмети), Оцінка (Оцінки)."], "ok": "Запит об’єднав дані трьох зв’язаних таблиць. На відміну від фільтра, він показує лише вибрані поля й зберігається в базі."}, {"short": "Оцінки нижче 6", "title": "Запит з умовою відбору", "src": "завд. 36 (2), с. 54", "kind": "query", "start": [], "fields": ["Учні.Прізвище", "Учні.Ім’я", "Предмети.Назва", "Оцінки.Оцінка"], "rows": [["Бондар", "Олена", "Інформатика", 3], ["Василенко", "Максим", "Географія", 5], ["Василенко", "Максим", "Біологія", 5], ["Ковальчук", "Дарина", "Інформатика", 4], ["Мельник", "Богдан", "Біологія", 4], ["Мельник", "Богдан", "Інформатика", 4], ["Павлюк", "Марія", "Історія України", 3], ["Павлюк", "Марія", "Українська мова", 4], ["Савчук", "Катерина", "Інформатика", 5], ["Яковенко", "Тарас", "Географія", 5]], "wrong": [{"n": 64, "msg": "Запит показує всі оцінки. У рядку «Умова відбору» під полем «Оцінка» впиши <6."}, {"n": 18, "msg": "Оцінку 6 не треба включати: умова «менше ніж 6» — це <6, а не <=6."}], "text": ["Створи запит, який знаходить учнів, що отримали оцінку <b>менше ніж 6 балів</b> з будь-якого предмета. Поля ті самі, що в місії 11.", "Умову <code>&lt;6</code> впиши в рядок «Умова відбору» під полем «Оцінка»."], "hints": ["Збережений запит можна відкрити з області переходів, змінити й виконати знову.", "Умова відбору: <6."], "ok": "Запит знайшов усі оцінки нижче 6. Такі запити допомагають вчасно помітити, кому потрібна допомога."}, {"short": "Запит з параметром", "title": "Предмети вчителя (параметр)", "src": "завд. 35, с. 53–54", "kind": "query", "start": [], "fields": ["Предмети.Назва", "Вчителі.Прізвище", "Вчителі.Email"], "param": "Вчителі.Прізвище", "pval": "Зінчук", "rows": [["Біологія", "Зінчук", "l.zinchuk@school.example"], ["Географія", "Зінчук", "l.zinchuk@school.example"]], "text": ["Створи запит зі списком предметів, які викладає вчитель, і його <b>Email</b>. Прізвище вчителя запит має питати під час запуску: умова <code>[Введіть прізвище вчителя]</code>.", "Виконай запит і введи <b>Зінчук</b>."], "hints": ["Таблиці: Предмети й Вчителі. Поля: Назва, Прізвище, Email.", "Текст у квадратних дужках у рядку «Умова відбору» — це параметр: СКБД покаже вікно для введення значення."], "ok": "Запит з параметром готовий: його можна запускати для будь-якого вчителя, не змінюючи конструктор."}, {"short": "Вільна лабораторія", "title": "Вільна лабораторія", "src": "завд. 37–38, с. 55", "kind": "free", "free": true, "start": [["open", "table", "Учні"]], "text": ["Склади власні фільтри й запити до бази «Успішність». Ідеї: середній бал учня з предмета (порівняй вручну), учні 9-Б з оцінкою 12, предмети без оцінок нижче 7.", "Обміняйся завданням з однокласником: він має відтворити твій запит (завд. 38)."]}], "newTable": ["Код_книги", "Назва", "Автор", "Жанр", "Рік", "Кількість", "Є_електронна"]};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const low = s => String(s).toLocaleLowerCase("uk").replace(/[’']/g, "’");
+const TYPES = DATA.types;           // перелік типів (табл. 3.3)
+const T = DATA.tables;              // {назва: {fields:[{name,type,desc,key}], rows:[[...]]}}
+let S, M = 0, hintK = 0;
+const done = new Set();
+const KEY = `<svg class="ki" viewBox="0 0 18 12" width="18" height="12" aria-label="ключ" role="img"><circle cx="5" cy="6" r="3.3" fill="none" stroke="#B45309" stroke-width="2.2"/><path d="M8.3 6h9M14 6v4M17 6v3" stroke="#B45309" stroke-width="2.2" fill="none"/></svg>`;
+const KEYG = (x, y) => `<g transform="translate(${x},${y})"><circle cx="5" cy="6" r="3.3" fill="none" stroke="#B45309" stroke-width="2.2"/><path d="M8.3 6h9M14 6v4M17 6v3" stroke="#B45309" stroke-width="2.2" fill="none"/></g>`;
+// ---------- допоміжне ----------
+const isNum = (t, f) => ["Автонумерація", "Число", "Грошова одиниця"].includes(fieldOf(t, f).type);
+const isDate = (t, f) => fieldOf(t, f).type === "Дата й час";
+function fieldOf(t, f) { return T[t].fields.find(x => x.name === f) || {type: "Короткий текст"}; }
+const fidx = (t, f) => T[t].fields.findIndex(x => x.name === f);
+const show = (v, num, date) => v === true ? "☑" : v === false ? "☐" : date ? String(v).split("-").reverse().join(".") : v;
+function fresh() {
+  return {open: [], act: -1, ts: {}, rels: JSON.parse(JSON.stringify(DATA.rels)), queries: {}, q: null, newT: null, log: [], answer: "", found: null, lastRun: null, lastParams: {}};
+}
+function tstate(t) { return S.ts[t] || (S.ts[t] = {sort: [], groups: [], on: true, sel: {r: 0, c: 0}}); }
+function log(a) { S.log.push(a); }
+// ---------- розбір умов (спільний для фільтрів і запитів) ----------
+function lit(x, num, date) {
+  x = x.trim();
+  if (/^".*"$/.test(x) || /^'.*'$/.test(x)) x = x.slice(1, -1);
+  if (/^#.*#$/.test(x)) x = x.slice(1, -1);
+  if (date && /^\d{1,2}\.\d{1,2}\.\d{4}$/.test(x)) { const [d, m, y] = x.split("."); x = `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`; }
+  return num ? Number(x.replace(",", ".")) : x;
+}
+function like(v, pat) {
+  const re = new RegExp("^" + low(pat).replace(/[.+^${}()|\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\?/g, ".").replace(/\[/g, "\\[") + "$", "u");
+  return re.test(low(v));
+}
+function cmp(a, b, num) { if (num) return a - b; a = low(a); b = low(b); return a < b ? -1 : a > b ? 1 : 0; }
+function parseCrit(text, num, date) {
+  // повертає {test(v, params), params:[...]} або кидає помилку з поясненням
+  text = String(text || "").trim(); if (!text) return null;
+  const params = [];
+  const parts = text.split(/\s+or\s+/i);
+  const preds = parts.map(p => one(p.trim()));
+  return {params, test: (v, P) => preds.some(f => f(v, P))};
+  function operand(x) {
+    const m = x.trim().match(/^\[(.+)\]$/);
+    if (m) { if (!params.includes(m[1])) params.push(m[1]); return P => lit(String(P[m[1]] ?? ""), num, date); }
+    if (num && x.trim() !== "" && isNaN(lit(x, true))) throw new Error(`«${x.trim()}» — не число, а поле числове`);
+    const val = lit(x, num, date); return () => val;
+  }
+  function one(p) {
+    let m;
+    if ((m = p.match(/^not\s+(.+)$/i))) { const f = one(m[1]); return (v, P) => !f(v, P); }
+    if (/^is\s+null$/i.test(p)) return v => v === null || v === "";
+    if (/^is\s+not\s+null$/i.test(p)) return v => !(v === null || v === "");
+    if ((m = p.match(/^between\s+(.+?)\s+and\s+(.+)$/i))) { const a = operand(m[1]), b = operand(m[2]); return (v, P) => cmp(v, a(P), num) >= 0 && cmp(v, b(P), num) <= 0; }
+    if ((m = p.match(/^like\s+(.+)$/i))) { const a = operand(m[1]); return (v, P) => like(v, a(P)); }
+    if ((m = p.match(/^(<>|<=|>=|=|<|>)\s*(.*)$/))) {
+      const op = m[1], a = operand(m[2]);
+      return (v, P) => { const c = cmp(v, a(P), num); return {"<>": c !== 0, "<=": c <= 0, ">=": c >= 0, "=": c === 0, "<": c < 0, ">": c > 0}[op]; };
+    }
+    if (!num && /[*?]/.test(p)) { const a = operand(p); return (v, P) => like(v, a(P)); }
+    const a = operand(p); return (v, P) => cmp(v, a(P), num) === 0;
+  }
+}
+// ---------- фільтри таблиці ----------
+// умова фільтра: {f, op, v, v2, vals}; групи об’єднуються АБО, умови в групі — І
+const OPN = {eq: "Дорівнює", ne: "Не дорівнює", starts: "Починається з", nstarts: "Не починається з", contains: "Містить", ncontains: "Не містить", ends: "Закінчується на", nends: "Не закінчується на",
+  le: "Менше або дорівнює", ge: "Більше або дорівнює", between: "Між", in: "Значення зі списку", x: "Вираз"};
+function condTest(t, c) {
+  const i = fidx(t, c.f), num = isNum(t, c.f), date = isDate(t, c.f);
+  if (c.op === "x") { const p = parseCrit(c.v, num, date); return r => p ? p.test(r[i], {}) : true; }
+  if (c.op === "in") { const set = new Set(c.vals.map(x => low(x))); return r => set.has(low(r[i])); }
+  const v = num ? Number(c.v) : low(c.v), v2 = num ? Number(c.v2) : low(c.v2);
+  return r => { const x = num ? Number(r[i]) : low(r[i]);
+    switch (c.op) { case "eq": return x === v; case "ne": return x !== v; case "starts": return x.startsWith(v); case "nstarts": return !x.startsWith(v);
+      case "contains": return x.includes(v); case "ncontains": return !x.includes(v); case "ends": return x.endsWith(v); case "nends": return !x.endsWith(v);
+      case "le": return x <= v; case "ge": return x >= v; case "between": return x >= v && x <= v2; } return true; };
+}
+function visibleRows(t) {
+  const st = tstate(t); let rows = T[t].rows.map((r, k) => ({r, k}));
+  if (st.on && st.groups.length) { const gs = st.groups.filter(g => g.length).map(g => g.map(c => condTest(t, c))); if (gs.length) rows = rows.filter(o => gs.some(g => g.every(f => f(o.r)))); }
+  if (st.sort.length) rows.sort((a, b) => { for (const s of st.sort) { const i = fidx(t, s.f); const c = cmp(a.r[i], b.r[i], isNum(t, s.f)); if (c) return s.dir * c; } return a.k - b.k; });
+  return rows;
+}
+function addCond(t, c) {
+  const st = tstate(t); if (!st.groups.length) st.groups.push([]);
+  for (const g of st.groups) { if (c.op === "in") { const k = g.findIndex(x => x.f === c.f && x.op === "in"); if (k >= 0) g.splice(k, 1); } g.push(Object.assign({}, c)); }
+  st.on = true; log({a: "filter", t, c}); render();
+}
+function clearField(t, f) { const st = tstate(t); st.groups = st.groups.map(g => g.filter(c => c.f !== f)).filter(g => g.length); log({a: "clearf", t, f}); render(); }
+function clearAll(t) { const st = tstate(t); st.groups = []; st.sort = []; log({a: "clearall", t}); render(); }
+function sortBy(t, f, dir) { const st = tstate(t); st.sort = [{f, dir}]; log({a: "sort", t, f, dir}); render(); }
+// ---------- об’єкти й вкладки ----------
+function openObj(kind, name) {
+  let k = S.open.findIndex(o => o.kind === kind && o.name === name);
+  if (k < 0) { S.open.push({kind, name}); k = S.open.length - 1; }
+  S.act = k; log({a: "open", kind, name}); render();
+}
+const cur = () => S.open[S.act] || null;
+function closeObj(k) { S.open.splice(k, 1); S.act = Math.min(S.act, S.open.length - 1); render(); }
+// ---------- запити ----------
+function newQuery() { S.q = {name: "Запит1", tables: [], cols: [], view: "design"}; for (let i = 0; i < 6; i++) S.q.cols.push({field: "", sort: "", show: true, crit: ["", "", ""]}); openObj("query", "Запит1"); }
+function qAdd(t) { if (!S.q.tables.includes(t)) S.q.tables.push(t); log({a: "qadd", t}); render(); }
+function relBetween(a, b, rels) { return rels.find(r => (r.t1 === a && r.t2 === b) || (r.t1 === b && r.t2 === a)); }
+function runSpec(q, P, rels) {
+  rels = rels || S.rels; P = P || {};
+  const tabs = q.tables.slice(); if (!tabs.length) throw new Error("Додай хоча б одну таблицю (Відображення таблиці).");
+  const cols = q.cols.filter(c => c.field);
+  if (!cols.length) throw new Error("У рядку «Поле» не вибрано жодного поля.");
+  let joined = [tabs[0]], rows = T[tabs[0]].rows.map(r => ({[tabs[0]]: r})), rest = tabs.slice(1), cross = false;
+  while (rest.length) {
+    let k = rest.findIndex(t => joined.some(j => relBetween(j, t, rels))); if (k < 0) { k = 0; cross = true; }
+    const t = rest.splice(k, 1)[0], rel = joined.map(j => relBetween(j, t, rels)).find(Boolean);
+    const out = [];
+    for (const o of rows) for (const r of T[t].rows) {
+      if (rel) { const [mine, other] = rel.t1 === t ? [rel.f1, rel.f2] : [rel.f2, rel.f1]; const ot = rel.t1 === t ? rel.t2 : rel.t1;
+        if (o[ot][fidx(ot, other)] !== r[fidx(t, mine)]) continue; }
+      out.push(Object.assign({}, o, {[t]: r}));
+    }
+    rows = out; joined.push(t);
+  }
+  const get = (o, fq) => { const [t, f] = fq.split("."); return o[t][fidx(t, f)]; };
+  const nrow = Math.max(...cols.map(c => c.crit.length));
+  const crit = cols.map(c => c.crit.map(x => { const [t, f] = c.field.split("."); return parseCrit(x, isNum(t, f), isDate(t, f)); }));
+  const params = []; crit.forEach(r => r.forEach(p => p && p.params.forEach(n => params.includes(n) || params.push(n))));
+  const missing = params.filter(n => !(n in P)); if (missing.length) return {need: missing};
+  const active = []; for (let r = 0; r < nrow; r++) if (cols.some((c, j) => crit[j][r])) active.push(r);
+  if (active.length) rows = rows.filter(o => active.some(r => cols.every((c, j) => !crit[j][r] || crit[j][r].test(get(o, c.field), P))));
+  const srt = cols.filter(c => c.sort);
+  if (srt.length) rows.sort((a, b) => { for (const c of srt) { const [t, f] = c.field.split("."); const d = cmp(get(a, c.field), get(b, c.field), isNum(t, f)); if (d) return c.sort === "desc" ? -d : d; } return 0; });
+  const shown = cols.filter(c => c.show);
+  const names = shown.map(c => c.field.split(".")[1]);
+  const heads = names.map((n, i) => names.indexOf(n) !== i || names.lastIndexOf(n) !== i ? shown[i].field : n);
+  return {heads, fields: shown.map(c => c.field), rows: rows.map(o => shown.map(c => get(o, c.field))), cross, params};
+}
+function sqlOf(q) {
+  const cols = q.cols.filter(c => c.field); if (!q.tables.length) return "SELECT;";
+  const sel = cols.filter(c => c.show).map(c => c.field).join(", ") || "*";
+  let from = q.tables[0], joined = [q.tables[0]];
+  for (const t of q.tables.slice(1)) { const rel = joined.map(j => relBetween(j, t, S.rels)).find(Boolean);
+    from = rel ? `(${from} INNER JOIN ${t} ON ${rel.t1}.${rel.f1} = ${rel.t2}.${rel.f2})` : `${from}, ${t}`; joined.push(t); }
+  if (from.startsWith("(")) from = from.slice(1, -1);
+  const ors = []; for (let r = 0; r < 3; r++) { const a = cols.filter(c => (c.crit[r] || "").trim()).map(c => "(" + c.field + ")" + sqlCrit(c.crit[r])); if (a.length) ors.push("(" + a.join(" AND ") + ")"); }
+  const ord = cols.filter(c => c.sort).map(c => c.field + (c.sort === "desc" ? " DESC" : ""));
+  const prm = []; cols.forEach(c => c.crit.forEach(x => (x.match(/\[[^\]]+\]/g) || []).forEach(p => prm.includes(p) || prm.push(p))));
+  return (prm.length ? `PARAMETERS ${prm.map(p => p + " Text").join(", ")};\n` : "") + `SELECT ${sel}\nFROM ${from}` + (ors.length ? `\nWHERE ${ors.join(" OR ")}` : "") + (ord.length ? `\nORDER BY ${ord.join(", ")}` : "") + ";";
+}
+function sqlCrit(x) { x = x.trim(); if (/^(<>|<=|>=|=|<|>)/.test(x)) return x.replace(/^(<>|<=|>=|=|<|>)\s*/, "$1"); if (/^(like|between|not|is)\b/i.test(x)) return " " + x; if (/\s+or\s+/i.test(x)) return " IN (" + x.split(/\s+or\s+/i).map(v => /^".*"$/.test(v) ? v : `"${v}"`).join(", ") + ")"; return /^\[/.test(x) || !isNaN(Number(x)) ? "=" + x : `="${x.replace(/^"|"$/g, "")}"`; }
+function qRun(P) {
+  try { const r = runSpec(S.q, Object.assign({}, S.lastParams, P || {}));
+    if (r.need) { askParam(r.need[0], v => { S.lastParams[r.need[0]] = v; qRun(); }); return; }
+    S.lastRun = {res: r, spec: JSON.parse(JSON.stringify(S.q)), params: Object.assign({}, S.lastParams)}; S.q.view = "sheet"; log({a: "run"}); S.err = "";
+  } catch (e) { S.err = e.message; }
+  render();
+}
+// ---------- місії ----------
+const MS = DATA.missions;
+function load(i) { M = i; hintK = 0; S = fresh(); const m = MS[i]; if (m.startRels) S.rels = JSON.parse(JSON.stringify(m.startRels)); (m.start || []).forEach(a => { if (a[0] === "open") openObj(a[1], a[2]); if (a[0] === "newT") newTable(); });
+  S.log = []; renderMissions(); renderAns(); $("#fb").className = "fb info"; $("#fb").textContent = m.free ? "Вільна лабораторія: перевірки немає. Створюй фільтри й запити до бази «Успішність»." : "Виконай дії з базою, впиши відповідь (якщо потрібно) і натисни «Перевірити»."; render(); }
+function newTable() { S.newT = {name: "Книги", fields: DATA.newTable.map(f => ({name: f, type: "Короткий текст", key: false})), sel: 0}; openObj("newtable", "Книги"); }
+function sameSet(a, b) { return a.length === b.length && a.slice().sort().join("|") === b.slice().sort().join("|"); }
+function visIds(t) { return visibleRows(t).map(o => o.r[0]); }
+function check() {
+  const m = MS[M]; if (m.free) return {ok: true, msg: "Вільна лабораторія — перевірки немає."};
+  const st = m.table ? tstate(m.table) : null, ans = String(S.answer).trim();
+  const fail = msg => ({ok: false, msg});
+  switch (m.kind) {
+    case "design": {
+      if (!S.log.some(a => a.a === "open" && a.kind === "design" && a.name === m.table)) return fail("Відкрий таблицю «" + m.table + "» у режимі Конструктор (Основне → Подання → Конструктор або правою кнопкою в області переходів).");
+      if (low(ans) !== low(m.exp)) return fail("Подивись на значок ключа 🔑 і стовпець «Тип даних» у конструкторі. Відповідь неправильна."); break; }
+    case "newtable": {
+      if (!S.newT) return fail("Створи таблицю: Створити → Конструктор таблиці.");
+      for (const f of S.newT.fields) { const e = m.exp[f.name]; if (!e.includes(f.type)) return fail(`Поле «${f.name}»: тип «${f.type}» не підходить. ${m.why[f.name]}`); }
+      const keys = S.newT.fields.filter(f => f.key).map(f => f.name);
+      if (!sameSet(keys, [m.key])) return fail(keys.length ? `Ключ має однозначно визначати запис. «${keys.join(", ")}» — не те поле.` : "Не задано ключове поле: виділи рядок і натисни «🔑 Ключове поле»."); break; }
+    case "rels": {
+      for (const r of m.exp) { const x = S.rels.find(q => q.t1 === r[0] && q.f1 === r[1] && q.t2 === r[2] && q.f2 === r[3]);
+        if (!x) { const wrong = S.rels.find(q => (q.t1 === r[0] || q.t2 === r[0]) && (q.t1 === r[2] || q.t2 === r[2])); return fail(wrong ? `Зв’язок ${wrong.t1}.${wrong.f1} — ${wrong.t2}.${wrong.f2} неправильний: поєднай ключ ${r[0]}.${r[1]} з полем ${r[2]}.${r[3]} (один-до-багатьох).` : `Немає зв’язку ${r[0]} → ${r[2]}.`); }
+        if (!x.integrity) return fail(`Для зв’язку ${r[0]} → ${r[2]} познач «Забезпечення цілісності даних».`); }
+      if (S.rels.length !== m.exp.length + m.startRels.length) return fail("У схемі є зайві зв’язки. Видали їх."); break; }
+    case "find": {
+      if (!S.log.some(a => a.a === "find")) return fail("Скористайся інструментом «Знайти» (Основне → Пошук).");
+      if (low(ans) !== low(m.exp)) return fail("Відповідь неправильна. Знайди запис і подивись поле «" + m.ask + "»."); break; }
+    case "filter": {
+      const v = visIds(m.table);
+      if (m.sort) { const s = st.sort[0]; if (!s || s.f !== m.sort[0] || s.dir !== m.sort[1]) return fail(`Упорядкуй дані: поле «${m.sort[0]}», ${m.sort[1] > 0 ? "за зростанням" : "за спаданням"}.`); }
+      if (m.ids && !sameSet(v.map(String), m.ids.map(String))) { const h = (m.wrong || []).find(w => w.ids && sameSet(v.map(String), w.ids.map(String))); return fail(h ? h.msg : `Зараз видно ${v.length} записів, а мало б залишитися ${m.ids.length}. Перевір умови фільтра.`); }
+      if (m.need && !S.log.some(a => m.need.includes(a.a === "filter" ? (a.c.op === "in" ? "in" : a.c.op === "x" ? "form" : "sel") : a.a))) return fail(m.needMsg);
+      if (m.exp !== undefined && low(ans) !== low(m.exp)) return fail("Дані відібрано правильно, але відповідь неправильна. Порахуй записи в рядку стану «Запис: … з …»."); break; }
+    case "query": {
+      const L = S.lastRun; if (!L) return fail("Створи запит (Створити → Конструктор запитів) і натисни «! Виконати».");
+      if (m.param) { const pc = L.spec.cols.find(c => c.field === m.param && c.crit.some(x => /\[.+\]/.test(x))); if (!pc) return fail(`Умову для поля ${m.param} треба задати параметром у квадратних дужках, наприклад [Введіть прізвище вчителя].`);
+        if (!Object.values(L.params).some(v => low(v) === low(m.pval))) return fail(`Запусти запит і введи значення параметра «${m.pval}».`); }
+      if (L.res.cross) return fail("Таблиці в запиті не зв’язані — вийшли всі можливі пари записів. Додай таблицю, через яку вони зв’язані, або налаштуй схему даних.");
+      if (!sameSet(L.res.fields, m.fields)) return fail(`У результаті мають бути поля: ${m.fields.map(f => f.split(".")[1]).join(", ")} (зараз: ${L.res.fields.map(f => f.split(".")[1]).join(", ") || "немає"}).`);
+      const key = r => r.map(String).join("¦"); const got = L.res.rows.map(r => key(L.res.fields.map(f => r[L.res.fields.indexOf(f)]))), exp = m.rows.map(r => key(m.fields.map((f, i) => r[i])));
+      const reorder = rr => rr.map(r => key(m.fields.map(f => r[L.res.fields.indexOf(f)])));
+      if (!sameSet(reorder(L.res.rows), exp)) { const h = (m.wrong || []).find(w => w.n === L.res.rows.length); return fail(h ? h.msg : `Запит повернув ${L.res.rows.length} записів, а правильно — ${m.rows.length}. Перевір умову відбору.`); }
+      if (m.exp !== undefined && low(ans) !== low(m.exp)) return fail("Запит правильний, але відповідь неправильна."); break; }
+  }
+  return {ok: true, msg: m.ok};
+}
+// ---------- відображення ----------
+function renderMissions() {
+  $("#mlist").innerHTML = MS.map((m, i) => `<button class="mbtn${done.has(i) ? " done" : ""}" data-m="${i}" aria-current="${i === M}">${i + 1}. ${esc(m.short)}</button>`).join("");
+  const m = MS[M]; $("#task").innerHTML = `<p><b>Місія ${M + 1}. ${esc(m.title)}</b> <span class="note">(${esc(m.src)})</span></p>${m.text.map(p => `<p>${p}</p>`).join("")}`;
+}
+function renderAns() {
+  const m = MS[M]; const box = $("#ansbox");
+  if (!m.ask) { box.innerHTML = `<p class="note">${m.free ? "Вільна лабораторія." : "Відповідь — це стан бази: перевірка дивиться на фільтр, схему або запит."}</p>`; return; }
+  box.innerHTML = `<div class="ans"><label for="ans">${esc(m.askText)}</label>` + (m.opts ? `<select id="ans"><option value="">— вибери —</option>${m.opts.map(o => `<option>${esc(o)}</option>`).join("")}</select>` : `<input id="ans" type="text" autocomplete="off">`) + `</div>`;
+  $("#ans").oninput = $("#ans").onchange = e => S.answer = e.target.value;
+}
+let RT = "home";
+function ribbon() {
+  const c = cur(), t = c && (c.kind === "table" || c.kind === "design") ? c.name : null, q = c && c.kind === "query";
+  const tabs = [["file", "Файл"], ["home", "Основне"], ["create", "Створити"], ["dbt", "Знаряддя бази даних"]].concat(q ? [["qd", "Конструктор запиту"]] : []).concat(c && c.kind === "newtable" ? [["td", "Конструктор таблиці"]] : []);
+  if (!tabs.some(x => x[0] === RT)) RT = "home";
+  $("#ribtabs").innerHTML = tabs.map(([k, n]) => `<button class="rt" role="tab" data-rt="${k}" aria-selected="${k === RT}">${n}</button>`).join("");
+  const G = (label, inner) => `<div class="grp"><div class="gb">${inner}</div><div class="gl">${label}</div></div>`;
+  const B = (id, txt, dis, pr) => `<button class="rb" id="${id}"${dis ? " disabled" : ""}${pr !== undefined ? ` aria-pressed="${pr}"` : ""}>${txt}</button>`;
+  let h = "";
+  if (RT === "file") h = G("База даних", `<span class="note">Успішність (модель .accdb) · таблиць: ${Object.keys(T).length} · запитів: ${Object.keys(S.queries).length}</span>`);
+  if (RT === "home") { const sh = c && c.kind === "table", st = sh ? tstate(c.name) : null;
+    h = G("Подання", B("rbSheet", "▦ Режим таблиці", !t) + B("rbDesign", "📐 Конструктор", !t)) +
+        G("Сортування й фільтр", B("rbFilter", "▼ Фільтр", !sh) + B("rbAsc", "А→Я За зростанням", !sh) + B("rbDesc", "Я→А За спаданням", !sh) + B("rbNoSort", "Видалити сортування", !sh) + B("rbSel", "Виділення ▾", !sh) + B("rbAdv", "Додатково ▾", !sh) + B("rbToggle", "⚲ Застосувати фільтр", !sh || !st.groups.length, sh ? String(st.on && st.groups.length > 0) : undefined)) +
+        G("Пошук", B("rbFind", "🔍 Знайти", !sh)); }
+  if (RT === "create") h = G("Таблиці", B("rbNewT", "📐 Конструктор таблиці")) + G("Запити", B("rbNewQ", "📐 Конструктор запитів") + B("rbWizard", "Майстер запитів"));
+  if (RT === "dbt") h = G("Зв’язки", B("rbRels", "🔗 Схема даних"));
+  if (RT === "qd") h = G("Результати", B("rbRun", '<b style="color:#B91C1C">!</b> Виконати') + B("rbQView", "▦ Подання ▾")) + G("Тип запиту", `<button class="rb act" disabled>Вибірка</button>`) + G("Настроювання запиту", B("rbShowT", "➕ Відображення таблиці")) + G("Запит", B("rbSaveQ", "💾 Зберегти як…"));
+  if (RT === "td") h = G("Знаряддя", B("rbKey", KEY + " Ключове поле"));
+  $("#ribbon").innerHTML = h;
+}
+function nav() {
+  const c = cur();
+  $("#nav").innerHTML = `<h4>Таблиці</h4>` + Object.keys(T).map(t => `<button data-nt="${esc(t)}" class="${c && c.name === t ? "on" : ""}">▦ ${esc(t)}</button>`).join("") +
+    `<h4>Запити</h4>` + (Object.keys(S.queries).map(q => `<button data-nq="${esc(q)}">⧉ ${esc(q)}</button>`).join("") || `<span class="note">ще немає</span>`) +
+    `<h4>Форми · Звіти</h4><span class="note">у цій моделі не створюються</span>`;
+}
+function render() {
+  ribbon(); nav();
+  $("#dtabs").innerHTML = S.open.map((o, k) => `<button class="dt" role="tab" data-dt="${k}" aria-selected="${k === S.act}">${{table: "▦", design: "📐", query: "⧉", schema: "🔗", newtable: "📐"}[o.kind]} ${esc(o.name)}${o.kind === "design" ? " (Конструктор)" : ""}<span class="x" data-cl="${k}" title="Закрити">✕</span></button>`).join("");
+  const c = cur(), P = $("#pane"); $("#st").innerHTML = "";
+  if (!c) { P.innerHTML = `<p class="note">Відкрий об’єкт в області переходів ліворуч (подвійне клацання не потрібне) або створи новий на вкладці «Створити».</p>`; return; }
+  if (c.kind === "table") sheet(c.name, P);
+  if (c.kind === "design") design(c.name, P);
+  if (c.kind === "schema") schema(P);
+  if (c.kind === "query") query(P);
+  if (c.kind === "newtable") newDesign(P);
+}
+function sheet(t, P) {
+  const st = tstate(t), rows = visibleRows(t), F = T[t].fields;
+  const fset = new Set(); st.groups.forEach(g => g.forEach(c => fset.add(c.f)));
+  let h = `<table class="sh" id="sheet"><thead><tr><th></th>${F.map((f, j) => `<th data-col="${j}">${esc(f.name)}${st.sort[0] && st.sort[0].f === f.name ? (st.sort[0].dir > 0 ? " ↑" : " ↓") : ""}<button class="hb${fset.has(f.name) && st.on ? " on" : ""}" data-hm="${j}" aria-label="Меню поля ${esc(f.name)}">${fset.has(f.name) && st.on ? "⚲" : "▾"}</button></th>`).join("")}</tr></thead><tbody>`;
+  rows.forEach((o, i) => { h += `<tr><td class="rs">${i === st.sel.r ? "▸" : ""}</td>` + o.r.map((v, j) => `<td data-r="${i}" data-c="${j}" class="${isNum(t, F[j].name) ? "num" : ""}${i === st.sel.r && j === st.sel.c ? " sel" : ""}">${esc(show(v, 0, isDate(t, F[j].name)))}</td>`).join("") + `</tr>`; });
+  P.innerHTML = h + `</tbody></table>`;
+  const on = st.on && st.groups.length > 0;
+  $("#st").innerHTML = `<span>Запис: <b>${rows.length ? st.sel.r + 1 : 0}</b> з <b id="cnt">${rows.length}</b></span><button class="flt${on ? " on" : ""}" id="stFlt">${on ? "⚲ Відфільтровано" : st.groups.length ? "Фільтр вимкнено" : "Без фільтра"}</button>${st.groups.length ? `<span class="note">Умова: ${esc(filterText(t))}</span>` : ""}`;
+}
+function filterText(t) { return tstate(t).groups.map(g => g.map(c => `${c.f} ${c.op === "in" ? "∈ {" + c.vals.join("; ") + "}" : c.op === "x" ? c.v : OPN[c.op] + " «" + c.v + (c.op === "between" ? "» і «" + c.v2 : "") + "»"}`).join(" І ")).join("  АБО  "); }
+function design(t, P) {
+  const F = T[t].fields, sel = S.dsel || 0;
+  P.innerHTML = `<table class="des"><thead><tr><th></th><th>Ім’я поля</th><th>Тип даних</th><th>Опис (необов’язково)</th></tr></thead><tbody>` +
+    F.map((f, i) => `<tr data-df="${i}" class="${i === sel ? "sel" : ""}"><td class="key">${f.key ? KEY : ""}</td><td>${esc(f.name)}</td><td>${esc(f.type)}</td><td>${esc(f.desc || "")}</td></tr>`).join("") + `</tbody></table>` +
+    `<div class="props"><b>Властивості поля «${esc(F[sel].name)}»</b><table><tr><td>Розмір поля</td><td>${{"Автонумерація": "Довге ціле", "Число": "Довге ціле", "Короткий текст": "50", "Гіперпосилання": "—", "Дата й час": "—"}[F[sel].type] || "—"}</td></tr>` +
+    `<tr><td>Формат</td><td>${F[sel].type === "Дата й час" ? "Короткий формат дати" : "—"}</td></tr><tr><td>Індексовано</td><td>${F[sel].key ? "Так (без повторень)" : /^Код_/.test(F[sel].name) ? "Так (повторення допускаються)" : "Ні"}</td></tr></table></div><p class="note">Конструктор показує структуру: імена полів, типи даних і ключ. Дані вводять у режимі таблиці.</p>`;
+}
+function newDesign(P) {
+  const N = S.newT;
+  P.innerHTML = `<p class="note">Нова таблиця <b>Книги</b> для бази шкільної бібліотеки. Для кожного поля вибери тип даних, потім виділи рядок ключового поля й натисни <b>${KEY} Ключове поле</b> на вкладці «Конструктор таблиці».</p><table class="des"><thead><tr><th></th><th>Ім’я поля</th><th>Тип даних</th></tr></thead><tbody>` +
+    N.fields.map((f, i) => `<tr data-nf="${i}" class="${i === N.sel ? "sel" : ""}"><td class="key">${f.key ? KEY : ""}</td><td>${esc(f.name)}</td><td><select data-nty="${i}" aria-label="Тип поля ${esc(f.name)}">${TYPES.map(x => `<option${x === f.type ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></td></tr>`).join("") + `</tbody></table>`;
+}
+const POS = {"Учні": [20, 20], "Оцінки": [240, 20], "Предмети": [460, 20], "Вчителі": [680, 20]};
+function tableBox(t, x, y, w, hi) {
+  const F = T[t].fields, h = 30 + F.length * 20;
+  return `<g data-tb="${esc(t)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="#fff" stroke="${hi ? "#A4373A" : "#64748B"}" stroke-width="2"/><rect x="${x}" y="${y}" width="${w}" height="24" rx="6" fill="#A4373A"/><text x="${x + 8}" y="${y + 17}" fill="#fff" font-size="14" font-weight="700">${esc(t)}</text>` +
+    F.map((f, i) => (f.key ? KEYG(x + 6, y + 34 + i * 20) : "") + `<text x="${x + 28}" y="${y + 44 + i * 20}" font-size="13" fill="#1F2937">${esc(f.name)}</text>`).join("") + `</g>`;
+}
+function relLines(rels, pos, w) {
+  return rels.map((r, k) => { const a = pos[r.t1], b = pos[r.t2]; if (!a || !b) return "";
+    const ya = a[1] + 40 + fidx(r.t1, r.f1) * 20, yb = b[1] + 40 + fidx(r.t2, r.f2) * 20; const l2r = a[0] < b[0];
+    const xa = l2r ? a[0] + w : a[0], xb = l2r ? b[0] : b[0] + w, one = r.oneToMany !== false;
+    return `<g data-rel="${k}" style="cursor:pointer"><path d="M${xa} ${ya} L${(xa + xb) / 2} ${ya} L${(xa + xb) / 2} ${yb} L${xb} ${yb}" fill="none" stroke="${S.relSel === k ? "#B91C1C" : "#1F2937"}" stroke-width="${S.relSel === k ? 4 : 2.5}"/>` +
+      `<path d="M${xa} ${ya} L${(xa + xb) / 2} ${ya} L${(xa + xb) / 2} ${yb} L${xb} ${yb}" fill="none" stroke="transparent" stroke-width="14"/>` +
+      (r.integrity ? `<text x="${xa + (l2r ? 6 : -14)}" y="${ya - 5}" font-size="14" font-weight="700">1</text><text x="${xb + (l2r ? -18 : 6)}" y="${yb - 4}" font-size="17" font-weight="700">${one ? "∞" : "1"}</text>` : "") + `</g>`; }).join("");
+}
+function schema(P) {
+  P.innerHTML = `<div class="tools"><button class="btn sm" id="relNew">🔗 Змінити зв’язки…</button><button class="btn sm" id="relDel"${S.relSel == null ? " disabled" : ""}>✕ Видалити вибраний зв’язок</button><span class="note">Клацни лінію, щоб вибрати зв’язок.</span></div>` +
+    `<svg viewBox="0 0 880 200" width="100%" style="max-width:880px" role="img" aria-label="Схема даних: таблиці й зв’язки">${Object.keys(T).map(t => tableBox(t, POS[t][0], POS[t][1], 180)).join("")}${relLines(S.rels, POS, 180)}</svg>` +
+    `<p class="note">${S.rels.length ? S.rels.map(r => `${r.t1}.${r.f1} → ${r.t2}.${r.f2}: ${relType(r)}${r.integrity ? ", цілісність даних" : ""}`).join("<br>") : "Зв’язків ще немає."}</p>`;
+}
+function relType(r) { const k1 = fieldOf(r.t1, r.f1).key, k2 = fieldOf(r.t2, r.f2).key; return k1 && k2 ? "один-до-одного" : k1 || k2 ? "один-до-багатьох" : "невизначений"; }
+function query(P) {
+  const q = S.q;
+  if (q.view === "sheet" && S.lastRun) { const r = S.lastRun.res;
+    P.innerHTML = (r.cross ? `<div class="warnline">⚠ Таблиці не зв’язані: результат містить усі можливі пари записів.</div>` : "") +
+      `<table class="sh" id="qres"><thead><tr><th></th>${r.heads.map(h => `<th>${esc(h)}</th>`).join("")}</tr></thead><tbody>${r.rows.map(row => `<tr><td class="rs"></td>${row.map((v, j) => { const [tt, ff] = r.fields[j].split("."); return `<td class="${isNum(tt, ff) ? "num" : ""}">${esc(show(v, 0, isDate(tt, ff)))}</td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
+    $("#st").innerHTML = `<span>Запит «${esc(q.name)}» — Режим таблиці. Записів: <b id="qcnt">${r.rows.length}</b></span>${Object.keys(S.lastRun.params).length ? `<span class="note">Параметри: ${esc(Object.entries(S.lastRun.params).map(([a, b]) => a + " = " + b).join("; "))}</span>` : ""}`; return; }
+  if (q.view === "sql") { P.innerHTML = `<pre class="sql" id="sqlv">${esc(sqlOf(q))}</pre><p class="note">Режим SQL: цю інструкцію СКБД складає сама з бланка конструктора.</p>`; $("#st").innerHTML = `<span>Запит «${esc(q.name)}» — Режим SQL</span>`; return; }
+  const ord = [], todo = q.tables.slice();
+  while (todo.length) { const st0 = todo.shift(); ord.push(st0); let last = st0, k;
+    while ((k = todo.findIndex(t => relBetween(last, t, S.rels))) >= 0) { last = todo.splice(k, 1)[0]; ord.push(last); } }
+  const pos = {}; ord.forEach((t, i) => pos[t] = [16 + i * 210, 12]);
+  const rels = S.rels.filter(r => q.tables.includes(r.t1) && q.tables.includes(r.t2));
+  const allF = q.tables.flatMap(t => T[t].fields.map(f => t + "." + f.name));
+  const rowsH = ["Поле:", "Таблиця:", "Сортування:", "Відображення:", "Умова відбору:", "або:", "або:"];
+  let g = `<table class="qg" id="qgrid"><tbody>`;
+  rowsH.forEach((lab, ri) => { g += `<tr><th>${lab}</th>` + q.cols.map((c, j) => {
+    if (ri === 0) return `<td><select data-qf="${j}" aria-label="Поле стовпця ${j + 1}"><option value=""></option>${allF.map(f => `<option value="${esc(f)}"${f === c.field ? " selected" : ""}>${esc(f.split(".")[1])} (${esc(f.split(".")[0])})</option>`).join("")}</select></td>`;
+    if (ri === 1) return `<td class="note">${esc(c.field ? c.field.split(".")[0] : "")}</td>`;
+    if (ri === 2) return `<td><select data-qs="${j}" aria-label="Сортування стовпця ${j + 1}"><option value=""></option><option value="asc"${c.sort === "asc" ? " selected" : ""}>за зростанням</option><option value="desc"${c.sort === "desc" ? " selected" : ""}>за спаданням</option></select></td>`;
+    if (ri === 3) return `<td style="text-align:center"><input type="checkbox" data-qv="${j}" aria-label="Відображення стовпця ${j + 1}"${c.show ? " checked" : ""}></td>`;
+    return `<td><input type="text" data-qc="${j}" data-qr="${ri - 4}" value="${esc(c.crit[ri - 4] || "")}" aria-label="${lab} стовпець ${j + 1}" autocomplete="off"></td>`; }).join("") + `</tr>`; });
+  P.innerHTML = `<div class="qtop"><svg viewBox="0 0 ${Math.max(660, 16 + q.tables.length * 210)} 190" width="${Math.max(660, 16 + q.tables.length * 210)}" height="190">${q.tables.map(t => tableBox(t, pos[t][0], pos[t][1], 170)).join("")}${relLines(rels, pos, 170)}</svg>${q.tables.length ? "" : `<p class="note" style="padding:8px">Натисни «➕ Відображення таблиці», щоб додати таблиці.</p>`}</div>` + g + `</tbody></table>` + (S.err ? `<div class="warnline" id="qerr">⚠ ${esc(S.err)}</div>` : "");
+  $("#st").innerHTML = `<span>Запит «${esc(q.name)}» — Конструктор</span>`;
+}
+// ---------- спливні меню й діалоги ----------
+function closeMenu() { $$(".menu").forEach(m => m.remove()); }
+function menuAt(el, html) { closeMenu(); const r = el.getBoundingClientRect(), m = document.createElement("div"); m.className = "menu"; m.innerHTML = html; m.style.left = (r.left + scrollX) + "px"; m.style.top = (r.bottom + scrollY + 2) + "px"; document.body.appendChild(m); return m; }
+function colMenu(t, j, el) {
+  const f = T[t].fields[j], num = isNum(t, f.name), date = isDate(t, f.name);
+  const vals = [...new Set(T[t].rows.map(r => r[j]))].sort((a, b) => cmp(a, b, num));
+  const st = tstate(t), inC = st.groups.length ? st.groups[0].find(c => c.f === f.name && c.op === "in") : null, chosen = inC ? new Set(inC.vals.map(String)) : null;
+  const ops = num ? ["eq", "ne", "le", "ge", "between"] : ["eq", "ne", "starts", "nstarts", "contains", "ncontains", "ends", "nends"];
+  const m = menuAt(el, `<button class="mi" data-mo="asc">${num ? "↑ Сортувати від найменшого до найбільшого" : "А→Я Сортувати від А до Я"}</button><button class="mi" data-mo="desc">${num ? "↓ Сортувати від найбільшого до найменшого" : "Я→А Сортувати від Я до А"}</button><div class="sep"></div>` +
+    `<button class="mi" data-mo="clear">✕ Очистити фільтр у «${esc(f.name)}»</button><div class="sep"></div><div class="note" style="padding:0 8px">${num ? "Фільтри чисел" : date ? "Фільтри дат" : "Текстові фільтри"}:</div>` +
+    ops.map(o => `<button class="mi" data-mop="${o}">   ${OPN[o]}…</button>`).join("") + `<div class="sep"></div>` +
+    `<label><input type="checkbox" id="mAll"${!chosen ? " checked" : ""}> (Виділити все)</label>` + vals.map(v => `<label><input type="checkbox" class="mv" value="${esc(v)}"${!chosen || chosen.has(String(v)) ? " checked" : ""}> ${esc(show(v, num, date))}</label>`).join("") +
+    `<div class="mb"><button class="btn sm primary" id="mOk">OK</button><button class="btn sm" id="mNo">Скасувати</button></div>`);
+  m.querySelector("#mAll").onchange = e => m.querySelectorAll(".mv").forEach(x => x.checked = e.target.checked);
+  m.onclick = e => { const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.mo === "asc" || b.dataset.mo === "desc") { closeMenu(); sortBy(t, f.name, b.dataset.mo === "asc" ? 1 : -1); }
+    if (b.dataset.mo === "clear") { closeMenu(); clearField(t, f.name); }
+    if (b.dataset.mop) { closeMenu(); customFilter(t, f.name, b.dataset.mop); }
+    if (b.id === "mOk") { const sel = [...m.querySelectorAll(".mv")].filter(x => x.checked).map(x => num ? Number(x.value) : x.value); closeMenu();
+      if (sel.length === vals.length) clearField(t, f.name); else addCond(t, {f: f.name, op: "in", vals: sel}); }
+    if (b.id === "mNo") closeMenu(); };
+}
+function modal(html, onok) {
+  const bg = document.createElement("div"); bg.className = "dlgbg"; bg.innerHTML = `<div class="dlg" role="dialog" aria-modal="true">${html}<div class="row" style="justify-content:flex-end"><button class="btn primary" id="dOk">OK</button><button class="btn" id="dNo">Скасувати</button></div></div>`;
+  document.body.appendChild(bg); const first = bg.querySelector("input,select"); if (first) first.focus();
+  const close = () => bg.remove();
+  bg.querySelector("#dNo").onclick = close; bg.querySelector("#dOk").onclick = () => { if (onok(bg) !== false) close(); };
+  bg.addEventListener("keydown", e => { if (e.key === "Escape") close(); if (e.key === "Enter" && e.target.tagName === "INPUT") bg.querySelector("#dOk").click(); });
+  return bg;
+}
+function customFilter(t, f, op) {
+  modal(`<h3>Спеціальний фільтр</h3><div class="row"><label for="cf1">${esc(f)} — ${OPN[op].toLowerCase()}:</label> <input type="text" id="cf1" autocomplete="off">${op === "between" ? ` і <input type="text" id="cf2" aria-label="Друге значення">` : ""}</div>`, bg => {
+    const v = bg.querySelector("#cf1").value.trim(), v2 = op === "between" ? bg.querySelector("#cf2").value.trim() : ""; if (!v) return false;
+    if (isNum(t, f) && (isNaN(Number(v)) || (op === "between" && isNaN(Number(v2))))) { alertLine(bg, "Поле числове — введи число."); return false; }
+    addCond(t, {f, op, v, v2});
+  });
+}
+function alertLine(bg, msg) { let a = bg.querySelector(".warnline"); if (!a) { a = document.createElement("div"); a.className = "warnline"; bg.querySelector(".dlg").insertBefore(a, bg.querySelector(".dlg .row:last-child")); } a.textContent = msg; }
+function selMenu(t, el) {
+  const st = tstate(t), rows = visibleRows(t); if (!rows.length) return;
+  const j = st.sel.c, f = T[t].fields[j], v = rows[st.sel.r].r[j], num = isNum(t, f.name);
+  const items = num ? [["eq", "Дорівнює"], ["ne", "Не дорівнює"], ["le", "Менше або дорівнює"], ["ge", "Більше або дорівнює"]] : [["eq", "Дорівнює"], ["ne", "Не дорівнює"], ["contains", "Містить"], ["ncontains", "Не містить"]];
+  const m = menuAt(el, items.map(([o, n]) => `<button class="mi" data-so="${o}">${n} ${esc(show(v, num, isDate(t, f.name)))}</button>`).join(""));
+  m.onclick = e => { const b = e.target.closest("[data-so]"); if (!b) return; closeMenu(); addCond(t, {f: f.name, op: b.dataset.so, v: String(v)}); };
+}
+function advMenu(t, el) {
+  const m = menuAt(el, `<button class="mi" data-ad="clear">✕ Очистити всі фільтри</button><button class="mi" data-ad="form">✎ Змінити фільтр</button><button class="mi" data-ad="apply">⚲ Застосувати фільтр або сортування</button>`);
+  m.onclick = e => { const b = e.target.closest("[data-ad]"); if (!b) return; closeMenu(); if (b.dataset.ad === "clear") clearAll(t); if (b.dataset.ad === "form") formFilter(t); if (b.dataset.ad === "apply") { tstate(t).on = true; render(); } };
+}
+function condToText(c) { if (c.op === "x") return c.v; if (c.op === "in") return c.vals.map(v => `"${v}"`).join(" Or "); const q = v => /^-?\d+(\.\d+)?$/.test(v) ? v : `"${v}"`;
+  return {eq: q(c.v), ne: "<>" + q(c.v), starts: `Like "${c.v}*"`, nstarts: `Not Like "${c.v}*"`, contains: `Like "*${c.v}*"`, ncontains: `Not Like "*${c.v}*"`, ends: `Like "*${c.v}"`, nends: `Not Like "*${c.v}"`, le: "<=" + c.v, ge: ">=" + c.v, between: `Between ${c.v} And ${c.v2}`}[c.op]; }
+function formFilter(t) {
+  const st = tstate(t), F = T[t].fields;
+  let tabs = st.groups.length ? st.groups.map(g => Object.fromEntries(g.map(c => [c.f, condToText(c)]))) : [{}]; tabs.push({}); let k = 0;
+  const draw = bg => { const d = bg.querySelector("#ffbody");
+    d.innerHTML = `<table class="qg"><tr>${F.map(f => `<th>${esc(f.name)}</th>`).join("")}</tr><tr>${F.map((f, j) => `<td><input type="text" list="dl${j}" data-ff="${esc(f.name)}" value="${esc(tabs[k][f.name] || "")}" aria-label="Умова для поля ${esc(f.name)}" autocomplete="off"><datalist id="dl${j}">${[...new Set(T[t].rows.map(r => r[j]))].map(v => `<option value="${esc(v)}">`).join("")}</datalist></td>`).join("")}</tr></table>` +
+      `<div class="ftabs">${tabs.map((x, i) => `<button class="ftab" data-ft="${i}" aria-selected="${i === k}">${i ? "Або" : "Шукати"}</button>`).join("")}</div>`;
+    d.querySelectorAll("[data-ff]").forEach(inp => inp.oninput = () => { tabs[k][inp.dataset.ff] = inp.value; if (k === tabs.length - 1 && inp.value.trim()) { tabs.push({}); drawTabsOnly(bg); } });
+    d.querySelectorAll("[data-ft]").forEach(b => b.onclick = () => { k = +b.dataset.ft; draw(bg); }); };
+  const drawTabsOnly = bg => { const box = bg.querySelector(".ftabs"); box.innerHTML = tabs.map((x, i) => `<button class="ftab" data-ft="${i}" aria-selected="${i === k}">${i ? "Або" : "Шукати"}</button>`).join(""); box.querySelectorAll("[data-ft]").forEach(b => b.onclick = () => { k = +b.dataset.ft; draw(bg); }); };
+  const bg = modal(`<h3>«${esc(t)}»: фільтр за формою (Змінити фільтр)</h3><p class="note">Введи значення або вираз (<code>&gt;=9</code>, <code>К*</code>, <code>&lt;&gt;ч</code>). Умови в одному рядку — <b>І</b>; кожна вкладка «Або» — ще один варіант (<b>АБО</b>).</p><div id="ffbody"></div>`, bg => {
+    const groups = tabs.map(tb => Object.entries(tb).filter(([f, x]) => String(x).trim()).map(([f, x]) => ({f, op: "x", v: String(x).trim()}))).filter(g => g.length);
+    try { groups.forEach(g => g.forEach(c => parseCrit(c.v, isNum(t, c.f), isDate(t, c.f)))); } catch (e) { alertLine(bg, e.message); return false; }
+    st.groups = groups; st.on = true; log({a: "filter", t, c: {op: "x"}}); log({a: "form", t, n: groups.length}); render();
+  });
+  draw(bg);
+}
+function findDlg(t) {
+  modal(`<h3>Пошук і заміна</h3><div class="row"><label for="fw">Знайти що:</label><input type="text" id="fw" autocomplete="off"></div><div class="row note">Шукати в: уся таблиця · Збіг: будь-яка частина поля</div>`, bg => {
+    const w = low(bg.querySelector("#fw").value.trim()); if (!w) return false; const st = tstate(t), rows = visibleRows(t);
+    for (let i = 0; i < rows.length; i++) for (let j = 0; j < rows[i].r.length; j++) if (low(show(rows[i].r[j], 0, isDate(t, T[t].fields[j].name))).includes(w)) { st.sel = {r: i, c: j}; S.found = rows[i].r; log({a: "find", t, w}); render(); return; }
+    alertLine(bg, "Пошук завершено. Збігів не знайдено."); return false;
+  });
+}
+function relDlg() {
+  const tl = Object.keys(T), opt = (a, v) => a.map(x => `<option${x === v ? " selected" : ""}>${esc(x)}</option>`).join("");
+  const bg = modal(`<h3>Змінення зв’язків</h3><div class="row"><label>Таблиця:<br><select id="r1">${opt(tl, "Учні")}</select></label><label>Поле:<br><select id="rf1"></select></label><span>→</span><label>Пов’язана таблиця:<br><select id="r2">${opt(tl, "Оцінки")}</select></label><label>Поле:<br><select id="rf2"></select></label></div><div class="row"><label><input type="checkbox" id="rint" checked> Забезпечення цілісності даних</label></div><div class="row note" id="rtype"></div>`, bg => {
+    const r = {t1: bg.querySelector("#r1").value, f1: bg.querySelector("#rf1").value, t2: bg.querySelector("#r2").value, f2: bg.querySelector("#rf2").value, integrity: bg.querySelector("#rint").checked};
+    if (r.t1 === r.t2) { alertLine(bg, "Вибери дві різні таблиці."); return false; }
+    if (relBetween(r.t1, r.t2, S.rels)) { alertLine(bg, "Між цими таблицями зв’язок уже є. Спочатку видали його."); return false; }
+    if (r.integrity) { const p = new Set(T[r.t1].rows.map(x => x[fidx(r.t1, r.f1)])); if (!T[r.t2].rows.every(x => p.has(x[fidx(r.t2, r.f2)]))) { alertLine(bg, "Цілісність даних не можна забезпечити: у пов’язаній таблиці є значення, яких немає в головній."); return false; } }
+    r.oneToMany = relType(r) === "один-до-багатьох"; S.rels.push(r); log({a: "rel", r}); render();
+  });
+  const fill = () => { ["1", "2"].forEach(n => { const t = bg.querySelector("#r" + n).value, s = bg.querySelector("#rf" + n), keep = s.value; s.innerHTML = opt(T[t].fields.map(f => f.name), keep); });
+    const r = {t1: bg.querySelector("#r1").value, f1: bg.querySelector("#rf1").value, t2: bg.querySelector("#r2").value, f2: bg.querySelector("#rf2").value}; bg.querySelector("#rtype").textContent = "Тип зв’язку: " + relType(r); };
+  bg.querySelectorAll("select").forEach(s => s.onchange = fill); fill();
+}
+function showTables() {
+  modal(`<h3>Відображення таблиці</h3><div class="row">${Object.keys(T).map(t => `<label><input type="checkbox" class="st1" value="${esc(t)}"${S.q.tables.includes(t) ? " checked disabled" : ""}> ${esc(t)}</label>`).join("")}</div>`, bg => { bg.querySelectorAll(".st1:checked:not(:disabled)").forEach(x => qAdd(x.value)); });
+}
+function askParam(name, cb) { modal(`<h3>Введіть значення параметра</h3><div class="row"><label for="pv">${esc(name)}</label><input type="text" id="pv" autocomplete="off"></div>`, bg => { cb(bg.querySelector("#pv").value); }); }
+// ---------- події ----------
+document.addEventListener("click", e => {
+  const el = e.target;
+  if (!el.closest(".menu") && !el.closest("[data-hm]") && !el.closest("#rbSel") && !el.closest("#rbAdv") && !el.closest("#rbQView") && !el.closest("#rbFilter")) closeMenu();
+  const mb = el.closest("[data-m]"); if (mb) { load(+mb.dataset.m); return; }
+  const rt = el.closest("[data-rt]"); if (rt) { RT = rt.dataset.rt; ribbon(); return; }
+  const cl = el.closest("[data-cl]"); if (cl) { e.stopPropagation(); closeObj(+cl.dataset.cl); return; }
+  const dt = el.closest("[data-dt]"); if (dt) { S.act = +dt.dataset.dt; render(); return; }
+  const nt = el.closest("[data-nt]"); if (nt) { openObj("table", nt.dataset.nt); return; }
+  const nq = el.closest("[data-nq]"); if (nq) { S.q = JSON.parse(JSON.stringify(S.queries[nq.dataset.nq])); S.q.view = "design"; openObj("query", S.q.name); return; }
+  const c = cur(), t = c ? c.name : null;
+  const td = el.closest("td[data-r]"); if (td && c.kind === "table") { tstate(t).sel = {r: +td.dataset.r, c: +td.dataset.c}; render(); return; }
+  const hm = el.closest("[data-hm]"); if (hm) { tstate(t).sel.c = +hm.dataset.hm; colMenu(t, +hm.dataset.hm, hm); return; }
+  const df = el.closest("[data-df]"); if (df) { S.dsel = +df.dataset.df; render(); return; }
+  const nf = el.closest("[data-nf]"); if (nf && el.tagName !== "SELECT" && el.tagName !== "OPTION") { S.newT.sel = +nf.dataset.nf; render(); return; }
+  const rl = el.closest("[data-rel]"); if (rl) { S.relSel = +rl.dataset.rel; render(); return; }
+  switch (el.closest("button") && el.closest("button").id) {
+    case "rbSheet": openObj("table", t); break;
+    case "rbDesign": S.dsel = 0; openObj("design", t); break;
+    case "rbFilter": colMenu(t, tstate(t).sel.c, el.closest("button")); break;
+    case "rbAsc": sortBy(t, T[t].fields[tstate(t).sel.c].name, 1); break;
+    case "rbDesc": sortBy(t, T[t].fields[tstate(t).sel.c].name, -1); break;
+    case "rbNoSort": tstate(t).sort = []; render(); break;
+    case "rbSel": selMenu(t, el.closest("button")); break;
+    case "rbAdv": advMenu(t, el.closest("button")); break;
+    case "rbToggle": case "stFlt": { const st = tstate(t); if (st.groups.length) { st.on = !st.on; log({a: "toggle", on: st.on}); render(); } break; }
+    case "rbFind": findDlg(t); break;
+    case "rbNewT": newTable(); break;
+    case "rbNewQ": newQuery(); RT = "qd"; render(); showTables(); break;
+    case "rbWizard": newQuery(); RT = "qd"; render(); showTables(); break;
+    case "rbRels": openObj("schema", "Схема даних"); break;
+    case "relNew": relDlg(); break;
+    case "relDel": if (S.relSel != null) { S.rels.splice(S.relSel, 1); S.relSel = null; log({a: "reldel"}); render(); } break;
+    case "rbRun": qRun(); break;
+    case "rbShowT": if (S.q) showTables(); break;
+    case "rbQView": { const m = menuAt(el.closest("button"), `<button class="mi" data-qv2="sheet">▦ Режим таблиці</button><button class="mi" data-qv2="sql">SQL Режим SQL</button><button class="mi" data-qv2="design">📐 Конструктор</button>`);
+      m.onclick = ev => { const b = ev.target.closest("[data-qv2]"); if (!b) return; closeMenu(); if (b.dataset.qv2 === "sheet") qRun(); else { S.q.view = b.dataset.qv2; log({a: "view", v: b.dataset.qv2}); render(); } }; break; }
+    case "rbSaveQ": modal(`<h3>Зберегти як</h3><div class="row"><label for="qn">Ім’я запиту:</label><input type="text" id="qn" value="${esc(S.q.name)}"></div>`, bg => { const n = bg.querySelector("#qn").value.trim() || "Запит1"; S.q.name = n; S.queries[n] = JSON.parse(JSON.stringify(S.q)); c.name = n; log({a: "save", n}); render(); }); break;
+    case "rbKey": { const N = S.newT; N.fields.forEach((f, i) => f.key = i === N.sel ? !f.key : false); log({a: "key"}); render(); break; }
+  }
+});
+document.addEventListener("change", e => {
+  const el = e.target;
+  if (el.dataset.qf !== undefined) { S.q.cols[+el.dataset.qf].field = el.value; render(); }
+  if (el.dataset.qs !== undefined) S.q.cols[+el.dataset.qs].sort = el.value;
+  if (el.dataset.qv !== undefined) S.q.cols[+el.dataset.qv].show = el.checked;
+  if (el.dataset.nty !== undefined) { S.newT.fields[+el.dataset.nty].type = el.value; S.newT.sel = +el.dataset.nty; log({a: "type"}); }
+});
+document.addEventListener("input", e => { const el = e.target; if (el.dataset.qc !== undefined) S.q.cols[+el.dataset.qc].crit[+el.dataset.qr] = el.value; });
+document.addEventListener("keydown", e => {
+  const c = cur(); if (!c || c.kind !== "table" || e.target.tagName === "INPUT" || e.target.tagName === "SELECT" || document.querySelector(".dlgbg")) return;
+  const st = tstate(c.name), n = visibleRows(c.name).length, w = T[c.name].fields.length;
+  const mv = {ArrowDown: [1, 0], ArrowUp: [-1, 0], ArrowRight: [0, 1], ArrowLeft: [0, -1]}[e.key];
+  if (mv && e.target.closest("#pane")) { e.preventDefault(); st.sel = {r: Math.max(0, Math.min(n - 1, st.sel.r + mv[0])), c: Math.max(0, Math.min(w - 1, st.sel.c + mv[1]))}; render(); $("#pane").focus(); }
+});
+$("#check").onclick = () => { const r = check(); $("#fb").className = "fb " + (r.ok ? "ok" : "bad"); $("#fb").textContent = (r.ok ? "✔ " : "✘ ") + r.msg; if (r.ok && !MS[M].free) { done.add(M); renderMissions(); } };
+$("#hint").onclick = () => { const h = MS[M].hints || []; if (!h.length) return; $("#fb").className = "fb info"; $("#fb").textContent = "💡 " + h[Math.min(hintK, h.length - 1)]; hintK++; };
+$("#reset").onclick = () => load(M);
+$("#tBig").onclick = e => { const on = document.documentElement.classList.toggle("big"); e.target.setAttribute("aria-pressed", on); };
+$("#tCon").onclick = e => { const on = document.documentElement.classList.toggle("contrast"); e.target.setAttribute("aria-pressed", on); };
+// ---------- програмний інтерфейс (тести, демонстрація вчителем) ----------
+window.SIM = {load, open: openObj, check, state: () => S, visible: t => visIds(t), sortBy, addCond, clearAll, clearField,
+  sel: (r, c) => { tstate(cur().name).sel = {r, c}; render(); }, answer: v => { S.answer = v; const a = $("#ans"); if (a) a.value = v; },
+  formFilter: groups => { const t = cur().name; tstate(t).groups = groups.map(g => Object.entries(g).map(([f, v]) => ({f, op: "x", v}))); tstate(t).on = true; log({a: "filter", t, c: {op: "x"}}); log({a: "form"}); render(); },
+  find: w => { const t = cur().name, rows = visibleRows(t); for (let i = 0; i < rows.length; i++) for (let j = 0; j < rows[i].r.length; j++) if (low(rows[i].r[j]).includes(low(w))) { tstate(t).sel = {r: i, c: j}; S.found = rows[i].r; log({a: "find"}); render(); return rows[i].r; } return null; },
+  newTable, setType: (i, ty) => { S.newT.fields[i].type = ty; render(); }, setKey: i => { S.newT.fields.forEach((f, k) => f.key = k === i); log({a: "key"}); render(); },
+  rel: (t1, f1, t2, f2, integrity) => { const r = {t1, f1, t2, f2, integrity: integrity !== false}; r.oneToMany = relType(r) === "один-до-багатьох"; S.rels.push(r); render(); }, delRels: () => { S.rels = []; render(); },
+  newQuery, qAdd, qCol: (i, o) => { Object.assign(S.q.cols[i], o); render(); }, qRun: P => { S.lastParams = Object.assign({}, P || {}); qRun(); return S.lastRun && S.lastRun.res; }, qView: v => { S.q.view = v; render(); }, sql: () => sqlOf(S.q),
+  runSpec: (q, P) => runSpec(q, P), parseCrit, done: () => [...done]};
+load(0);
+</script>
+</body>
+</html>

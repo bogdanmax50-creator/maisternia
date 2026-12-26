@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Гра «Робот-комірник» · GR-08-004 · Цифрова майстерня 8.07</title>
+<meta name="description" content="Навчальна гра для 8 класу: склади програму мовою Python з командами для списку (append, insert, del, remove, присвоєння), щоб робот розклав ящики на полиці, як у замовленні.">
+<style>
+/* GR-08-004. Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає. */
+:root{--c:#EA580C;--cd:#C2410C;--ct:#FFEDD5;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--focus:#2563EB}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#9A3412;--cd:#7C2D12}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1180px;margin:0 auto;padding:12px}
+.lv{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.lv button{border:2px solid var(--c);background:#fff;border-radius:10px;padding:5px 10px;font-weight:700;cursor:pointer;min-width:3.2rem}
+.lv button[aria-current=true]{background:var(--c);color:#fff}.lv button .st{display:block;font-size:.75rem;color:#B45309}.lv button[aria-current=true] .st{color:#FEF3C7}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px}
+@media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;min-width:0}
+h2{font-size:1rem;margin:0 0 6px}
+.story{background:var(--ct);border-left:8px solid var(--c);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.shelf{display:flex;flex-wrap:wrap;gap:0;align-items:flex-end;min-height:5.6rem;border-bottom:8px solid #92400E;padding:6px 4px 0;background:repeating-linear-gradient(90deg,#FFF7ED 0 60px,#FFEDD5 60px 62px)}
+.box{width:4.6rem;text-align:center;margin:0 2px;transition:transform .25s}
+.box .crate{background:#F59E0B;border:3px solid #92400E;border-radius:6px;padding:12px 2px;font-weight:700;color:#1F2937;font-family:"Courier New",monospace;font-size:.95rem}
+.box .ix{font-size:.72rem;color:var(--ink2)}
+.box.hl .crate{background:#FDE68A;box-shadow:0 0 0 4px #2563EB}.box.new .crate{background:#86EFAC}
+.target .crate{background:#E2E8F0;border-style:dashed}
+.lbl{font-size:.85rem;color:var(--ink2);margin:6px 0 2px}
+.cmds{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cmds select{border:2px solid var(--line);border-radius:8px;padding:5px;max-width:100%;min-width:0}
+.btn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:6px 11px;font-weight:700;cursor:pointer}.btn.primary{background:var(--c);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+ol.prog{font-family:"Courier New","Liberation Mono",monospace;background:#0F172A;color:#E2E8F0;border-radius:10px;padding:8px 8px 8px 2.6rem;min-height:5rem;margin:6px 0}
+ol.prog li{padding:2px 4px;border-radius:6px;display:flex;justify-content:space-between;gap:6px;align-items:center}
+ol.prog li.run{background:#FDE68A;color:#000}ol.prog li.err{background:#FCA5A5;color:#000}
+ol.prog li button{background:transparent;border:1px solid #64748B;color:inherit;border-radius:6px;cursor:pointer;font-size:.8rem}
+.fb{border-radius:10px;padding:7px 10px;margin-top:8px;min-height:2.4rem}
+.fb.ok{background:var(--okt);border:2px solid var(--ok);color:#14532D}.fb.bad{background:var(--badt);border:2px solid var(--bad);color:#7F1D1D}.fb.info{background:#F1F5F9;border:2px solid var(--line)}
+.stars{font-size:1.6rem;color:#D97706;letter-spacing:4px}
+.note{font-size:.86rem;color:var(--ink2)}
+.final{text-align:center;padding:18px}
+footer{max-width:1180px;margin:0 auto;padding:8px 16px 22px;font-size:.8rem;color:var(--ink2)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/GR-08-004.html">← Про ресурс</a><a href="../../m/DM-08-007.html">Майстерня 8.07</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header><span class="badge">8 клас</span><h1>Цифрова майстерня № 8.07 · Гра «Робот-комірник»</h1>
+<button class="tbtn" id="tBig" aria-pressed="false">А+ Великий шрифт</button><button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button></header>
+<main>
+ <nav class="lv" id="levels" aria-label="Рівні"></nav>
+ <div class="grid" id="play">
+  <div class="panel">
+   <div class="story" id="story"></div>
+   <div class="lbl">Полиця зараз — список <code>polytsia</code>:</div>
+   <div class="shelf" id="shelf" aria-live="polite"></div>
+   <div class="lbl">Замовлення — такою полиця має стати:</div>
+   <div class="shelf target" id="target"></div>
+   <div class="fb info" id="fb" aria-live="polite"></div>
+  </div>
+  <div class="panel">
+   <h2>Програма робота</h2>
+   <div class="cmds" id="builder">
+    <label for="cmd" class="note">Команда:</label><select id="cmd"></select>
+    <span id="pI"><label for="vI" class="note">індекс</label> <select id="vI"></select></span>
+    <span id="pX"><label for="vX" class="note">значення</label> <select id="vX"></select></span>
+    <button class="btn" id="add">+ Додати рядок</button>
+   </div>
+   <ol class="prog" id="prog" aria-label="Програма"></ol>
+   <div class="cmds"><button class="btn primary" id="run">▶ Запустити</button><button class="btn" id="clear">Очистити програму</button><button class="btn" id="hint">💡 Підказка</button><span class="note" id="cnt"></span></div>
+   <p class="note">Ящики стоять на поличках з номерами від 0. Кожна команда — справжній рядок мовою Python, і помилки такі самі, як у Python 3.12.</p>
+  </div>
+ </div>
+ <div class="panel final" id="final" hidden>
+  <h2>Усі замовлення виконано!</h2><div class="stars" id="fstars"></div><p id="ftext"></p>
+  <p>Заверши речення: «Команду insert я використаю, коли …»</p><button class="btn primary" id="again">Грати ще раз</button>
+ </div>
+</main>
+<footer>GR-08-004 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. Найменшу кількість команд для кожного рівня обчислено перебором усіх можливих програм. Підручник: Морзе Н. В., Барна О. В. Інформатика, 8 кл. — Оріон, 2025, Квест 14, с. 110–120. · «Цифрова майстерня вчителя інформатики», 2026–2027.</footer>
+<script>
+"use strict";
+const LEVELS = [{"title": "Перше замовлення", "start": ["мед", "сир"], "target": ["мед", "сир", "чай"], "cmds": ["append"], "story": "Робот-комірник уміє виконувати команди Python для списку <code>polytsia</code>. Постав ящик <b>чай</b> у кінець полиці.", "hint": "append(x) додає елемент у кінець списку.", "best": 1, "sol": [{"k": "append", "i": null, "x": "чай"}], "values": ["мед", "сир", "чай", "сік", "рис"], "code": "polytsia = ['мед', 'сир']\npolytsia.append('чай')\nprint(polytsia)"}, {"title": "Між двома ящиками", "start": ["мед", "сир", "чай"], "target": ["мед", "рис", "сир", "чай"], "cmds": ["append", "insert"], "story": "Ящик <b>рис</b> має стояти одразу після меду — на поличці з номером 1.", "hint": "insert(1, 'рис') вставляє елемент перед тим, що стоїть на поличці 1.", "best": 1, "sol": [{"k": "insert", "i": 1, "x": "рис"}], "values": ["мед", "сир", "чай", "рис", "сік"], "code": "polytsia = ['мед', 'сир', 'чай']\npolytsia.insert(1, 'рис')\nprint(polytsia)"}, {"title": "Зайвий ящик", "start": ["мед", "сир", "сік", "чай"], "target": ["мед", "сир", "чай"], "cmds": ["del", "remove"], "story": "Сік у замовленні не потрібен. Прибери його.", "hint": "Можна видалити за індексом (del polytsia[2]) або за значенням (remove('сік')).", "best": 1, "sol": [{"k": "del", "i": 2, "x": null}], "values": ["мед", "сир", "сік", "чай", "рис"], "code": "polytsia = ['мед', 'сир', 'сік', 'чай']\ndel polytsia[2]\nprint(polytsia)"}, {"title": "Заміна товару", "start": ["мед", "сир", "чай"], "target": ["мед", "рис", "чай"], "cmds": ["del", "insert", "set"], "story": "Замість сиру клієнт хоче рис. Чи можна впоратися однією командою?", "hint": "Присвоєння polytsia[1] = 'рис' замінює елемент на місці.", "best": 1, "sol": [{"k": "set", "i": 1, "x": "рис"}], "values": ["мед", "сир", "чай", "рис", "сік"], "code": "polytsia = ['мед', 'сир', 'чай']\npolytsia[1] = 'рис'\nprint(polytsia)"}, {"title": "Чай — у кінець", "start": ["чай", "мед", "сир"], "target": ["мед", "сир", "чай"], "cmds": ["append", "insert", "del", "remove"], "story": "Ящик чаю стоїть першим, а має стояти останнім.", "hint": "Прибери чай з початку й додай у кінець.", "best": 2, "sol": [{"k": "append", "i": null, "x": "чай"}, {"k": "del", "i": 0, "x": null}], "values": ["чай", "мед", "сир", "сік", "рис"], "code": "polytsia = ['чай', 'мед', 'сир']\npolytsia.append('чай')\ndel polytsia[0]\nprint(polytsia)"}, {"title": "Забагато рису", "start": ["рис", "рис", "мед", "рис"], "target": ["мед"], "cmds": ["del", "remove"], "story": "На полиці лишився тільки один потрібний ящик — мед. Решту прибери.", "hint": "remove('рис') видаляє лише ПЕРШИЙ рис. Скільки разів треба його виконати?", "best": 3, "sol": [{"k": "del", "i": 0, "x": null}, {"k": "del", "i": 0, "x": null}, {"k": "del", "i": 1, "x": null}], "values": ["рис", "мед", "сік", "чай"], "code": "polytsia = ['рис', 'рис', 'мед', 'рис']\ndel polytsia[0]\ndel polytsia[0]\ndel polytsia[1]\nprint(polytsia)"}, {"title": "Повтори візерунок", "start": ["сир", "мед"], "target": ["мед", "сир", "мед", "сир"], "cmds": ["append", "insert", "set"], "story": "Вітрина має чергувати мед і сир, починаючи з меду.", "hint": "Що буде, якщо вставити мед на початок?", "best": 2, "sol": [{"k": "append", "i": null, "x": "сир"}, {"k": "insert", "i": 0, "x": "мед"}], "values": ["сир", "мед", "сік", "рис", "чай"], "code": "polytsia = ['сир', 'мед']\npolytsia.append('сир')\npolytsia.insert(0, 'мед')\nprint(polytsia)"}, {"title": "Дзеркальна полиця", "start": ["сік", "чай", "мед", "сир", "рис"], "target": ["рис", "сир", "мед", "чай", "сік"], "cmds": ["append", "insert", "del", "set"], "story": "Розстав ящики у зворотному порядку. Середній ящик уже на місці!", "hint": "Присвоєння міняє ящик без зсуву інших: polytsia[0] = 'рис', polytsia[4] = 'сік', …", "best": 4, "sol": [{"k": "set", "i": 0, "x": "рис"}, {"k": "set", "i": 1, "x": "сир"}, {"k": "set", "i": 3, "x": "чай"}, {"k": "set", "i": 4, "x": "сік"}], "values": ["сік", "чай", "мед", "сир", "рис"], "code": "polytsia = ['сік', 'чай', 'мед', 'сир', 'рис']\npolytsia[0] = 'рис'\npolytsia[1] = 'сир'\npolytsia[3] = 'чай'\npolytsia[4] = 'сік'\nprint(polytsia)"}];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const R = v => "'" + v + "'";
+const CMD = { append: { name: "append — додати в кінець", i: false, x: true, py: c => `polytsia.append(${R(c.x)})` },
+  insert: { name: "insert — вставити на позицію", i: true, x: true, py: c => `polytsia.insert(${c.i}, ${R(c.x)})` },
+  del: { name: "del — видалити за індексом", i: true, x: false, py: c => `del polytsia[${c.i}]` },
+  remove: { name: "remove — видалити за значенням", i: false, x: true, py: c => `polytsia.remove(${R(c.x)})` },
+  set: { name: "присвоїти — замінити ящик", i: true, x: true, py: c => `polytsia[${c.i}] = ${R(c.x)}` } };
+let LI = 0, PROG = [], BEST = {}, busy = false;
+class PyErr extends Error { constructor(t, m) { super(m); this.type = t; } }
+function apply(a, c) {   // семантика Python для списку рядків
+  const n = a.length; let i = c.i;
+  switch (c.k) {
+    case "append": a.push(c.x); return a.length - 1;
+    case "insert": i = i < 0 ? Math.max(0, i + n) : Math.min(i, n); a.splice(i, 0, c.x); return i;
+    case "del": if (i < 0) i += n; if (i < 0 || i >= n) throw new PyErr("IndexError", "list assignment index out of range"); a.splice(i, 1); return -1;
+    case "remove": { const k = a.indexOf(c.x); if (k < 0) throw new PyErr("ValueError", "list.remove(x): x not in list"); a.splice(k, 1); return -1; }
+    case "set": if (i < 0) i += n; if (i < 0 || i >= n) throw new PyErr("IndexError", "list assignment index out of range"); a[i] = c.x; return i;
+  }
+}
+function shelfHTML(a, hl, nw) { return a.length ? a.map((v, i) => `<div class="box${i === hl ? " hl" : ""}${i === nw ? " new" : ""}"><div class="crate">${esc(v)}</div><div class="ix">${i} / ${i - a.length}</div></div>`).join("") : '<span class="note">порожня полиця: []</span>'; }
+function draw(a, hl, nw) { $("#shelf").innerHTML = shelfHTML(a, hl, nw); }
+function levelsNav() { $("#levels").innerHTML = LEVELS.map((L, i) => `<button data-i="${i}" aria-current="${i === LI}" aria-label="Рівень ${i + 1}">${i + 1}<span class="st">${BEST[i] ? "★".repeat(BEST[i]) : "·"}</span></button>`).join("");
+  $("#levels").querySelectorAll("button").forEach(b => b.onclick = () => load(+b.dataset.i)); }
+function opts() { const L = LEVELS[LI], k = $("#cmd").value, d = CMD[k]; $("#pI").hidden = !d.i; $("#pX").hidden = !d.x;
+  const maxLen = Math.max(L.start.length, L.target.length) + 1; $("#vI").innerHTML = Array.from({ length: maxLen + 1 }, (_, i) => `<option>${i}</option>`).join("") + '<option>-1</option>';
+  $("#vX").innerHTML = L.values.map(v => `<option>${esc(v)}</option>`).join(""); }
+function load(i) {
+  LI = i; PROG = []; busy = false; const L = LEVELS[i];
+  $("#play").hidden = false; $("#final").hidden = true;
+  $("#story").innerHTML = `<b>Рівень ${i + 1}. ${esc(L.title)}</b><br>${L.story}`;
+  $("#cmd").innerHTML = L.cmds.map(k => `<option value="${k}">${CMD[k].name}</option>`).join(""); opts();
+  draw(L.start.slice()); $("#target").innerHTML = shelfHTML(L.target);
+  $("#fb").className = "fb info"; $("#fb").textContent = `Склади програму з команд. Найкоротший розв’язок має ${L.best} ${L.best === 1 ? "команду" : L.best < 5 ? "команди" : "команд"}.`;
+  progDraw(); levelsNav();
+}
+function progDraw(run, err) { $("#prog").innerHTML = PROG.map((c, j) => `<li class="${j === run ? "run" : ""}${j === err ? " err" : ""}"><span>${esc(CMD[c.k].py(c))}</span><button data-j="${j}" aria-label="Видалити рядок ${j + 1}">✕</button></li>`).join("");
+  $("#prog").querySelectorAll("button").forEach(b => b.onclick = () => { if (!busy) { PROG.splice(+b.dataset.j, 1); progDraw(); } });
+  $("#cnt").textContent = `Команд: ${PROG.length}`; }
+function add(c) { if (busy) return; PROG.push(c); progDraw(); }
+function evaluate() {   // синхронне виконання: стан, помилка
+  const a = LEVELS[LI].start.slice(); for (let j = 0; j < PROG.length; j++) { try { apply(a, PROG[j]); } catch (e) { return { a, err: e, at: j }; } } return { a }; }
+function finish(res) {
+  const L = LEVELS[LI], fb = $("#fb");
+  if (res.err) { fb.className = "fb bad"; fb.innerHTML = `Рядок ${res.at + 1}: <code>${esc(CMD[PROG[res.at].k].py(PROG[res.at]))}</code><br>Python зупинився: <b>${res.err.type}: ${esc(res.err.message)}</b>`; return; }
+  if (JSON.stringify(res.a) !== JSON.stringify(L.target)) { fb.className = "fb bad"; fb.innerHTML = `Полиця вийшла така: <code>${esc("[" + res.a.map(R).join(", ") + "]")}</code>, а в замовленні: <code>${esc("[" + L.target.map(R).join(", ") + "]")}</code>. Зміни програму й запусти ще раз.`; return; }
+  const st = PROG.length <= L.best ? 3 : PROG.length <= L.best + 2 ? 2 : 1; BEST[LI] = Math.max(BEST[LI] || 0, st);
+  fb.className = "fb ok"; fb.innerHTML = `Замовлення виконано! <span class="stars">${"★".repeat(st)}${"☆".repeat(3 - st)}</span> Команд: ${PROG.length}, найменше можливе — ${L.best}. ${st < 3 ? "Спробуй коротше!" : ""} ${LI < LEVELS.length - 1 ? '<button class="btn primary" id="nxt">Наступний рівень →</button>' : '<button class="btn primary" id="nxt">Завершити гру</button>'}`;
+  levelsNav(); $("#nxt").onclick = () => LI < LEVELS.length - 1 ? load(LI + 1) : final();
+}
+function runAnim() {
+  if (busy) return; if (!PROG.length) { $("#fb").className = "fb info"; $("#fb").textContent = "Програма порожня: додай хоча б одну команду."; return; }
+  busy = true; const a = LEVELS[LI].start.slice(); let j = 0; draw(a);
+  const tick = () => {
+    if (j >= PROG.length) { busy = false; progDraw(); finish({ a }); return; }
+    progDraw(j);
+    try { const k = apply(a, PROG[j]); draw(a, k, ["append", "insert"].includes(PROG[j].k) ? k : -1); }
+    catch (e) { busy = false; progDraw(-1, j); finish({ a, err: e, at: j }); return; }
+    j++; setTimeout(tick, window.FAST ? 0 : 650);
+  };
+  tick();
+}
+function final() { $("#play").hidden = true; $("#final").hidden = false; const tot = LEVELS.reduce((s, _, i) => s + (BEST[i] || 0), 0);
+  $("#fstars").textContent = `★ ${tot} з ${LEVELS.length * 3}`; $("#ftext").textContent = `Пройдено рівнів: ${Object.keys(BEST).length} з ${LEVELS.length}.`; }
+$("#cmd").onchange = opts;
+$("#add").onclick = () => { const k = $("#cmd").value, d = CMD[k]; add({ k, i: d.i ? +$("#vI").value : undefined, x: d.x ? $("#vX").value : undefined }); };
+$("#run").onclick = runAnim;
+$("#clear").onclick = () => { if (!busy) { PROG = []; progDraw(); draw(LEVELS[LI].start.slice()); } };
+$("#hint").onclick = () => { $("#fb").className = "fb info"; $("#fb").innerHTML = "💡 " + LEVELS[LI].hint; };
+$("#again").onclick = () => { BEST = {}; load(0); };
+$("#tBig").onclick = e => { const on = document.documentElement.classList.toggle("big"); e.target.setAttribute("aria-pressed", on); };
+$("#tCon").onclick = e => { const on = document.documentElement.classList.toggle("contrast"); e.target.setAttribute("aria-pressed", on); };
+load(0);
+window.GAME = { load, add, clear: () => { PROG = []; }, eval: evaluate, finish: () => finish(evaluate()), run: runAnim, best: () => BEST, data: LEVELS, py: c => CMD[c.k].py(c), final };
+</script>
+</body>
+</html>

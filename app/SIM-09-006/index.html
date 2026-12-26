@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор «Студія інтерфейсів tkinter» · SIM-09-006 · Цифрова майстерня 9.10</title>
+<meta name="description" content="Навчальний симулятор для 9 класу: конструктор вікна програми Python з модулем tkinter — вікно, напис, кнопка, текстове поле, перемикачі, шкала, події та вікна повідомлень; код Python будується автоматично.">
+<style>
+/* SIM-09-006. Конструктор вікон за мотивами tkinter: властивості елементів → код Python → запуск у моделі вікна.
+   Згенерований код перевірено справжнім CPython 3.12 + tkinter (25_Testing/SIM-09-006_results.json). Без звуку, без мережі, нічого не зберігає. */
+:root{--c:#0891B2;--cd:#0E7490;--ct:#CFFAFE;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--focus:#2563EB}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#155E75;--cd:#083344}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1320px;margin:0 auto;padding:12px}
+.mlist{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.mbtn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:5px 9px;font-weight:700;cursor:pointer;font-size:.86rem}
+.mbtn[aria-current=true]{background:var(--c);color:#fff}.mbtn.done{border-color:var(--ok)}.mbtn.done::after{content:" ✓";color:var(--ok)}.mbtn[aria-current=true].done::after{color:#fff}
+.task{border-left:6px solid var(--c);background:var(--ct);border-radius:10px;padding:8px 10px;margin-bottom:10px}.task p{margin:2px 0}
+.lay{display:grid;grid-template-columns:250px minmax(0,1fr) 330px;gap:12px;align-items:start}
+@media (max-width:1100px){.lay{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;min-width:0}
+h2{font-size:1rem;margin:0 0 6px}h3{font-size:.92rem;margin:10px 0 4px;color:var(--cd)}
+.pal{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pal button{border:2px solid var(--cd);background:#fff;border-radius:10px;padding:5px;font-weight:700;cursor:pointer;font-size:.85rem;text-align:left}
+.wl{list-style:none;margin:6px 0;padding:0}
+.wl li{display:flex;gap:4px;align-items:center;border:2px solid var(--line);border-radius:8px;padding:3px 6px;margin:3px 0;cursor:pointer;font-size:.88rem}
+.wl li[aria-selected=true]{border-color:var(--c);background:var(--ct)}
+.wl li span{flex:1}.wl li button{border:none;background:none;cursor:pointer;font-size:.9rem;padding:0 3px}
+.mode{display:flex;gap:6px;margin-bottom:8px}.mode button{flex:1;border:2px solid var(--cd);background:#fff;border-radius:10px;padding:6px;font-weight:700;cursor:pointer}
+.mode button[aria-pressed=true]{background:var(--cd);color:#fff}
+.stage{background:#E5E7EB;border-radius:12px;padding:14px;overflow:auto;min-height:300px;position:relative}.stage .wrap{position:relative;display:inline-block;min-width:100%}
+.tkwin{display:inline-block;border:1px solid #7A8AA8;box-shadow:0 4px 14px rgba(0,0,0,.25);background:#d9d9d9;position:relative}
+.tkbar{height:28px;background:linear-gradient(#9DB9E4,#7DA0D6);color:#fff;font:700 14px Arial,sans-serif;display:flex;align-items:center;justify-content:center;position:relative;padding:0 70px}
+.tkbar i{position:absolute;right:6px;top:6px;display:flex;gap:3px}.tkbar i b{width:15px;height:15px;background:#E8EEF8;border:1px solid #5B76A8;display:block}
+.tkbar::before{content:"";position:absolute;left:6px;top:6px;width:18px;height:15px;background:#fff;border:1px solid #5B76A8;border-top:4px solid #3B67B0}
+.tkbody{position:relative;overflow:hidden;font-family:"DejaVu Sans",Arial,sans-serif}
+.tw{position:absolute;display:flex;align-items:center;justify-content:center;white-space:pre;overflow:hidden;color:#000;font-family:"DejaVu Sans",Arial,sans-serif}
+.tw.sel{outline:3px dashed #F59E0B;outline-offset:1px}
+.tw.button{background:#d9d9d9;border:2px outset #f0f0f0;cursor:pointer}.tw.button:active{border-style:inset}
+.tw.entry{background:#fff;border:2px inset #bbb;justify-content:flex-start;padding:0 4px}.tw.entry input{border:none;width:100%;height:100%;font:inherit;background:transparent;outline:none}
+.tw.radio,.tw.check{justify-content:flex-start;gap:8px;cursor:pointer}
+.tw.radio .ind{width:12px;height:12px;border-radius:50%;border:1px solid #777;background:#fff;display:inline-block}.tw.radio .ind.on::after{content:"";display:block;width:6px;height:6px;margin:2px;border-radius:50%;background:#000}
+.tw.check .ind{width:12px;height:12px;border:1px solid #777;background:#fff;display:inline-block;position:relative}.tw.check .ind.on::after{content:"";position:absolute;left:3px;top:0;width:4px;height:8px;border:solid #000;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.tw.scale{flex-direction:column;justify-content:center}.tw.scale input{width:92%}.tw.scale .sv{font-size:13px}.tw.scale .tk{display:flex;justify-content:space-between;width:92%;font-size:12px}
+.dlg{position:absolute;background:#d9d9d9;border:1px solid #7A8AA8;box-shadow:0 6px 20px rgba(0,0,0,.35);min-width:260px;z-index:5}
+.dlg .tkbar{padding:0 50px}.dlg .msg{display:flex;gap:14px;align-items:center;padding:14px 20px;font:700 16px "DejaVu Sans",Arial,sans-serif}
+.dlg .ico{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700}
+.dlg .okb{display:block;margin:0 auto 12px;border:1px dotted #000;background:#d9d9d9;padding:4px 30px;cursor:pointer}
+.props .row{display:grid;grid-template-columns:7.4rem 1fr;gap:6px;align-items:center;margin:4px 0}
+.props label{font-weight:700;font-size:.86rem}.props input,.props select{border:2px solid var(--line);border-radius:8px;padding:3px 6px;width:100%;min-width:0}
+.code{background:#0F172A;color:#E2E8F0;border-radius:10px;padding:8px 10px;font:13px/1.45 "DejaVu Sans Mono","Courier New",monospace;white-space:pre;overflow:auto;max-height:420px;margin:6px 0}
+.code .k{color:#93C5FD}.code .s{color:#FDE68A}.code .c{color:#94A3B8}
+.btn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:5px 10px;font-weight:700;cursor:pointer}.btn.primary{background:var(--c);color:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}
+.fb{border-radius:10px;padding:7px 10px;margin-top:8px;min-height:2.4rem}
+.fb.ok{background:var(--okt);border:2px solid var(--ok);color:#14532D}.fb.bad{background:var(--badt);border:2px solid var(--bad);color:#7F1D1D}.fb.info{background:#F1F5F9;border:2px solid var(--line)}
+.note{font-size:.84rem;color:var(--ink2)}
+footer{max-width:1320px;margin:8px auto 20px;padding:0 12px;font-size:.8rem;color:var(--ink2)}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/SIM-09-006.html">← Про ресурс</a><a href="../../m/DM-09-010.html">Майстерня 9.10</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header><span class="badge">SIM-09-006</span><h1>Студія інтерфейсів tkinter · Цифрова майстерня 9.10</h1>
+<button class="tbtn" id="tBig" aria-pressed="false">A+ Великий шрифт</button><button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button></header>
+<main>
+<nav class="mlist" id="mlist" aria-label="Місії"></nav>
+<div class="task" id="task"></div>
+<div class="lay">
+ <section class="panel" aria-label="Елементи">
+  <h2>Елементи керування</h2>
+  <div class="pal" id="pal"></div>
+  <h3>Елементи у вікні (порядок pack)</h3>
+  <ul class="wl" id="wl"></ul>
+  <h3>Події вікна (bind)</h3>
+  <div class="props" id="binds"></div>
+ </section>
+ <section class="panel" aria-label="Вікно програми">
+  <div class="mode"><button id="mDesign" aria-pressed="true">✎ Конструктор</button><button id="mRun" aria-pressed="false">▶ Запуск</button></div>
+  <div class="stage" id="stage"></div>
+  <p class="note" id="stageNote"></p>
+  <div class="tools"><button class="btn primary" id="check">✔ Перевірити</button><button class="btn" id="hint">💡 Підказка</button><button class="btn" id="reset">↺ Почати знову</button></div>
+  <div class="fb info" id="fb" role="status" aria-live="polite">Збери вікно, запусти його й натисни «Перевірити».</div>
+ </section>
+ <section class="panel" aria-label="Властивості й код">
+  <h2>Властивості</h2>
+  <div class="props" id="props"></div>
+  <h3>Код Python (будується сам)</h3>
+  <div class="code" id="code" aria-label="Код програми Python"></div>
+ </section>
+</div>
+</main>
+<footer>SIM-09-006 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. Модель вікна наближена до вигляду tkinter; згенерований код можна скопіювати в Thonny чи IDLE і запустити. Підручник: Морзе Н. В., Барна О. В. Інформатика, 9 кл., Оріон, 2026, проєкт 10, с. 141–167. · «Цифрова майстерня вчителя інформатики», 2026–2027.</footer>
+<script>
+const D = {"missions": [{"short": "Вікно", "title": "Вікно проєкту", "src": "завд. 13, 16, с. 147–150", "kind": "window", "exp": {"title": "Тренажер пріоритетів", "w": 600, "h": 400}, "text": "Задай вікну заголовок «Тренажер пріоритетів» і розмір 600 × 400 (методи title і geometry). Подивись, як змінюється код.", "hints": ["Поле window.title — заголовок; geometry — ширина × висота в пікселях.", "У коді має з’явитися window.geometry(\"600x400\")."], "ok": "Вікно готове: title і geometry — методи об’єкта «вікно»."}, {"short": "Напис", "title": "Напис із властивостями", "src": "завд. 14, 17, мал. 10.6", "kind": "label", "exp": {"text": "Це ми хочемо бачити у вікні", "width": 30, "height": 3, "bg": "blue", "fg": "yellow", "font": 24}, "text": "Додай напис Label з текстом «Це ми хочемо бачити у вікні»: width=30, height=3, синє тло, жовтий текст, шрифт Arial 24 (мал. 10.6).", "hints": ["bg — колір тла (background), fg — колір тексту (foreground).", "width і height напису — у знакомісцях і рядках, а не в пікселях."], "ok": "Так! Властивості напису: text, width, height, bg, fg, font."}, {"short": "Сторони горизонту", "title": "Кнопки й pack(side=…)", "src": "завд. 21, с. 152", "kind": "compass", "exp": [["Північ", "top"], ["Південь", "bottom"], ["Захід", "left"], ["Схід", "right"]], "start": [{"type": "Button", "name": "button1", "text": "Північ", "width": 10}, {"type": "Button", "name": "button2", "text": "Південь", "width": 10}, {"type": "Button", "name": "button3", "text": "Захід", "width": 10}, {"type": "Button", "name": "button4", "text": "Схід", "width": 10}], "text": "Розстав кнопки як сторони горизонту: Північ — угорі, Південь — унизу, Захід — ліворуч, Схід — праворуч (метод pack, параметр side).", "hints": ["side=TOP — зверху по центру, BOTTOM — знизу, LEFT — ліворуч, RIGHT — праворуч.", "Порядок pack має значення: кнопка, розміщена раніше, забирає свою смугу першою."], "ok": "Кнопки на місцях. Параметр side методу pack вирівнює елемент щодо сторін вікна."}, {"short": "Події миші", "title": "Перетворення (bind)", "src": "завд. 24, с. 154", "kind": "bind", "text": "Прив’яжи до вікна події: ліва кнопка миші — зелене тло, права — червоне. Запусти програму й перевір обидві кнопки миші.", "hints": ["<Button-1> — ліва кнопка миші, <Button-3> — права.", "Обробник через bind отримує параметр event: def left_mouse(event)."], "ok": "Вікно реагує на події миші. bind зв’язує подію з функцією-обробником."}, {"short": "Вікно повідомлення", "title": "Вітання (messagebox)", "src": "завд. 27–28, мал. 10.18", "kind": "hello", "text": "Створи напис «Hello World!» і кнопку «Привіт». Після натискання має з’явитися вікно повідомлення із заголовком «Відповідь» і текстом «Hello Again!».", "hints": ["Кнопці потрібна властивість command — посилання на функцію-обробник.", "tkinter.messagebox.showinfo(\"Відповідь\", \"Hello Again!\")"], "ok": "Працює: кнопка → обробник → showinfo."}, {"short": "Текстове поле", "title": "Нагадування (Entry)", "src": "завд. 32–34, мал. 10.21", "kind": "remind", "start": [{"type": "Label", "name": "label1", "text": "Введіть день тижня:"}], "text": "Додай текстове поле й кнопку «Гаразд». Після натискання — вікно «Увага!» з текстом «Сьогодні – <день тижня>». Перевір із днем «понеділок».", "hints": ["Значення поля Entry читаємо через str_var.get() (textvariable=str_var).", "Текст: \"Сьогодні – \" + str_var.get()."], "ok": "Чудово: Entry + StringVar передають введений текст в обробник."}, {"short": "Перемикачі", "title": "Світлофор (Radiobutton)", "src": "завд. 40–43, мал. 10.31", "kind": "light", "start": [{"type": "Label", "name": "label1", "text": "Оберіть сигнал світлофора:"}], "text": "Додай три перемикачі (червоний, жовтий, зелений), напис-область і кнопку, яка зафарбовує область кольором обраного перемикача. Перевір із зеленим.", "hints": ["Усі перемикачі групи прив’язані до однієї змінної (variable=colour), у кожного своє value.", "Обробник кнопки: label2[\"bg\"] = colour.get(). Область — напис із width і height."], "ok": "Світлофор працює: перемикачі однієї групи — одна змінна, різні value."}, {"short": "Шкала", "title": "Сума чисел (Scale)", "src": "завд. 47–49а, с. 165–166", "kind": "scale", "text": "Додай шкалу 0–100, кнопку й напис. Кнопка виводить у напис суму чисел від 0 до значення шкали. Перевір: для 10 має бути 55.", "hints": ["Значення шкали — scale_var.get(); сума — цикл for i in range(0, n + 1).", "Результат виводь у напис: label1[\"text\"] = \"Сума = \" + str(s)."], "ok": "Шкала передає число, обробник рахує суму циклом."}, {"short": "Вільна студія", "title": "Мій застосунок", "src": "завд. 22, 38, 50", "kind": "free", "text": "Збери ескіз вікна свого проєкту (наприклад, «Тренажер пріоритетів»), протестуй у режимі «Запуск» і скопіюй код у Thonny.", "hints": ["Почни з напису-заголовка, далі — елементи вибору й кнопка.", "Протестуй усі кнопки (завд. 52)."], "ok": "Ескіз готовий. Перенеси код у Thonny й допрацюй обчислення."}]};
+const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const TYPES = {Label: "Напис (Label)", Button: "Кнопка (Button)", Entry: "Текстове поле (Entry)", Radiobutton: "Перемикач (Radiobutton)", Checkbutton: "Прапорець (Checkbutton)", Scale: "Шкала (Scale)"};
+const PREFIX = {Label: "label", Button: "button", Entry: "edit", Radiobutton: "radio", Checkbutton: "check", Scale: "scale"};
+const COLORS = ["", "white", "black", "blue", "navy", "yellow", "green", "red", "orange", "grey"];
+const CSSC = {white: "#fff", black: "#000", blue: "#0000ff", navy: "#000080", yellow: "#ffff00", green: "#008000", red: "#ff0000", orange: "#ffa500", grey: "#bebebe"};
+const SIDES = ["top", "bottom", "left", "right"];
+let S, M = 0, done = new Set(), hintN = 0;
+function fresh() { return {title: "tk", w: "", h: "", binds: {"<Button-1>": "", "<Button-3>": ""}, widgets: [], sel: -1, run: false, dialogs: [], winbg: "", clicks: {"<Button-1>": 0, "<Button-3>": 0}, entry: "", radio: "", checks: {}, scale: 0, runs: 0}; }
+function newWidget(type) {
+  const n = S.widgets.filter(w => w.type === type).length + 1;
+  const w = {type, name: PREFIX[type] + (type === "Entry" || type === "Scale" ? (n > 1 ? n : "") : n), text: type === "Entry" || type === "Scale" ? "" : TYPES[type].split(" ")[0], width: "", height: "", bg: "", fg: "", font: "", side: "top",
+    cmd: {kind: "none", title: "Повідомлення", text: "", addEntry: false, target: ""}, value: "", from_: 0, to: 100};
+  if (type === "Radiobutton") w.value = ["red", "yellow", "green", "blue"][(n - 1) % 4];
+  return w;
+}
+/* ---------- генератор коду Python ---------- */
+function q(s) { return '"' + String(s).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"'; }
+function code() {
+  const L = [], W = S.widgets, has = t => W.some(w => w.type === t), mb = W.some(w => w.type === "Button" && ["info", "error", "warning"].includes(w.cmd.kind));
+  const sides = [...new Set(W.filter(w => w.side !== "top").map(w => w.side.toUpperCase()))];
+  L.push("import tkinter"); if (mb) L.push("import tkinter.messagebox");
+  const imp = [...sides]; if (has("Scale")) imp.push("HORIZONTAL"); if (imp.length) L.push("from tkinter import " + imp.join(", "));
+  L.push("", "window = tkinter.Tk()", "window.title(" + q(S.title) + ")");
+  if (S.w && S.h) L.push(`window.geometry("${S.w}x${S.h}")`);
+  if (has("Entry")) L.push("str_var = tkinter.StringVar()");
+  if (has("Radiobutton")) L.push(`colour = tkinter.StringVar(value=${q(W.find(w => w.type === "Radiobutton").value)})`);
+  if (has("Scale")) L.push("scale_var = tkinter.IntVar()");
+  W.filter(w => w.type === "Checkbutton").forEach(w => L.push(`${w.name}_var = tkinter.IntVar()`));
+  const fn = {"<Button-1>": "left_mouse", "<Button-3>": "right_mouse"};
+  for (const ev of ["<Button-1>", "<Button-3>"]) if (S.binds[ev]) L.push("", `def ${fn[ev]}(event):`, `    window["bg"] = ${q(S.binds[ev])}`);
+  W.filter(w => w.type === "Button" && w.cmd.kind !== "none").forEach(w => {
+    L.push("", `def ${w.name}_click():`); const c = w.cmd;
+    if (["info", "error", "warning"].includes(c.kind)) L.push(`    tkinter.messagebox.show${c.kind}(${q(c.title)}, ${q(c.text)}${c.addEntry && has("Entry") ? " + str_var.get()" : ""})`);
+    else if (c.kind === "paint") L.push(`    ${c.target || "label1"}["bg"] = colour.get()`);
+    else if (c.kind === "sum") L.push("    n = scale_var.get()", "    s = 0", "    for i in range(0, n + 1):", "        s = s + i", `    ${c.target || "label1"}["text"] = "Сума = " + str(s)`);
+  });
+  L.push("");
+  W.forEach(w => {
+    const a = ["window"];
+    if (w.type === "Scale") a.push("variable=scale_var", "orient=HORIZONTAL", "length=300", `from_=${+w.from_}`, `to=${+w.to}`);
+    else if (w.type !== "Entry") a.push("text=" + q(w.text));
+    if (w.type === "Entry") a.push("textvariable=str_var");
+    if (w.type === "Radiobutton") a.push("variable=colour", "value=" + q(w.value));
+    if (w.type === "Checkbutton") a.push(`variable=${w.name}_var`);
+    if (w.width !== "" && w.type !== "Scale") a.push("width=" + (+w.width)); if (w.height !== "" && !["Entry", "Scale"].includes(w.type)) a.push("height=" + (+w.height));
+    if (w.bg) a.push("bg=" + q(w.bg)); if (w.fg) a.push("fg=" + q(w.fg)); if (w.font) a.push(`font=("Arial", ${+w.font})`);
+    if (w.type === "Button" && w.cmd.kind !== "none") a.push(`command=${w.name}_click`);
+    L.push(`${w.name} = tkinter.${w.type}(${a.join(", ")})`, `${w.name}.pack(${w.side !== "top" ? "side=" + w.side.toUpperCase() : ""})`);
+  });
+  for (const ev of ["<Button-1>", "<Button-3>"]) if (S.binds[ev]) L.push(`window.bind("${ev}", ${fn[ev]})`);
+  L.push("", "window.mainloop()");
+  return L.join("\n");
+}
+function hl(src) { return esc(src).replace(/(&quot;.*?&quot;|"[^"\n]*")/g, '<span class="s">$1</span>').replace(/\b(import|from|def|for|in|range|window|tkinter)\b/g, '<span class="k">$1</span>'); }
+/* ---------- розкладка pack (як у Tk: кожен елемент забирає смугу біля своєї сторони порожнини) ---------- */
+const FPX = pt => Math.round(pt * 1.33);
+function req(w) {
+  const f = FPX(+w.font || 10), cw = f * .62, lh = f * 1.35;
+  if (w.type === "Scale") return [320, 64];
+  if (w.type === "Entry") return [(+w.width || 20) * cw + 10, lh + 8];
+  const lines = (w.text || " ").split("\n"), tl = Math.max(...lines.map(l => l.length));
+  let ww = (w.width !== "" ? +w.width : tl) * cw + (w.type === "Button" ? 18 : 6) + (["Radiobutton", "Checkbutton"].includes(w.type) ? 22 : 0);
+  let hh = (w.height !== "" ? +w.height : lines.length) * lh + (w.type === "Button" ? 10 : 4);
+  return [Math.round(ww), Math.round(hh)];
+}
+function layout() {
+  const R = S.widgets.map(req); let W0 = 0, H0 = 0;
+  // природний розмір вікна
+  let cw = 0, ch = 0, accW = 0, accH = 0;
+  for (let i = S.widgets.length - 1; i >= 0; i--) { const [w, h] = R[i], sd = S.widgets[i].side;
+    if (sd === "top" || sd === "bottom") { cw = Math.max(cw, w); ch = ch + h; } else { ch = Math.max(ch, h); cw = cw + w; } }
+  W0 = S.w ? +S.w : Math.max(200, Math.round(cw)); H0 = S.h ? +S.h : Math.max(60, Math.round(ch));
+  let cav = {x: 0, y: 0, w: W0, h: H0}; const pos = [];
+  S.widgets.forEach((wd, i) => { let [w, h] = R[i]; let p;
+    if (wd.side === "top" || wd.side === "bottom") { const ph = Math.min(h, Math.max(0, cav.h)); p = {x: cav.x + (cav.w - w) / 2, y: wd.side === "top" ? cav.y : cav.y + cav.h - ph, w, h: ph}; cav.h -= ph; if (wd.side === "top") cav.y += ph; }
+    else { const pw = Math.min(w, Math.max(0, cav.w)); p = {x: wd.side === "left" ? cav.x : cav.x + cav.w - pw, y: cav.y + (cav.h - h) / 2, w: pw, h}; cav.w -= pw; if (wd.side === "left") cav.x += pw; }
+    pos.push(p); });
+  return {W: W0, H: H0, pos};
+}
+/* ---------- малювання ---------- */
+function render() {
+  const Lt = layout(); let h = `<div class="wrap" style="min-height:${Lt.H + 60}px;min-width:${S.dialogs.length && S.run ? Lt.W + 360 : 0}px"><div class="tkwin" id="tkwin"><div class="tkbar">${esc(S.title)}<i><b></b><b></b><b></b></i></div><div class="tkbody" id="tkbody" style="width:${Lt.W}px;height:${Lt.H}px;background:${CSSC[S.winbg] || "#d9d9d9"}">`;
+  S.widgets.forEach((w, i) => { const p = Lt.pos[i], f = FPX(+w.font || 10);
+    const st = `left:${p.x}px;top:${p.y}px;width:${p.w}px;height:${p.h}px;font-size:${f}px;${w.bg ? "background:" + CSSC[w.bg] + ";" : ""}${w.fg ? "color:" + CSSC[w.fg] + ";" : ""}`;
+    const cls = `tw ${w.type.toLowerCase().replace("radiobutton", "radio").replace("checkbutton", "check")}${!S.run && S.sel === i ? " sel" : ""}`;
+    let inner = esc(w.text);
+    if (w.type === "Entry") inner = S.run ? `<input id="runEntry" aria-label="Текстове поле" value="${esc(S.entry)}">` : "";
+    if (w.type === "Radiobutton") inner = `<span class="ind${S.radio === w.value ? " on" : ""}"></span>${esc(w.text)}`;
+    if (w.type === "Checkbutton") inner = `<span class="ind${S.checks[w.name] ? " on" : ""}"></span>${esc(w.text)}`;
+    if (w.type === "Scale") inner = `<span class="sv">${S.scale}</span><input type="range" min="${+w.from_}" max="${+w.to}" value="${S.scale}" id="runScale" aria-label="Шкала" ${S.run ? "" : "disabled"}><span class="tk"><span>${+w.from_}</span><span>${+w.to}</span></span>`;
+    h += `<div class="${cls}" data-w="${i}" style="${st}" ${w.type === "Button" ? 'role="button" tabindex="0"' : ""}>${inner}</div>`; });
+  h += `</div>`;
+  if (S.dialogs.length && S.run) { const d = S.dialogs[S.dialogs.length - 1]; if (!d.closed) { const col = {info: "#2563EB", error: "#B91C1C", warning: "#D97706"}[d.kind];
+    h += `<div class="dlg" style="left:${Lt.W + 50}px;top:${Math.max(20, Lt.H / 2 - 40)}px" role="dialog" aria-label="${esc(d.title)}"><div class="tkbar">${esc(d.title)}<i><b></b><b></b><b></b></i></div><div class="msg"><span class="ico" style="background:${col}">${d.kind === "info" ? "i" : "!"}</span><span id="dlgText">${esc(d.text)}</span></div><button class="okb" id="dlgOk">OK</button></div>`; } }
+  h += `</div></div>`; $("#stage").innerHTML = h;
+  $("#stageNote").textContent = S.run ? "Запуск: клацай кнопки, вводь текст, обирай перемикачі. Ліва/права кнопка миші на тлі вікна — події bind." : "Конструктор: додай елемент ліворуч, вибери його й зміни властивості праворуч.";
+  $("#code").innerHTML = hl(code()); renderList(); renderProps(); renderBinds();
+}
+function renderList() {
+  $("#wl").innerHTML = S.widgets.map((w, i) => `<li data-sel="${i}" aria-selected="${S.sel === i}"><span>${esc(w.name)} · ${w.type}</span><button data-up="${i}" aria-label="Вище">↑</button><button data-del="${i}" aria-label="Видалити">✕</button></li>`).join("") || '<li class="note">Поки порожньо</li>';
+}
+function sel(id, opts, v) { return `<select id="${id}">${opts.map(o => `<option value="${esc(o[0])}"${String(o[0]) === String(v) ? " selected" : ""}>${esc(o[1])}</option>`).join("")}</select>`; }
+const CO = COLORS.map(c => [c, c || "за замовчуванням"]);
+function renderProps() {
+  let h = `<div class="row"><label for="pTitle">window.title</label><input id="pTitle" value="${esc(S.title)}"></div><div class="row"><label>geometry (ш×в)</label><span style="display:flex;gap:4px"><input id="pW" type="number" min="100" max="1200" value="${S.w}" aria-label="Ширина вікна"><input id="pH" type="number" min="60" max="900" value="${S.h}" aria-label="Висота вікна"></span></div>`;
+  const w = S.widgets[S.sel];
+  if (w) {
+    h += `<h3>${esc(w.name)} = tkinter.${w.type}(…)</h3>`;
+    if (!["Entry", "Scale"].includes(w.type)) h += `<div class="row"><label for="pText">text</label><input id="pText" value="${esc(w.text)}"></div>`;
+    if (w.type === "Radiobutton") h += `<div class="row"><label for="pValue">value</label>${sel("pValue", COLORS.filter(Boolean).map(c => [c, c]), w.value)}</div>`;
+    if (w.type === "Scale") h += `<div class="row"><label>from_ / to</label><span style="display:flex;gap:4px"><input id="pFrom" type="number" value="${w.from_}" aria-label="from_"><input id="pTo" type="number" value="${w.to}" aria-label="to"></span></div>`;
+    if (w.type !== "Scale") h += `<div class="row"><label for="pWidth">width (знаків)</label><input id="pWidth" type="number" min="1" max="80" value="${w.width}"></div>`;
+    if (!["Entry", "Scale"].includes(w.type)) h += `<div class="row"><label for="pHeight">height (рядків)</label><input id="pHeight" type="number" min="1" max="20" value="${w.height}"></div>`;
+    h += `<div class="row"><label for="pBg">bg</label>${sel("pBg", CO, w.bg)}</div><div class="row"><label for="pFg">fg</label>${sel("pFg", CO, w.fg)}</div>`;
+    h += `<div class="row"><label for="pFont">font (розмір)</label>${sel("pFont", [["", "за замовчуванням"], ...[10, 12, 14, 16, 20, 24, 30].map(n => [n, "Arial, " + n])], w.font)}</div>`;
+    h += `<div class="row"><label for="pSide">pack(side=…)</label>${sel("pSide", SIDES.map(s => [s, s.toUpperCase()]), w.side)}</div>`;
+    if (w.type === "Button") { const c = w.cmd;
+      h += `<h3>command — обробник події</h3><div class="row"><label for="cKind">дія</label>${sel("cKind", [["none", "немає"], ["info", "showinfo — повідомлення"], ["error", "showerror — помилка"], ["warning", "showwarning — попередження"], ["paint", "зафарбувати напис кольором перемикача"], ["sum", "сума 0…значення шкали у напис"]], c.kind)}</div>`;
+      if (["info", "error", "warning"].includes(c.kind)) h += `<div class="row"><label for="cTitle">заголовок</label><input id="cTitle" value="${esc(c.title)}"></div><div class="row"><label for="cText">текст</label><input id="cText" value="${esc(c.text)}"></div><div class="row"><label for="cAdd">+ str_var.get()</label><input id="cAdd" type="checkbox" style="width:auto"${c.addEntry ? " checked" : ""}></div>`;
+      if (["paint", "sum"].includes(c.kind)) h += `<div class="row"><label for="cTarget">який напис</label>${sel("cTarget", S.widgets.filter(x => x.type === "Label").map(x => [x.name, x.name]), c.target)}</div>`; }
+  } else h += `<p class="note">Вибери елемент у списку або у вікні.</p>`;
+  $("#props").innerHTML = h;
+}
+function renderBinds() {
+  $("#binds").innerHTML = [["<Button-1>", "ліва кнопка миші"], ["<Button-3>", "права кнопка миші"]].map(([ev, nm]) => `<div class="row"><label for="b${ev[8]}">${esc(ev)}</label>${sel("b" + ev[8], [["", "немає"], ...COLORS.filter(Boolean).map(c => [c, 'window["bg"] = "' + c + '"'])], S.binds[ev])}</div><p class="note" style="margin:0 0 4px">${nm}</p>`).join("");
+}
+/* ---------- виконання ---------- */
+function press(i) {
+  const w = S.widgets[i]; if (!w || w.type !== "Button" || w.cmd.kind === "none") return; const c = w.cmd; S.runs++;
+  if (["info", "error", "warning"].includes(c.kind)) S.dialogs.push({kind: c.kind, title: c.title, text: c.text + (c.addEntry && S.widgets.some(x => x.type === "Entry") ? S.entry : ""), by: w.name});
+  else if (c.kind === "paint") { const t = S.widgets.find(x => x.name === (c.target || "label1")); if (t) t.runbg = S.radio, t.bg = S.radio; }
+  else if (c.kind === "sum") { const t = S.widgets.find(x => x.name === (c.target || "label1")); if (t) { let s = 0; for (let k = 0; k <= S.scale; k++) s += k; t.text = "Сума = " + s; t.ran = true; } }
+  render();
+}
+function winClick(ev) { if (!S.binds[ev]) return; S.winbg = S.binds[ev]; S.clicks[ev]++; render(); }
+/* ---------- місії ---------- */
+const mis = () => D.missions[M];
+function load(i) { M = i; S = fresh(); hintN = 0; const m = mis(); if (m.start) m.start.forEach(a => applyStart(a)); S.sel = S.widgets.length ? 0 : -1;
+  $("#task").innerHTML = `<p><b>Місія ${i + 1}. ${esc(m.title)}</b> <span class="note">(${esc(m.src)})</span></p><p>${esc(m.text)}</p>`;
+  document.querySelectorAll(".mbtn").forEach((b, k) => b.setAttribute("aria-current", k === i)); setMode(false); fb("Збери вікно, запусти його й натисни «Перевірити».", "info"); }
+function applyStart(a) { const w = newWidget(a.type); Object.assign(w, a); if (a.cmd) w.cmd = Object.assign(newWidget("Button").cmd, a.cmd); S.widgets.push(w); }
+function fb(t, k) { const e = $("#fb"); e.className = "fb " + k; e.textContent = t; }
+function setMode(run) { S.run = run; if (run) { S.dialogs = []; S.winbg = ""; S.clicks = {"<Button-1>": 0, "<Button-3>": 0}; S.entry = ""; S.runs = 0; S.radio = (S.widgets.find(w => w.type === "Radiobutton") || {}).value || ""; S.checks = {}; S.scale = +((S.widgets.find(w => w.type === "Scale") || {}).from_ || 0);
+  S.widgets.forEach(w => { if (w.type === "Label" && w.orig === undefined) { w.orig = {bg: w.bg, text: w.text}; } }); }
+  else S.widgets.forEach(w => { if (w.orig) { w.bg = w.orig.bg; w.text = w.orig.text; delete w.orig; } delete w.ran; });
+  $("#mDesign").setAttribute("aria-pressed", !run); $("#mRun").setAttribute("aria-pressed", run); render(); }
+const byText = (type, t) => S.widgets.find(w => w.type === type && w.text.trim() === t);
+const cnt = t => S.widgets.filter(w => w.type === t).length;
+function lastDlg() { return S.dialogs[S.dialogs.length - 1]; }
+const CHECK = {
+  window(m) { if (S.title.trim() !== m.exp.title) return `Заголовок вікна має бути «${m.exp.title}» (метод title).`; if (+S.w !== m.exp.w || +S.h !== m.exp.h) return `Розмір вікна: geometry("${m.exp.w}x${m.exp.h}") — ширина ${m.exp.w}, висота ${m.exp.h}.`; return ""; },
+  label(m) { const w = S.widgets.find(x => x.type === "Label"); if (!w) return "Додай напис Label."; const e = m.exp;
+    if (w.text.trim() !== e.text) return `Текст напису: «${e.text}».`; if (+w.width !== e.width || +w.height !== e.height) return `width=${e.width}, height=${e.height} — розмір у знакомісцях і рядках.`;
+    if (w.bg !== e.bg) return "Колір тла задає bg (background): " + e.bg + "."; if (w.fg !== e.fg) return "Колір тексту задає fg (foreground): " + e.fg + "."; if (+w.font !== e.font) return `Шрифт: font=("Arial", ${e.font}).`; return ""; },
+  compass(m) { if (cnt("Button") !== 4) return "Потрібно 4 кнопки."; for (const [t, sd] of m.exp) { const b = byText("Button", t); if (!b) return `Немає кнопки «${t}».`; if (b.side !== sd) return `Кнопка «${t}»: side=${sd.toUpperCase()}.`; } return ""; },
+  bind(m) { if (S.binds["<Button-1>"] !== "green") return 'Ліва кнопка миші (<Button-1>) → window["bg"] = "green".'; if (S.binds["<Button-3>"] !== "red") return 'Права кнопка миші (<Button-3>) → "red".';
+    if (!S.clicks["<Button-1>"] || !S.clicks["<Button-3>"]) return "Запусти програму (▶ Запуск) і клацни по вікну лівою та правою кнопками миші."; return ""; },
+  hello(m) { if (!byText("Label", "Hello World!")) return "Додай напис «Hello World!»."; const b = byText("Button", "Привіт"); if (!b) return "Додай кнопку «Привіт».";
+    if (b.cmd.kind !== "info") return "Обробник кнопки: showinfo — інформаційне вікно повідомлення."; if (b.cmd.title !== "Відповідь" || b.cmd.text !== "Hello Again!") return "showinfo(\"Відповідь\", \"Hello Again!\") — заголовок і текст.";
+    if (!S.dialogs.some(d => d.title === "Відповідь")) return "Запусти програму й натисни кнопку «Привіт»."; return ""; },
+  remind(m) { if (!cnt("Entry")) return "Потрібне текстове поле Entry (з textvariable=str_var)."; const b = byText("Button", "Гаразд"); if (!b) return "Додай кнопку «Гаразд».";
+    if (b.cmd.kind !== "info" || b.cmd.title !== "Увага!") return "Обробник: showinfo із заголовком «Увага!»."; if (!b.cmd.addEntry) return "До тексту «Сьогодні – » треба додати значення поля: + str_var.get().";
+    if (b.cmd.text !== "Сьогодні – ") return "Текст повідомлення: «Сьогодні – » (з пропуском у кінці), далі — значення поля.";
+    if (!S.dialogs.some(d => d.text === "Сьогодні – понеділок")) return "Запусти, введи в поле «понеділок» і натисни «Гаразд»."; return ""; },
+  light(m) { const rs = S.widgets.filter(w => w.type === "Radiobutton"); if (rs.length !== 3) return "Потрібно 3 перемикачі (червоний, жовтий, зелений).";
+    if (rs.map(r => r.value).sort().join() !== "green,red,yellow") return "value перемикачів: red, yellow, green — назви кольорів tkinter."; if (rs.map(r => r.text.trim()).sort().join() !== "жовтий,зелений,червоний") return "Підписи перемикачів (text): червоний, жовтий, зелений."; const b = S.widgets.find(w => w.type === "Button");
+    if (!b || b.cmd.kind !== "paint") return "Кнопка має зафарбовувати напис кольором перемикача (colour.get())."; if (!S.widgets.some(w => w.type === "Label" && w.name === (b.cmd.target || "label1"))) return "Обери напис, який зафарбовуватиметься.";
+    const t = S.widgets.find(w => w.name === (b.cmd.target || "label1")); if (!S.run || t.bg !== "green") return "Запусти, обери «зелений» і натисни кнопку — область стане зеленою."; return ""; },
+  scale(m) { const sc = S.widgets.find(w => w.type === "Scale"); if (!sc) return "Додай шкалу Scale."; if (+sc.from_ !== 0 || +sc.to !== 100) return "Діапазон шкали: from_=0, to=100.";
+    const b = S.widgets.find(w => w.type === "Button"); if (!b || b.cmd.kind !== "sum") return "Обробник кнопки: сума чисел від 0 до значення шкали.";
+    const t = S.widgets.find(w => w.name === (b.cmd.target || "label1")); if (!t || t.type !== "Label") return "Результат виводь у напис Label.";
+    if (!S.run || !t.ran || S.scale !== 10 || t.text !== "Сума = 55") return "Запусти, постав на шкалі 10 і натисни кнопку: має бути «Сума = 55»."; return ""; },
+  free() { return S.widgets.length ? "" : "Додай хоча б один елемент."; }
+};
+function check() { const m = mis(), msg = CHECK[m.kind](m); if (msg) { fb("✘ " + msg, "bad"); return {ok: false, msg}; } done.add(M); document.querySelectorAll(".mbtn")[M].classList.add("done"); fb("✔ " + m.ok, "ok"); return {ok: true, msg: m.ok}; }
+/* ---------- події інтерфейсу ---------- */
+document.addEventListener("click", e => { const t = e.target;
+  if (t.closest("#dlgOk")) { lastDlg().closed = true; render(); return; }
+  if (t.dataset.add) { if (S.run) setMode(false); S.widgets.push(newWidget(t.dataset.add)); S.sel = S.widgets.length - 1; render(); return; }
+  if (t.dataset.del !== undefined) { S.widgets.splice(+t.dataset.del, 1); S.sel = Math.min(S.sel, S.widgets.length - 1); render(); return; }
+  if (t.dataset.up !== undefined) { const i = +t.dataset.up; if (i > 0) { [S.widgets[i - 1], S.widgets[i]] = [S.widgets[i], S.widgets[i - 1]]; S.sel = i - 1; } render(); return; }
+  const li = t.closest("[data-sel]"); if (li) { S.sel = +li.dataset.sel; render(); return; }
+  const tw = t.closest(".tw"); const i = tw ? +tw.dataset.w : -1;
+  if (S.run && t.closest("#tkbody")) { if (S.dialogs.length && !lastDlg().closed) return; const w = S.widgets[i];
+    if (!w) { winClick("<Button-1>"); return; }
+    if (w.type === "Button") press(i); else if (w.type === "Radiobutton") { S.radio = w.value; render(); } else if (w.type === "Checkbutton") { S.checks[w.name] = !S.checks[w.name]; render(); } else if (w.type === "Label") winClick("<Button-1>");
+    return; }
+  if (!S.run && tw) { S.sel = i; render(); }
+});
+document.addEventListener("contextmenu", e => { if (S.run && e.target.closest("#tkbody") && !e.target.closest(".tw.button,.tw.entry")) { e.preventDefault(); winClick("<Button-3>"); } });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".tw.button") && S.run) { press(+e.target.dataset.w); } });
+document.addEventListener("input", e => { const t = e.target, w = S.widgets[S.sel];
+  if (t.id === "runEntry") { S.entry = t.value; return; } if (t.id === "runScale") { S.scale = +t.value; t.previousElementSibling.textContent = t.value; return; }
+  const map = {pTitle: v => S.title = v, pW: v => S.w = v, pH: v => S.h = v, pText: v => w.text = v, pWidth: v => w.width = v, pHeight: v => w.height = v, pFrom: v => w.from_ = v, pTo: v => w.to = v, cTitle: v => w.cmd.title = v, cText: v => w.cmd.text = v};
+  if (map[t.id]) { map[t.id](t.value); const keep = t.id, pos = t.selectionStart; render(); const n = document.getElementById(keep); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (_) {} } } });
+document.addEventListener("change", e => { const t = e.target, w = S.widgets[S.sel];
+  const map = {pValue: v => w.value = v, pBg: v => w.bg = v, pFg: v => w.fg = v, pFont: v => w.font = v, pSide: v => w.side = v, cKind: v => w.cmd.kind = v, cTarget: v => w.cmd.target = v, b1: v => S.binds["<Button-1>"] = v, b3: v => S.binds["<Button-3>"] = v};
+  if (t.id === "cAdd") { w.cmd.addEntry = t.checked; render(); return; }
+  if (map[t.id]) { map[t.id](t.value); render(); } });
+$("#mDesign").onclick = () => setMode(false); $("#mRun").onclick = () => setMode(true);
+$("#check").onclick = check; $("#reset").onclick = () => load(M);
+$("#hint").onclick = () => { const h = mis().hints; fb("💡 " + h[Math.min(hintN, h.length - 1)], "info"); hintN++; };
+$("#tBig").onclick = e => { document.documentElement.classList.toggle("big"); e.target.setAttribute("aria-pressed", document.documentElement.classList.contains("big")); };
+$("#tCon").onclick = e => { document.documentElement.classList.toggle("contrast"); e.target.setAttribute("aria-pressed", document.documentElement.classList.contains("contrast")); };
+$("#pal").innerHTML = Object.entries(TYPES).map(([k, v]) => `<button data-add="${k}">+ ${esc(v)}</button>`).join("");
+$("#mlist").innerHTML = D.missions.map((m, i) => `<button class="mbtn" data-m="${i}">${i + 1}. ${esc(m.short)}</button>`).join("");
+document.querySelectorAll(".mbtn").forEach(b => b.onclick = () => load(+b.dataset.m));
+/* ---------- API для перевірки ---------- */
+window.SIM = {load, check, code, state: () => S, add: t => { S.widgets.push(newWidget(t)); S.sel = S.widgets.length - 1; render(); }, set: (i, p, v) => { S.widgets[i][p] = v; render(); }, cmd: (i, c) => { Object.assign(S.widgets[i].cmd, c); render(); },
+  win: (title, w, h) => { S.title = title; S.w = w; S.h = h; render(); }, bind: (ev, c) => { S.binds[ev] = c; render(); }, run: r => setMode(r), press: name => press(S.widgets.findIndex(w => w.name === name)), click: ev => winClick(ev),
+  type: v => { S.entry = v; render(); }, radio: v => { S.radio = v; render(); }, scale: v => { S.scale = v; render(); }, closeDlg: () => { if (lastDlg()) lastDlg().closed = true; render(); }, layout};
+load(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор «Аналітична лабораторія» · SIM-09-003 · Цифрова майстерня 9.02</title>
+<meta name="description" content="Навчальний симулятор для 9 класу: сортування за кількома критеріями, автофільтр, фільтр за умовою, розширений фільтр, умовне форматування, підсумки, діаграми й лінія тренду з R² — для перевірки гіпотез аналітика даних.">
+<style>
+/* SIM-09-003. Навчальна модель табличного процесора для аналізу даних. Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає. Усі дані вигадані. */
+:root{--c:#0891B2;--cd:#0E7490;--ct:#CFFAFE;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--warn:#B45309;--warnt:#FEF3C7;--focus:#2563EB}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#155E75;--cd:#083344}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1320px;margin:0 auto;padding:12px}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}
+@media (max-width:1000px){.lay{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;min-width:0}
+h2{font-size:1.02rem;margin:0 0 6px}h3{font-size:.95rem;margin:10px 0 4px;color:var(--cd)}
+.mlist{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.mbtn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:5px 9px;font-weight:700;cursor:pointer;font-size:.86rem}
+.mbtn[aria-current=true]{background:var(--c);color:#fff}.mbtn.done{border-color:var(--ok)}.mbtn.done::after{content:" ✓";color:var(--ok)}.mbtn[aria-current=true].done::after{color:#fff}
+.task{border-left:6px solid var(--c);background:var(--ct);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.task p{margin:2px 0}.task .hyp{font-style:italic}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 8px}
+.btn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:5px 10px;font-weight:700;cursor:pointer}.btn.primary{background:var(--c);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+.btn.sm{padding:3px 8px;font-size:.84rem}.btn[aria-pressed=true]{background:var(--ct)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.tab{border:2px solid var(--line);border-bottom:none;border-radius:10px 10px 0 0;background:#F1F5F9;padding:4px 10px;cursor:pointer;font-size:.88rem}
+.tab[aria-selected=true]{background:#fff;border-color:var(--c);font-weight:700;color:var(--cd)}
+.wrap{overflow:auto;max-height:58vh;border:2px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}
+table.sh{border-collapse:collapse;font-size:.9rem;min-width:100%}
+table.sh th{background:var(--cd);color:#fff;font-weight:700;border:1px solid #fff;padding:4px 6px;position:sticky;top:0;z-index:2;text-align:left;white-space:nowrap}
+table.sh th.rn,table.sh td.rn{background:#F1F5F9;color:var(--ink2);font-size:.75rem;text-align:center;width:2.2rem}
+table.sh th.rn{color:var(--ink2)}
+table.sh td{border:1px solid #E2E8F0;padding:3px 6px;white-space:nowrap}
+table.sh td.num{text-align:right}
+table.sh tr.hid{display:none}
+.fbtn{margin-left:6px;border:1px solid #fff;background:rgba(255,255,255,.2);color:#fff;border-radius:6px;padding:0 5px;cursor:pointer;font-size:.8rem}
+.fbtn.on{background:#FDE68A;color:#78350F;border-color:#FDE68A}
+.sorti{font-size:.75rem;margin-left:3px;color:#FDE68A}
+.status{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:.88rem;background:#F1F5F9;border-radius:10px;padding:6px 8px}
+.status select{border:2px solid var(--line);border-radius:8px;padding:2px 4px}
+.status b.v{font-family:"Courier New","Liberation Mono",monospace;font-size:1rem;color:var(--cd)}
+.dlg{border:3px solid var(--c);border-radius:14px;background:#fff;padding:10px;margin:8px 0;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.dlg h3{margin-top:0}.dlg .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:5px 0}
+.dlg select,.dlg input[type=text],.dlg input[type=number]{border:2px solid var(--line);border-radius:8px;padding:3px 6px;max-width:100%}
+.dlg input[type=number]{width:6.5rem}.dlg label.cb{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:2px 8px;margin:2px}
+.crit{border-collapse:collapse;margin:4px 0}.crit td,.crit th{border:1px solid var(--line);padding:3px 5px;font-size:.85rem}.crit th{background:#F1F5F9}
+.crit input{width:5.5rem;border:1px solid var(--line);border-radius:6px;padding:2px 4px}
+.fb{border-radius:10px;padding:7px 10px;margin-top:8px;min-height:2.4rem}
+.fb.ok{background:var(--okt);border:2px solid var(--ok);color:#14532D}.fb.bad{background:var(--badt);border:2px solid var(--bad);color:#7F1D1D}.fb.info{background:#F1F5F9;border:2px solid var(--line)}.fb.warn{background:var(--warnt);border:2px solid var(--warn);color:#78350F}
+.ans{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.ans input,.ans select{border:2px solid var(--line);border-radius:8px;padding:4px 6px;min-width:8rem}
+#chart{margin-top:8px}#chart svg{max-width:100%;height:auto;border:2px solid var(--line);border-radius:10px;background:#fff}
+.note{font-size:.86rem;color:var(--ink2)}
+.cfl{display:flex;gap:6px;align-items:center;font-size:.85rem;margin:3px 0}.sw{display:inline-block;width:1rem;height:1rem;border-radius:4px;border:1px solid #64748B}
+footer{max-width:1320px;margin:0 auto;padding:6px 12px 20px;font-size:.8rem;color:var(--ink2)}
+.sr{position:absolute;left:-9999px}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/SIM-09-003.html">← Про ресурс</a><a href="../../m/DM-09-002.html">Майстерня 9.02</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header>
+  <span class="badge">SIM-09-003</span>
+  <h1>Аналітична лабораторія · Цифрова майстерня 9.02</h1>
+  <button class="tbtn" id="tBig" aria-pressed="false">A+ Великий шрифт</button>
+  <button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button>
+</header>
+<main>
+  <div class="mlist" id="mlist" role="toolbar" aria-label="Місії"></div>
+  <div class="lay">
+    <section class="panel" aria-label="Таблиця з даними">
+      <div class="task" id="task"></div>
+      <div class="tabs" id="tabs" role="tablist" aria-label="Аркуші"></div>
+      <div class="tools" role="toolbar" aria-label="Інструменти аналізу">
+        <button class="btn" id="bSort">⇅ Сортування…</button>
+        <button class="btn" id="bAuto" aria-pressed="false">▼ Автофільтр</button>
+        <button class="btn" id="bAdv">⊞ Розширений фільтр…</button>
+        <button class="btn" id="bCF">▦ Умовне форматування…</button>
+        <button class="btn" id="bChart">📈 Діаграма…</button>
+        <button class="btn sm" id="bReset">↺ Скинути все</button>
+      </div>
+      <div id="dlg"></div>
+      <div class="wrap" id="wrap" tabindex="0" aria-label="Таблиця"><table class="sh" id="sh"></table></div>
+      <div class="status" id="status" aria-live="polite"></div>
+      <div id="chart"></div>
+    </section>
+    <aside class="panel" aria-label="Відповідь і підказки">
+      <h2>Висновок аналітика</h2>
+      <div id="ansbox"></div>
+      <div class="tools"><button class="btn primary" id="check">✔ Перевірити</button><button class="btn" id="hint">💡 Підказка</button></div>
+      <div class="fb info" id="fb" role="status">Обери місію, виконай дії з даними й запиши висновок.</div>
+      <h3>Умовне форматування</h3><div id="cflist" class="note">Правил немає.</div>
+      <h3>Пам’ятка</h3>
+      <p class="note"><b>Сортування</b> змінює порядок рядків, але показує всі дані. <b>Фільтр</b> ховає рядки, що не відповідають умові, — дані не зникають. <b>Розширений фільтр</b>: умови в одному рядку критеріїв — «і», у різних рядках — «або». <b>R²</b> показує, наскільки лінія тренду описує точки: що ближче до 1, то краще.</p>
+    </aside>
+  </div>
+</main>
+<footer>SIM-09-003 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. Усі дані вигадані для навчання. Підручник: Морзе Н. В., Барна О. В. Інформатика, 9 кл., Оріон, 2026, проєкт 2, с. 18–25. · «Цифрова майстерня вчителя інформатики», 2026–2027.</footer>
+<script>
+"use strict";
+const D = {"tables": [{"id": "pupils", "name": "Учні", "head": ["Прізвище", "Ім’я", "Стать", "Вік", "Зріст, см", "Колір очей", "Захоплення"], "rows": [["Бондар", "Олег", "хлопець", 15, 172, "карі", "футбол"], ["Андрієнко", "Софія", "дівчина", 14, 158, "зелені", "танці"], ["Гнатюк", "Марко", "хлопець", 15, 165, "сірі", "шахи"], ["Ткачук", "Аліна", "дівчина", 15, 163, "блакитні", "малювання"], ["Савчук", "Денис", "хлопець", 14, 156, "карі", "робототехніка"], ["Кравець", "Дарина", "дівчина", 15, 166, "зелені", "танці"], ["Левчук", "Іван", "хлопець", 16, 178, "блакитні", "футбол"], ["Мельник", "Вероніка", "дівчина", 14, 155, "карі", "читання"], ["Остапчук", "Назар", "хлопець", 15, 169, "карі", "робототехніка"], ["Андрієнко", "Максим", "хлопець", 15, 161, "блакитні", "шахи"], ["Поліщук", "Катерина", "дівчина", 15, 159, "сірі", "читання"], ["Яковенко", "Тимофій", "хлопець", 14, 153, "зелені", "футбол"], ["Шевчук", "Олена", "дівчина", 16, 168, "карі", "танці"], ["Ковальчук", "Артем", "хлопець", 15, 174, "карі", "футбол"], ["Гнатюк", "Юлія", "дівчина", 14, 157, "блакитні", "малювання"], ["Романюк", "Богдан", "хлопець", 16, 181, "сірі", "баскетбол"], ["Зінчук", "Анна", "дівчина", 15, 162, "зелені", "танці"], ["Бондар", "Ілля", "хлопець", 14, 159, "блакитні", "шахи"], ["Дмитрук", "Злата", "дівчина", 15, 161, "карі", "танці"], ["Климчук", "Роман", "хлопець", 15, 167, "блакитні", "баскетбол"], ["Пилипчук", "Марія", "дівчина", 16, 164, "сірі", "малювання"], ["Сидорук", "Віталій", "хлопець", 14, 160, "карі", "робототехніка"], ["Фещук", "Діана", "дівчина", 14, 154, "зелені", "читання"], ["Головач", "Степан", "хлопець", 15, 171, "зелені", "футбол"]]}, {"id": "music", "name": "Музичні вподобання", "head": ["Учень / учениця", "Жанр", "Годин на тиждень"], "rows": [["Олег", "рок", 12], ["Софія", "поп", 9], ["Марко", "реп", 18], ["Аліна", "класика", 6], ["Денис", "реп", 22], ["Дарина", "поп", 14], ["Іван", "рок", 21], ["Вероніка", "класика", 8], ["Назар", "електроніка", 16], ["Максим", "реп", 15], ["Катерина", "поп", 11], ["Тимофій", "реп", 24], ["Олена", "поп", 7], ["Артем", "рок", 10], ["Юлія", "класика", 5], ["Богдан", "реп", 13], ["Анна", "поп", 19], ["Ілля", "електроніка", 23], ["Злата", "поп", 12], ["Роман", "рок", 17]]}, {"id": "lib", "name": "Бібліотека", "head": ["Назва книги", "Жанр", "Рік видання", "Сторінок"], "rows": [["Зоряний маяк", "фантастика", 2019, 312], ["Таємниця старого млина", "детектив", 2012, 248], ["Острів без карти", "пригоди", 2016, 276], ["Код Андромеди", "фантастика", 2022, 408], ["Вірші про дощ", "поезія", 2010, 96], ["Як працює Всесвіт", "наукпоп", 2018, 224], ["Слід на снігу", "детектив", 2017, 264], ["Місто роботів", "фантастика", 2014, 352], ["Похід до Говерли", "пригоди", 2009, 198], ["Квантовий кіт", "наукпоп", 2021, 186], ["Тіні Марса", "фантастика", 2023, 436], ["Загадка шкільного музею", "детектив", 2020, 232], ["Компас і вітер", "пригоди", 2011, 214], ["Сонети осені", "поезія", 2015, 88], ["Планета океанів", "фантастика", 2016, 298], ["Детектив з 9-Б", "детектив", 2024, 256], ["Скарб козацького острова", "пригоди", 2013, 288], ["Мозок і звички", "наукпоп", 2024, 210], ["Хроніки станції «Обрій»", "фантастика", 2018, 512], ["Лист із минулого", "детектив", 2008, 302], ["Вітрила над Дніпром", "пригоди", 2021, 240], ["Нейромережі для всіх", "наукпоп", 2023, 196], ["Сад кристалів", "фантастика", 2020, 344], ["Пісні лелек", "поезія", 2019, 112]]}, {"id": "nmt", "name": "Результати НМТ", "head": ["Учень / учениця", "Українська мова", "Математика", "Історія України"], "rows": [["Учень 1", 172, 148, 165], ["Учень 2", 145, 162, 151], ["Учень 3", 188, 171, 179], ["Учень 4", 156, 139, 147], ["Учень 5", 132, 155, 141], ["Учень 6", 165, 128, 158], ["Учень 7", 149, 151, 144], ["Учень 8", 177, 183, 162], ["Учень 9", 138, 142, 136], ["Учень 10", 159, 167, 155], ["Учень 11", 151, 133, 159], ["Учень 12", 182, 146, 174], ["Учень 13", 143, 158, 139], ["Учень 14", 161, 152, 149], ["Учень 15", 128, 137, 133], ["Учень 16", 154, 176, 157]]}, {"id": "trend", "name": "Тренд", "head": ["Рік", "Нових книг у фонді", "Позичено довідників"], "rows": [[2016, 38, 212], [2017, 41, 196], [2018, 47, 201], [2019, 45, 178], [2020, 53, 160], [2021, 58, 163], [2022, 56, 141], [2023, 64, 132], [2024, 69, 120], [2025, 72, 118]]}], "missions": [{"n": 1, "short": "Сортування", "title": "Багаторівневе сортування", "t": 0, "task": "Відсортуй таблицю спочатку за <b>прізвищем</b> (А→Я), потім за <b>віком</b> (за зростанням). У кого з однофамільців Андрієнко менший вік — той має стояти вище.", "q": "Хто тепер у першому рядку? (ім’я)", "ans": {"type": "choice", "opts": ["Ілля", "Максим", "Олег", "Софія"], "ok": "Софія"}, "need": {"sort": [{"col": 0, "dir": "asc"}, {"col": 3, "dir": "asc"}], "sortMsg": "Потрібні два рівні: 1 — «Прізвище» за зростанням, 2 — «Вік» за зростанням."}, "sample": {"sort": [{"col": 0, "dir": "asc"}, {"col": 3, "dir": "asc"}], "answer": "Софія"}, "hints": ["Кнопка «Сортування…» → «Сортувати за: Прізвище», «Потім за: Вік».", "Сортується весь рядок: дані одного учня не перемішуються."], "why": "Першими стоять двоє Андрієнків; молодша — Софія (14 років). Багаторівневе сортування спершу впорядковує за першим ключем, а однакові значення — за другим (с. 20).", "hyp": ""}, {"n": 2, "short": "Зелені очі", "title": "Гіпотеза про зелені очі", "t": 0, "hyp": "Якщо в учнів зелені очі, то вони найчастіше займаються танцями.", "task": "Увімкни автофільтр і залиш у стовпці «Колір очей» лише значення <b>зелені</b>. Порахуй захоплення видимих учнів.", "q": "Чи підтвердилася гіпотеза?", "ans": {"type": "choice", "opts": ["так, підтвердилася", "ні, не підтвердилася", "даних недостатньо"], "ok": "так, підтвердилася"}, "need": {"rows": 6, "filterCols": [5], "rowsMsg": "Залиш лише зеленооких."}, "sample": {"filters": {"5": {"type": "values", "set": ["зелені"]}}, "answer": "так, підтвердилася"}, "hints": ["▼ у заголовку «Колір очей» → «жодного» → познач «зелені» → «Застосувати значення».", "Серед видимих порахуй, яке захоплення трапляється найчастіше."], "why": "Зеленооких 6, з них танцями займаються 3 — це найчастіше захоплення. Для 24 учнів гіпотеза підтвердилася, але вибірка мала (завд. 7, с. 20)."}, {"n": 3, "short": "Вік і стать", "title": "Фільтр за двома стовпцями", "t": 0, "task": "Застосуй фільтр за значенням «Вік = 15», потім — «Стать = хлопець» (як у завд. 9, с. 22).", "q": "Скільки серед видимих хлопців мають сірі очі?", "ans": {"type": "num", "ok": 1}, "need": {"rows": 7, "filterCols": [3, 2]}, "sample": {"filters": {"3": {"type": "values", "set": ["15"]}, "2": {"type": "values", "set": ["хлопець"]}}, "answer": 1}, "hints": ["Фільтри в різних стовпцях діють разом: видно лише рядки, що відповідають обом умовам.", "Має залишитися 7 рядків."], "why": "Хлопців 15 років — 7, сірі очі лише в одного. Фільтри в кількох стовпцях поєднуються умовою «і».", "hyp": ""}, {"n": 4, "short": "Зріст > 160", "title": "Фільтр за умовою", "t": 0, "hyp": "Якщо зріст учня більше ніж 160 см, то це дівчина.", "task": "Застосуй до стовпця «Зріст, см» <b>фільтр за умовою</b>: більше 160 (мал. 2.6, с. 22).", "q": "Чи підтвердилася гіпотеза?", "ans": {"type": "choice", "opts": ["так, підтвердилася", "ні, не підтвердилася", "даних недостатньо"], "ok": "ні, не підтвердилася", "bad": "Подивися на стовпець «Стать» у видимих рядках."}, "need": {"rows": 15, "filterCols": [4], "rowsMsg": "Умова: «більше» 160 (не «більше або дорівнює»)."}, "sample": {"filters": {"4": {"type": "cond", "op": ">", "v": "160"}}, "answer": "ні, не підтвердилася"}, "hints": ["▼ у «Зріст, см» → «За умовою: більше» → 160 → «Застосувати умову».", "Достатньо одного прикладу, що суперечить гіпотезі."], "why": "Вище 160 см — 15 учнів, із них 9 хлопців. Один контрприклад спростовує гіпотезу «якщо…, то…»."}, {"n": 5, "short": "Рок або реп", "title": "Кілька значень в одному стовпці", "t": 1, "task": "Виведи тільки учнів, які слухають <b>рок або реп</b> (завд. 10, с. 23).", "q": "Скільки таких учнів?", "ans": {"type": "num", "ok": 9}, "need": {"rows": 9, "filterCols": [1]}, "sample": {"filters": {"1": {"type": "values", "set": ["рок", "реп"]}}, "answer": 9}, "hints": ["У фільтрі за значенням можна позначити кілька пунктів — вони поєднуються «або».", "Кількість видно в рядку стану «Показано … із …»."], "why": "Рок або реп слухають 9 учнів. Кілька позначених значень одного стовпця — це умова «або».", "hyp": ""}, {"n": 6, "short": "Понад 20 год", "title": "Умовне форматування", "t": 1, "task": "Додай правило умовного форматування: виділи жовтим учнів, які слухають музику <b>понад 20 год</b> на тиждень.", "q": "Скільки клітинок виділено?", "ans": {"type": "num", "ok": 4}, "need": {"cf": {"col": 2, "count": 4}}, "sample": {"cf": [{"col": 2, "op": ">", "v": "20", "color": "#FDE68A"}], "answer": 4}, "hints": ["«Умовне форматування…» → стовпець «Годин на тиждень» → «більше» → 20.", "Умовне форматування нічого не ховає — воно лише змінює вигляд клітинок."], "why": "Виділено 4 клітинки. Умовне форматування підсвічує дані за умовою, а фільтр — ховає зайве.", "hyp": ""}, {"n": 7, "short": "Кругова", "title": "Найпопулярніший жанр", "t": 1, "hyp": "Серед дев’ятикласників найпопулярніший жанр — реп.", "task": "Побудуй <b>кругову діаграму</b> «Жанр — кількість учнів».", "q": "Який жанр найпопулярніший?", "ans": {"type": "choice", "opts": ["електроніка", "класика", "поп", "реп", "рок"], "ok": "поп"}, "need": {"chart": {"type": "pie", "x": 1}}, "sample": {"chart": {"type": "pie", "x": 1, "y": 2, "ys": [], "trend": false}, "answer": "поп"}, "hints": ["«Діаграма…» → тип «кругова» → вісь X / категорії: «Жанр».", "Найбільший сектор — найпопулярніший жанр."], "why": "Найбільший сектор — «поп» (6 учнів), реп — 5. Гіпотезу про реп не підтверджено."}, {"n": 8, "short": "Після 2015", "title": "Книги, видані після 2015 р.", "t": 2, "task": "Відфільтруй книги, видані <b>після 2015 р.</b>", "q": "Скільки таких книг?", "ans": {"type": "num", "ok": 16}, "need": {"rows": 16, "filterCols": [2], "rowsMsg": "«Після 2015» — це «більше 2015»."}, "sample": {"filters": {"2": {"type": "cond", "op": ">", "v": "2015"}}, "answer": 16}, "hints": ["Фільтр за умовою для «Рік видання»: більше 2015.", "2015 рік не входить: «після» — строго більше."], "why": "Після 2015 р. видано 16 книг. «Після» означає «більше», а не «більше або дорівнює».", "hyp": ""}, {"n": 9, "short": "Розширений", "title": "Розширений фільтр", "t": 3, "task": "Знайди учнів, які набрали <b>понад 160 балів хоча б з одного предмета</b> (завд. 10, с. 23). Склади діапазон критеріїв: кожна умова — в окремому рядку.", "q": "Скільки таких учнів?", "ans": {"type": "num", "ok": 9}, "need": {"adv": 3, "rows": 9, "noFilter": true, "rowsMsg": "Умови «або» записують у різних рядках критеріїв."}, "sample": {"adv": [{"1": {"op": ">", "v": "160"}}, {"2": {"op": ">", "v": "160"}}, {"3": {"op": ">", "v": "160"}}], "answer": 9}, "hints": ["Рядок 1: «Українська мова» > 160; рядок 2: «Математика» > 160; рядок 3: «Історія України» > 160.", "Якщо записати три умови в одному рядку, вийде «і» — усі три предмети понад 160."], "why": "9 учнів мають понад 160 хоча б з одного предмета. Звичайний автофільтр поєднує стовпці лише умовою «і», а розширений дає «або».", "hyp": ""}, {"n": 10, "short": "Укр і мат", "title": "Чи пов’язані бали?", "t": 3, "hyp": "Якщо учень добре склав українську мову, то й математику він склав на високий бал.", "task": "Побудуй <b>точкову діаграму</b>: X — «Українська мова», Y — «Математика», додай лінію тренду з R².", "q": "Чи підтвердилася гіпотеза?", "ans": {"type": "choice", "opts": ["так, підтвердилася", "ні, не підтвердилася", "даних недостатньо"], "ok": "ні, не підтвердилася", "bad": "Подивися на R² = 0,09: точки розкидані, тренд слабкий."}, "need": {"chart": {"type": "scatter", "x": 1, "y": 2, "trend": true}}, "sample": {"chart": {"type": "scatter", "x": 1, "y": 2, "ys": [], "trend": true}, "answer": "ні, не підтвердилася"}, "hints": ["«Діаграма…» → «точкова», X — «Українська мова», Y — «Математика», познач «Лінія тренду».", "R² близько до 0 — лінія погано описує точки."], "why": "R² = 0,09 — зв’язок слабкий: є учні з високим балом з української й невисоким з математики. Гіпотезу не підтверджено."}, {"n": 11, "short": "Тренд", "title": "Тренд поповнення бібліотеки", "t": 4, "task": "Побудуй точкову діаграму «Рік — Нових книг у фонді» з лінією тренду й R² (завд. 12, с. 24).", "q": "Який тренд?", "ans": {"type": "choice", "opts": ["зростаючий", "спадний", "стабільний"], "ok": "зростаючий"}, "need": {"chart": {"type": "scatter", "x": 0, "y": 1, "trend": true}}, "sample": {"chart": {"type": "scatter", "x": 0, "y": 1, "ys": [], "trend": true}, "answer": "зростаючий"}, "hints": ["X — «Рік», Y — «Нових книг у фонді».", "Лінія вгору — зростаючий тренд, униз — спадний, горизонтальна — стабільний."], "why": "Лінія тренду йде вгору (≈ +3,8 книги на рік), R² = 0,97 — тренд добре описує дані. За ним можна обережно спрогнозувати наступний рік.", "hyp": ""}, {"n": 12, "short": "Підсумки", "title": "Підсумки за фільтром", "t": 1, "hyp": "Учні, які слухають реп, мають більше годин прослуховування, ніж ті, хто слухає класику.", "task": "Відфільтруй жанр <b>реп</b> і в рядку підсумків обери «середнє» для «Годин на тиждень». Потім зроби те саме для класики й порівняй.", "q": "Середня кількість годин у тих, хто слухає реп:", "ans": {"type": "num", "ok": 18.4, "tol": 0.051}, "need": {"rows": 5, "filterCols": [1], "sub": {"fn": "avg", "col": 2}, "rowsMsg": "Залиш лише жанр «реп»."}, "sample": {"filters": {"1": {"type": "values", "set": ["реп"]}}, "sub": {"fn": "avg", "col": 2}, "answer": "18,4"}, "hints": ["Підсумок рахує лише видимі рядки — як функція SUBTOTAL / «Проміжні підсумки».", "Запиши число з комою, наприклад 12,5."], "why": "Реп — у середньому 18,4 год, класика — 6,33 год. Гіпотеза підтвердилася для цих даних."}, {"n": 13, "short": "Лабораторія", "title": "Власне дослідження", "t": 2, "task": "Сформулюй власну гіпотезу «Я думаю, що… бо…» для будь-якого аркуша й перевір її сортуванням, фільтром, діаграмою або трендом. Запиши висновок у зошит.", "ans": null, "hints": ["Приклад: «Я думаю, що найтовстіші книги — фантастика, бо…» → сортування «Сторінок» за спаданням."], "why": "", "hyp": ""}]};
+const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const fmt = v => typeof v === "number" ? (Math.round(v * 1000) / 1000).toString().replace(".", ",") : v;
+const OPS = {">": "більше", ">=": "більше або дорівнює", "<": "менше", "<=": "менше або дорівнює", "=": "дорівнює", "<>": "не дорівнює", "has": "містить"};
+const COLORS = [["#FDE68A", "жовтий"], ["#BBF7D0", "зелений"], ["#FECACA", "червоний"], ["#BFDBFE", "синій"]];
+let S, M = 0, hintN = 0, done = new Set();
+function fresh(t) { return {t, sort: [], filters: {}, adv: null, cf: [], chart: null, auto: false, sub: {fn: "count", col: 0}, answer: ""}; }
+const T = () => D.tables[S.t];
+function cmpOp(v, op, x) {
+  if (op === "has") return String(v).toLowerCase().includes(String(x).toLowerCase());
+  const nv = typeof v === "number", nx = x !== "" && !isNaN(+String(x).replace(",", "."));
+  const a = nv ? v : String(v).toLowerCase(), b = nv && nx ? +String(x).replace(",", ".") : String(x).toLowerCase();
+  return op === ">" ? a > b : op === ">=" ? a >= b : op === "<" ? a < b : op === "<=" ? a <= b : op === "=" ? a == b : a != b;
+}
+function passF(row, c, f) {
+  if (f.type === "values") return f.set.includes(String(row[c]));
+  const r1 = cmpOp(row[c], f.op, f.v); if (!f.op2) return r1;
+  const r2 = cmpOp(row[c], f.op2, f.v2); return f.join === "or" ? r1 || r2 : r1 && r2;
+}
+function order() {
+  const rows = T().rows.map((r, i) => i);
+  if (S.sort.length) rows.sort((a, b) => { for (const k of S.sort) { const x = T().rows[a][k.col], y = T().rows[b][k.col];
+    const c = typeof x === "number" ? x - y : String(x).localeCompare(String(y), "uk"); if (c) return k.dir === "asc" ? c : -c; } return a - b; });
+  return rows;
+}
+function visible() {
+  return order().filter(i => { const r = T().rows[i];
+    for (const c in S.filters) if (!passF(r, +c, S.filters[c])) return false;
+    if (S.adv && S.adv.length) return S.adv.some(cr => Object.keys(cr).every(c => cmpOp(r[+c], cr[c].op, cr[c].v)));
+    return true; });
+}
+function cfColor(r) { for (const k of S.cf) if (cmpOp(r[k.col], k.op, k.v)) return k; return null; }
+// ---------- розмітка таблиці ----------
+function renderTabs() {
+  $("#tabs").innerHTML = D.tables.map((t, i) => `<button class="tab" role="tab" aria-selected="${i === S.t}" data-t="${i}">${esc(t.name)}</button>`).join("");
+  document.querySelectorAll(".tab").forEach(b => b.onclick = () => { if (+b.dataset.t !== S.t) { const a = S.answer; S = fresh(+b.dataset.t); S.answer = a; closeDlg(); render(); } });
+}
+function render() {
+  renderTabs(); const t = T(), vis = new Set(visible()), ord = order();
+  let h = `<thead><tr><th class="rn">№</th>` + t.head.map((x, c) => { const k = S.sort.findIndex(s => s.col === c);
+    return `<th scope="col">${esc(x)}${k >= 0 ? `<span class="sorti" title="рівень сортування ${k + 1}">${S.sort[k].dir === "asc" ? "▲" : "▼"}${k + 1}</span>` : ""}${S.auto ? `<button class="fbtn${S.filters[c] ? " on" : ""}" data-c="${c}" aria-label="Фільтр стовпця ${esc(x)}">▼</button>` : ""}</th>`; }).join("") + `</tr></thead><tbody>`;
+  for (const i of ord) { const r = t.rows[i], cf = cfColor(r);
+    h += `<tr class="${vis.has(i) ? "" : "hid"}" data-i="${i}"><td class="rn">${i + 2}</td>` + r.map((v, c) => { const on = cf && cf.col === c;
+      return `<td class="${typeof v === "number" ? "num" : ""}"${on ? ` style="background:${cf.color};font-weight:700" data-cf="1"` : ""}>${esc(fmt(v))}</td>`; }).join("") + `</tr>`; }
+  $("#sh").innerHTML = h + "</tbody>";
+  document.querySelectorAll(".fbtn").forEach(b => b.onclick = e => { e.stopPropagation(); dlgFilter(+b.dataset.c); });
+  $("#bAuto").setAttribute("aria-pressed", S.auto);
+  renderStatus(); renderChart(); renderCF();
+}
+function subtotal() {
+  const t = T(), c = S.sub.col, v = visible().map(i => t.rows[i][c]), n = v.filter(x => typeof x === "number");
+  const f = S.sub.fn; if (f === "count") return v.length;
+  if (!n.length) return "—";
+  const s = n.reduce((a, b) => a + b, 0);
+  return f === "sum" ? s : f === "avg" ? Math.round(s / n.length * 100) / 100 : f === "max" ? Math.max(...n) : Math.min(...n);
+}
+function renderStatus() {
+  const t = T(), n = visible().length;
+  $("#status").innerHTML = `<span>Показано <b>${n}</b> із ${t.rows.length} записів</span><span>· Підсумок видимих:</span>
+    <select id="subFn" aria-label="Функція підсумку">${[["count", "кількість"], ["sum", "сума"], ["avg", "середнє"], ["max", "максимум"], ["min", "мінімум"]].map(([k, x]) => `<option value="${k}"${S.sub.fn === k ? " selected" : ""}>${x}</option>`).join("")}</select>
+    <select id="subCol" aria-label="Стовпець підсумку">${t.head.map((x, c) => `<option value="${c}"${S.sub.col === c ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>
+    <span>= <b class="v" id="subV">${esc(fmt(subtotal()))}</b></span>`;
+  $("#subFn").onchange = e => { S.sub.fn = e.target.value; renderStatus(); };
+  $("#subCol").onchange = e => { S.sub.col = +e.target.value; renderStatus(); };
+}
+function renderCF() {
+  $("#cflist").innerHTML = S.cf.length ? S.cf.map((k, j) => `<div class="cfl"><span class="sw" style="background:${k.color}"></span>${esc(T().head[k.col])} ${esc(OPS[k.op])} ${esc(k.v)} <button class="btn sm" data-j="${j}" aria-label="Видалити правило">✕</button></div>`).join("") : "Правил немає.";
+  document.querySelectorAll("#cflist button").forEach(b => b.onclick = () => { S.cf.splice(+b.dataset.j, 1); render(); });
+}
+// ---------- діалоги (вбудовані панелі, без модальних вікон браузера) ----------
+function closeDlg() { $("#dlg").innerHTML = ""; }
+const colSel = (id, sel, numOnly) => `<select id="${id}">${T().head.map((x, c) => (numOnly && typeof T().rows[0][c] !== "number") ? "" : `<option value="${c}"${sel === c ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
+const opSel = (id, sel, text) => `<select id="${id}">${Object.keys(OPS).filter(o => text || o !== "has").map(o => `<option value="${o}"${o === sel ? " selected" : ""}>${esc(OPS[o])}</option>`).join("")}</select>`;
+function dlgSort() {
+  const k = S.sort.concat([0, 1, 2].map(() => ({col: -1, dir: "asc"}))).slice(0, 3);
+  const lv = (i) => `<div class="row"><b>${i ? "Потім за" : "Сортувати за"}</b><select id="sc${i}"><option value="-1">— немає —</option>${T().head.map((x, c) => `<option value="${c}"${k[i].col === c ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>
+    <select id="sd${i}"><option value="asc"${k[i].dir === "asc" ? " selected" : ""}>за зростанням (А→Я, 0→9)</option><option value="desc"${k[i].dir === "desc" ? " selected" : ""}>за спаданням (Я→А, 9→0)</option></select></div>`;
+  $("#dlg").innerHTML = `<div class="dlg" role="group" aria-label="Сортування"><h3>Сортування діапазону</h3>${lv(0)}${lv(1)}${lv(2)}<p class="note">Сортується весь рядок разом — дані одного учня не «роз’їжджаються».</p><div class="row"><button class="btn primary" id="dOk">Сортувати</button><button class="btn" id="dNo">Скасувати</button></div></div>`;
+  $("#dOk").onclick = () => { const keys = []; for (let i = 0; i < 3; i++) { const c = +$("#sc" + i).value; if (c >= 0 && !keys.some(x => x.col === c)) keys.push({col: c, dir: $("#sd" + i).value}); } AL.setSort(keys); closeDlg(); };
+  $("#dNo").onclick = closeDlg;
+}
+function dlgFilter(c) {
+  const t = T(), vals = [...new Set(t.rows.map(r => String(r[c])))].sort((a, b) => isNaN(a) ? a.localeCompare(b, "uk") : a - b), f = S.filters[c], num = typeof t.rows[0][c] === "number";
+  const on = v => !f || (f.type === "values" ? f.set.includes(v) : true);
+  $("#dlg").innerHTML = `<div class="dlg" role="group" aria-label="Фільтр стовпця"><h3>Фільтр: ${esc(t.head[c])}</h3>
+    <div class="row"><b>За значенням:</b> <button class="btn sm" id="fAll">усі</button><button class="btn sm" id="fNone">жодного</button></div>
+    <div class="row" id="fVals">${vals.map(v => `<label class="cb"><input type="checkbox" value="${esc(v)}"${on(v) ? " checked" : ""}>${esc(fmt(isNaN(v) ? v : +v))}</label>`).join("")}</div>
+    <div class="row"><b>За умовою:</b> ${opSel("fOp", f && f.op || (num ? ">" : "="), !num)} <input type="text" id="fV" value="${esc(f && f.v != null ? f.v : "")}" aria-label="Значення умови">
+      <select id="fJ"><option value="">—</option><option value="and"${f && f.join === "and" ? " selected" : ""}>і</option><option value="or"${f && f.join === "or" ? " selected" : ""}>або</option></select>
+      ${opSel("fOp2", f && f.op2 || "<", !num)} <input type="text" id="fV2" value="${esc(f && f.v2 != null ? f.v2 : "")}" aria-label="Друге значення умови"></div>
+    <div class="row"><button class="btn primary" id="fVal">Застосувати значення</button><button class="btn primary" id="fCond">Застосувати умову</button><button class="btn" id="fClr">Очистити фільтр</button><button class="btn" id="dNo">Закрити</button></div></div>`;
+  const boxes = () => [...document.querySelectorAll("#fVals input")];
+  $("#fAll").onclick = () => boxes().forEach(b => b.checked = true); $("#fNone").onclick = () => boxes().forEach(b => b.checked = false);
+  $("#fVal").onclick = () => { const set = boxes().filter(b => b.checked).map(b => b.value); AL.setFilter(c, set.length === vals.length ? null : {type: "values", set}); closeDlg(); };
+  $("#fCond").onclick = () => { const v = $("#fV").value.trim(); if (v === "") { say("warn", "Впиши значення для умови."); return; }
+    const spec = {type: "cond", op: $("#fOp").value, v}; if ($("#fJ").value && $("#fV2").value.trim() !== "") Object.assign(spec, {join: $("#fJ").value, op2: $("#fOp2").value, v2: $("#fV2").value.trim()});
+    AL.setFilter(c, spec); closeDlg(); };
+  $("#fClr").onclick = () => { AL.setFilter(c, null); closeDlg(); }; $("#dNo").onclick = closeDlg;
+}
+function dlgAdv() {
+  const t = T(), rows = (S.adv && S.adv.length ? S.adv : [{}, {}, {}]).concat([{}]).slice(0, 4);
+  const cell = (r, c) => { const x = rows[r][c]; return `<td><select data-r="${r}" data-c="${c}" class="aop"><option value="">—</option>${Object.keys(OPS).map(o => `<option value="${o}"${x && x.op === o ? " selected" : ""}>${esc(o === "has" ? "містить" : o)}</option>`).join("")}</select><input data-r="${r}" data-c="${c}" class="av" value="${x ? esc(x.v) : ""}" aria-label="Значення критерію"></td>`; };
+  $("#dlg").innerHTML = `<div class="dlg" role="group" aria-label="Розширений фільтр"><h3>Розширений фільтр: діапазон критеріїв</h3>
+    <p class="note">Умови в <b>одному рядку</b> мають виконуватися разом (і). Рядки між собою — <b>або</b>. Порожні клітинки не враховуються.</p>
+    <div class="wrap" style="max-height:none"><table class="crit"><tr><th>Рядок</th>${t.head.map(x => `<th>${esc(x)}</th>`).join("")}</tr>${rows.map((_, r) => `<tr><th>${r + 1}</th>${t.head.map((_, c) => cell(r, c)).join("")}</tr>`).join("")}</table></div>
+    <div class="row"><button class="btn primary" id="aOk">Застосувати</button><button class="btn" id="aClr">Очистити</button><button class="btn" id="dNo">Закрити</button></div></div>`;
+  $("#aOk").onclick = () => { const out = rows.map(() => ({}));
+    document.querySelectorAll(".aop").forEach(s => { const r = +s.dataset.r, c = +s.dataset.c, v = document.querySelector(`.av[data-r="${r}"][data-c="${c}"]`).value.trim(); if (s.value && v !== "") out[r][c] = {op: s.value, v}; });
+    AL.setAdv(out.filter(o => Object.keys(o).length)); closeDlg(); };
+  $("#aClr").onclick = () => { AL.setAdv(null); closeDlg(); }; $("#dNo").onclick = closeDlg;
+}
+function dlgCF() {
+  $("#dlg").innerHTML = `<div class="dlg" role="group" aria-label="Умовне форматування"><h3>Умовне форматування</h3>
+    <div class="row">Якщо значення в стовпці ${colSel("cC", T().head.length - 1)} ${opSel("cO", ">", true)} <input type="text" id="cV" aria-label="Значення"> то заливка
+    <select id="cK">${COLORS.map(([h, n]) => `<option value="${h}">${n}</option>`).join("")}</select></div>
+    <div class="row"><button class="btn primary" id="cOk">Додати правило</button><button class="btn" id="dNo">Закрити</button></div></div>`;
+  $("#cOk").onclick = () => { const v = $("#cV").value.trim(); if (v === "") { say("warn", "Впиши значення для правила."); return; } AL.addCF({col: +$("#cC").value, op: $("#cO").value, v, color: $("#cK").value}); closeDlg(); };
+  $("#dNo").onclick = closeDlg;
+}
+function dlgChart() {
+  const t = T();
+  $("#dlg").innerHTML = `<div class="dlg" role="group" aria-label="Діаграма"><h3>Вставити діаграму</h3>
+    <div class="row">Тип <select id="gT"><option value="pie">кругова (кількість за категоріями)</option><option value="bar">стовпчаста (кількість за категоріями)</option><option value="line">лінійна (кілька рядів)</option><option value="scatter">точкова (X — Y)</option></select></div>
+    <div class="row">Вісь X / категорії ${colSel("gX", 0)} Вісь Y ${colSel("gY", t.head.length - 1, true)}</div>
+    <div class="row" id="gYs">Ряди для лінійної: ${t.head.map((x, c) => typeof t.rows[0][c] === "number" ? `<label class="cb"><input type="checkbox" value="${c}">${esc(x)}</label>` : "").join("")}</div>
+    <div class="row"><label class="cb"><input type="checkbox" id="gTr">Лінія тренду (лінійна) з рівнянням і R²</label></div>
+    <p class="note">Діаграма будується лише з видимих (відфільтрованих) рядків.</p>
+    <div class="row"><button class="btn primary" id="gOk">Вставити</button><button class="btn" id="gDel">Прибрати діаграму</button><button class="btn" id="dNo">Закрити</button></div></div>`;
+  $("#gOk").onclick = () => AL.setChart({type: $("#gT").value, x: +$("#gX").value, y: +$("#gY").value, ys: [...document.querySelectorAll("#gYs input:checked")].map(b => +b.value), trend: $("#gTr").checked});
+  $("#gDel").onclick = () => AL.setChart(null); $("#dNo").onclick = closeDlg;
+}
+// ---------- діаграми (SVG) ----------
+function regress(pts) {
+  const n = pts.length, mx = pts.reduce((a, p) => a + p[0], 0) / n, my = pts.reduce((a, p) => a + p[1], 0) / n;
+  let sxy = 0, sxx = 0, syy = 0; for (const [x, y] of pts) { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; syy += (y - my) ** 2; }
+  const a = sxx ? sxy / sxx : 0, b = my - a * mx, r2 = sxx && syy ? (sxy * sxy) / (sxx * syy) : 0; return {a, b, r2};
+}
+const PAL = ["#0E7490", "#C2410C", "#6D28D9", "#047857", "#B91C1C", "#1D4ED8"];
+function renderChart() {
+  const g = S.chart, box = $("#chart"); if (!g) { box.innerHTML = ""; return; }
+  const t = T(), rows = visible().map(i => t.rows[i]), W = 720, H = 380, L = 60, R = 20, TP = 40, B = 60; let s = "";
+  const title = (x) => `<text x="${W / 2}" y="24" text-anchor="middle" font-size="17" font-weight="700" fill="#1F2937">${esc(x)}</text>`;
+  if (!rows.length) { box.innerHTML = `<p class="fb warn">Немає видимих рядків для діаграми.</p>`; return; }
+  if (g.type === "pie" || g.type === "bar") {
+    const cnt = {}; rows.forEach(r => cnt[r[g.x]] = (cnt[r[g.x]] || 0) + 1); const ks = Object.keys(cnt), tot = rows.length;
+    s += title(`${t.head[g.x]} — кількість`);
+    if (g.type === "pie") { let a0 = -Math.PI / 2; const cx = 220, cy = 210, rr = 140;
+      ks.forEach((k, j) => { const a1 = a0 + cnt[k] / tot * 2 * Math.PI, big = a1 - a0 > Math.PI ? 1 : 0;
+        s += ks.length === 1 ? `<circle cx="${cx}" cy="${cy}" r="${rr}" fill="${PAL[j % 6]}" stroke="#fff" stroke-width="2"/>` : `<path d="M${cx},${cy} L${cx + rr * Math.cos(a0)},${cy + rr * Math.sin(a0)} A${rr},${rr} 0 ${big} 1 ${cx + rr * Math.cos(a1)},${cy + rr * Math.sin(a1)} Z" fill="${PAL[j % 6]}" stroke="#fff" stroke-width="2"><title>${esc(k)}: ${cnt[k]}</title></path>`;
+        s += `<rect x="420" y="${70 + j * 32}" width="18" height="18" rx="4" fill="${PAL[j % 6]}"/><text x="446" y="${84 + j * 32}" font-size="15" fill="#1F2937">${esc(k)} — ${cnt[k]} (${Math.round(cnt[k] / tot * 100)} %)</text>`; a0 = a1; });
+    } else { const mx = Math.max(...Object.values(cnt)), bw = (W - L - R) / ks.length;
+      for (let v = 0; v <= mx; v++) { const y = H - B - v / mx * (H - TP - B); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#E2E8F0"/><text x="${L - 8}" y="${y + 5}" text-anchor="end" font-size="13" fill="#4B5563">${v}</text>`; }
+      ks.forEach((k, j) => { const h = cnt[k] / mx * (H - TP - B), x = L + j * bw + bw * .2; s += `<rect x="${x}" y="${H - B - h}" width="${bw * .6}" height="${h}" rx="4" fill="${PAL[0]}"><title>${esc(k)}: ${cnt[k]}</title></rect><text x="${x + bw * .3}" y="${H - B + 20}" text-anchor="middle" font-size="13" fill="#1F2937">${esc(k)}</text><text x="${x + bw * .3}" y="${H - B - h - 6}" text-anchor="middle" font-size="13" font-weight="700" fill="#1F2937">${cnt[k]}</text>`; }); }
+  } else {
+    const ys = g.type === "line" ? (g.ys && g.ys.length ? g.ys : [g.y]) : [g.y];
+    const xs = rows.map(r => r[g.x]), numX = typeof xs[0] === "number" && g.type === "scatter";
+    const all = rows.flatMap(r => ys.map(c => r[c])); let y0 = Math.min(...all), y1 = Math.max(...all); const pad = (y1 - y0) * .1 || 1; y0 -= pad; y1 += pad;
+    let x0 = numX ? Math.min(...xs) : 0, x1 = numX ? Math.max(...xs) : xs.length - 1; if (x0 === x1) { x0 -= 1; x1 += 1; }
+    const px = (v, i) => L + ((numX ? v : i) - x0) / (x1 - x0) * (W - L - R - 20) + 10, py = v => H - B - (v - y0) / (y1 - y0) * (H - TP - B);
+    s += title(g.type === "scatter" ? `${t.head[g.x]} — ${t.head[g.y]}` : `${ys.map(c => t.head[c]).join(", ")}`);
+    for (let k = 0; k <= 5; k++) { const v = y0 + (y1 - y0) * k / 5, y = py(v); s += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#E2E8F0"/><text x="${L - 8}" y="${y + 5}" text-anchor="end" font-size="13" fill="#4B5563">${Math.round(v)}</text>`; }
+    const step = Math.ceil(xs.length / 10); xs.forEach((v, i) => { if (!numX && i % step) return; if (numX && i % step) return; s += `<text x="${px(v, i)}" y="${H - B + 20}" text-anchor="middle" font-size="12" fill="#1F2937">${esc(fmt(v))}</text>`; });
+    s += `<text x="${W / 2}" y="${H - 12}" text-anchor="middle" font-size="13" fill="#4B5563">${esc(t.head[g.x])}</text>`;
+    ys.forEach((c, j) => { const pts = rows.map((r, i) => [px(r[g.x], i), py(r[c])]);
+      if (g.type === "line") s += `<polyline points="${pts.map(p => p.join(",")).join(" ")}" fill="none" stroke="${PAL[j % 6]}" stroke-width="3"/>`;
+      pts.forEach((p, i) => s += `<circle cx="${p[0]}" cy="${p[1]}" r="5.5" fill="${PAL[j % 6]}" stroke="#fff" stroke-width="2"><title>${esc(fmt(rows[i][g.x]))}; ${esc(fmt(rows[i][c]))}</title></circle>`);
+      if (g.type === "line") s += `<rect x="${L + 10 + j * 190}" y="${TP - 6}" width="14" height="14" rx="3" fill="${PAL[j % 6]}"/><text x="${L + 30 + j * 190}" y="${TP + 6}" font-size="13" fill="#1F2937">${esc(t.head[c])}</text>`; });
+    if (g.trend && g.type === "scatter" && numX && rows.length > 1) { const r = regress(rows.map(rw => [rw[g.x], rw[g.y]]));
+      s += `<line x1="${px(x0)}" y1="${py(r.a * x0 + r.b)}" x2="${px(x1)}" y2="${py(r.a * x1 + r.b)}" stroke="#B91C1C" stroke-width="3" stroke-dasharray="10 6"/>`;
+      s += `<rect x="${W - 300}" y="${TP}" width="276" height="50" rx="8" fill="#FFF7ED" stroke="#B91C1C"/><text x="${W - 288}" y="${TP + 20}" font-size="14" fill="#7F1D1D">y = ${fmt(Math.round(r.a * 100) / 100)}x ${r.b < 0 ? "−" : "+"} ${fmt(Math.round(Math.abs(r.b) * 100) / 100)}</text><text x="${W - 288}" y="${TP + 40}" font-size="14" font-weight="700" fill="#7F1D1D" id="r2">R² = ${fmt(Math.round(r.r2 * 100) / 100)}</text>`;
+      S.lastTrend = r; } else S.lastTrend = null;
+  }
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Діаграма за видимими даними">${s}</svg>`;
+}
+// ---------- місії ----------
+function say(k, m) { const f = $("#fb"); f.className = "fb " + k; f.innerHTML = m; }
+function renderMissions() {
+  $("#mlist").innerHTML = D.missions.map((m, i) => `<button class="mbtn${done.has(i) ? " done" : ""}" aria-current="${i === M}" data-m="${i}">${m.n}. ${esc(m.short)}</button>`).join("");
+  document.querySelectorAll(".mbtn").forEach(b => b.onclick = () => AL.load(+b.dataset.m));
+}
+function renderTask() {
+  const m = D.missions[M];
+  $("#task").innerHTML = `<p><b>Місія ${m.n}. ${esc(m.title)}</b> · аркуш «${esc(D.tables[m.t].name)}»</p>${m.hyp ? `<p class="hyp">Гіпотеза: «${esc(m.hyp)}»</p>` : ""}<p>${m.task}</p>`;
+  const a = m.ans; let h = `<p class="note">${esc(m.q || "")}</p><div class="ans">`;
+  if (!a) h += `<span class="note">Вільна лабораторія: перевірка не потрібна.</span>`;
+  else if (a.type === "choice") h += `<select id="ans" aria-label="Відповідь"><option value="">— обери —</option>${a.opts.map(o => `<option>${esc(o)}</option>`).join("")}</select>`;
+  else h += `<input id="ans" type="text" inputmode="decimal" aria-label="Відповідь" placeholder="число">`;
+  $("#ansbox").innerHTML = h + "</div>";
+  const inp = $("#ans"); if (inp) { inp.value = S.answer || ""; inp.oninput = inp.onchange = () => S.answer = inp.value; }
+}
+const sameSet = (a, b) => a.length === b.length && a.every(x => b.includes(x));
+function stateOk(m) {
+  const need = m.need || {};
+  if (need.sort) { if (S.sort.length < need.sort.length || need.sort.some((k, j) => !S.sort[j] || S.sort[j].col !== k.col || S.sort[j].dir !== k.dir)) return need.sortMsg || "Перевір рівні сортування."; }
+  if (need.rows) { const v = visible().length; if (v !== need.rows) return `Зараз видно ${v} записів. ${need.rowsMsg || "Перевір фільтр."}`; }
+  if (need.filterCols) { for (const c of need.filterCols) if (!S.filters[c]) return `Застосуй фільтр до стовпця «${T().head[c]}».`; }
+  if (need.adv && !(S.adv && S.adv.length >= need.adv)) return `Склади розширений фільтр: потрібно щонайменше ${need.adv} рядки критеріїв (умови «або» — у різних рядках).`;
+  if (need.noFilter && Object.keys(S.filters).length) return "Для цієї місії автофільтр не потрібен — скористайся розширеним фільтром.";
+  if (need.cf) { const k = S.cf.find(x => x.col === need.cf.col); if (!k) return `Додай правило умовного форматування для стовпця «${T().head[need.cf.col]}».`;
+    const hl = T().rows.filter(r => cmpOp(r[need.cf.col], k.op, k.v)).length; if (hl !== need.cf.count) return `Правило виділяє ${hl} рядків. Перевір умову: «понад 20» — це «більше 20».`; }
+  if (need.chart) { const g = S.chart; if (!g || g.type !== need.chart.type) return `Побудуй ${{pie: "кругову", bar: "стовпчасту", line: "лінійну", scatter: "точкову"}[need.chart.type]} діаграму.`;
+    if (need.chart.x != null && g.x !== need.chart.x) return `Для осі X (категорій) обери «${T().head[need.chart.x]}».`;
+    if (need.chart.y != null && g.type === "scatter" && g.y !== need.chart.y) return `Для осі Y обери «${T().head[need.chart.y]}».`;
+    if (need.chart.trend && !g.trend) return "Додай лінію тренду з R².";
+    if (need.chart.ys && !sameSet(g.ys || [], need.chart.ys)) return "Для лінійної діаграми познач усі три предмети."; }
+  if (need.sub) { if (S.sub.fn !== need.sub.fn || S.sub.col !== need.sub.col) return `У рядку підсумків обери «${{avg: "середнє", count: "кількість", sum: "сума", max: "максимум", min: "мінімум"}[need.sub.fn]}» для стовпця «${T().head[need.sub.col]}».`; }
+  return "";
+}
+function ansOk(m) {
+  const a = m.ans; if (!a) return true; const v = String(S.answer || "").trim();
+  if (a.type === "choice") return v === a.ok;
+  const x = parseFloat(v.replace(",", ".")); return !isNaN(x) && Math.abs(x - a.ok) <= (a.tol || 0);
+}
+const AL = window.AL = {
+  load(i) { M = i; hintN = 0; S = fresh(D.missions[i].t); closeDlg(); renderMissions(); renderTask(); render(); say("info", "Виконай дії з даними, запиши висновок і натисни «Перевірити»."); },
+  setSort(keys) { S.sort = keys.map(k => ({col: k.col, dir: k.dir || "asc"})); render(); },
+  setFilter(c, spec) { if (spec) S.filters[c] = spec; else delete S.filters[c]; S.auto = true; render(); },
+  clearFilters() { S.filters = {}; render(); },
+  setAdv(rows) { S.adv = rows && rows.length ? rows : null; render(); },
+  addCF(rule) { S.cf.push(rule); render(); },
+  setChart(g) { S.chart = g; render(); },
+  setSub(fn, col) { S.sub = {fn, col}; render(); },
+  answer(v) { S.answer = String(v); const i = $("#ans"); if (i) i.value = S.answer; },
+  visible: () => visible().map(i => T().rows[i]),
+  subtotal: () => subtotal(),
+  trend: () => S.lastTrend, state: () => JSON.parse(JSON.stringify(S)), done: () => [...done], regress,
+  sample() { const s = D.missions[M].sample; if (!s) return; S = fresh(D.missions[M].t);
+    if (s.sort) S.sort = s.sort; if (s.filters) { S.filters = s.filters; S.auto = true; } if (s.adv) S.adv = s.adv; if (s.cf) S.cf = s.cf; if (s.chart) S.chart = s.chart; if (s.sub) S.sub = s.sub;
+    render(); renderTask(); AL.answer(s.answer); },
+  check() { const m = D.missions[M]; if (!m.ans) { say("info", "Вільна лабораторія: сформулюй гіпотезу «Я думаю, що… бо…» і перевір її інструментами."); return {ok: true, msg: "free"}; }
+    const st = stateOk(m); if (st) { say("bad", "✘ " + st); return {ok: false, msg: st}; }
+    if (!ansOk(m)) { const msg = String(S.answer || "").trim() ? (m.ans.bad || "Висновок не відповідає даним. Подивися ще раз на видимі рядки.") : "Запиши висновок у полі відповіді."; say("bad", "✘ " + msg); return {ok: false, msg}; }
+    done.add(M); renderMissions(); say("ok", "✔ " + m.why); return {ok: true, msg: m.why}; }
+};
+$("#check").onclick = () => AL.check();
+$("#hint").onclick = () => { const h = D.missions[M].hints || []; if (!h.length) return; say("warn", "💡 " + h[Math.min(hintN, h.length - 1)]); hintN++; };
+$("#bSort").onclick = dlgSort; $("#bAdv").onclick = dlgAdv; $("#bCF").onclick = dlgCF; $("#bChart").onclick = dlgChart;
+$("#bAuto").onclick = () => { S.auto = !S.auto; if (!S.auto) S.filters = {}; render(); };
+$("#bReset").onclick = () => { const a = S.answer; S = fresh(S.t); S.answer = a; closeDlg(); render(); say("info", "Сортування, фільтри, правила й діаграму скинуто. Дані не змінилися."); };
+$("#tBig").onclick = e => { const on = document.documentElement.classList.toggle("big"); e.currentTarget.setAttribute("aria-pressed", on); };
+$("#tCon").onclick = e => { const on = document.documentElement.classList.toggle("contrast"); e.currentTarget.setAttribute("aria-pressed", on); };
+AL.load(0);
+</script>
+</body>
+</html>

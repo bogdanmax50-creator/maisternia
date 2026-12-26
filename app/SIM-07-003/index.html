@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор «Шифратор» · SIM-07-003 · Цифрова майстерня 7.07</title>
+<meta name="description" content="Автономний симулятор для 7 класу: коди символів Unicode (десятковий, шістнадцятковий, двійковий), декодування кодів у текст, шифр зсуву української абетки.">
+<style>
+/* SIM-07-003 «Шифратор». Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає. */
+:root{--c:#9333EA;--cd:#7E22CE;--ct:#F3E8FF;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--focus:#F59E0B}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#5B0FA8;--cd:#3F0A75}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1100px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{border:2px solid var(--c);background:#fff;border-radius:12px;padding:8px 14px;font-weight:700;cursor:pointer}
+.tab[aria-selected=true]{background:var(--c);color:#fff}
+.panel{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px}
+.panel[hidden]{display:none}
+label{font-weight:700;display:block;margin:6px 0 4px}
+textarea,input[type=text]{width:100%;border:2px solid var(--c);border-radius:10px;padding:8px 10px;font-size:1.15rem}
+textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row select,.row input[type=number]{border:2px solid var(--c);border-radius:10px;padding:6px 8px;font-weight:700}
+.row input[type=number]{width:90px}
+.btn{border:2px solid var(--c);background:#fff;border-radius:12px;padding:8px 14px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--c);color:#fff}
+.tw{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;min-width:520px}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+th{background:var(--ct)}
+td.m,.out{font-family:"Courier New",monospace;font-weight:700}
+td.ch{font-size:1.4rem;font-weight:700;color:var(--cd)}
+.out{background:#0F172A;color:#A7F3D0;border-radius:12px;padding:10px 14px;min-height:46px;word-break:break-word;font-size:1.2rem;margin-top:8px}
+.note{font-size:.9rem;color:var(--ink2)}
+.err{color:var(--bad);font-weight:700}
+.sum{background:var(--ct);border:2px solid var(--c);border-radius:12px;padding:8px 12px;margin-top:10px}
+.abc{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:3px;margin-top:8px}
+.abc span{border:1px solid var(--line);border-radius:8px;text-align:center;padding:2px;font-weight:700}
+.abc span i{display:block;font-style:normal;font-size:.75rem;color:var(--ink2)}
+.abc span b{display:block;color:var(--cd)}
+footer{max-width:1100px;margin:0 auto;padding:10px 16px 24px;font-size:.8rem;color:var(--ink2)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/SIM-07-003.html">← Про ресурс</a><a href="../../m/DM-07-007.html">Майстерня 7.07</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header><span class="badge">7 клас</span><h1>Цифрова майстерня № 7.07 · Симулятор «Шифратор»</h1>
+<button class="tbtn" id="tBig" aria-pressed="false">А+ Великий шрифт</button><button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button></header>
+<main>
+<p class="note">Шифратор показує, як комп’ютер кодує символи, і допомагає перевірити власні шифровки. Усе обчислюється лише в цьому вікні.</p>
+<div class="tabs" role="tablist" aria-label="Режими">
+  <button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="true">1. Текст → коди</button>
+  <button class="tab" role="tab" id="t2" aria-controls="p2" aria-selected="false">2. Коди → текст</button>
+  <button class="tab" role="tab" id="t3" aria-controls="p3" aria-selected="false">3. Шифр зсуву</button>
+</div>
+<section class="panel" id="p1" role="tabpanel" aria-labelledby="t1">
+  <label for="txt">Введи текст (будь-якою мовою):</label>
+  <textarea id="txt" spellcheck="false">Дані</textarea>
+  <div class="tw"><table><thead><tr><th>Символ</th><th>Десятковий код</th><th>Код Unicode</th><th>Двійковий код (16 біт)</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <p class="sum" id="sum" aria-live="polite"></p>
+</section>
+<section class="panel" id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+  <label for="codes">Введи коди через пробіл: десяткові (1076), Unicode (U+0434) або двійкові (10000110100):</label>
+  <input type="text" id="codes" value="U+0434 1072 10000111101 U+0456" spellcheck="false" autocomplete="off">
+  <div class="row"><label for="fmt" style="display:inline;margin:0">Як читати коди:</label>
+    <select id="fmt"><option value="auto">визначати автоматично</option><option value="dec">усі десяткові</option><option value="bin">усі двійкові</option><option value="hex">усі шістнадцяткові</option></select></div>
+  <div class="out" id="dec" aria-live="polite"></div>
+  <p class="note">Автоматично: «U+…» — шістнадцятковий код; лише 0 і 1 довжиною від 7 знаків — двійковий; інакше — десятковий.</p>
+</section>
+<section class="panel" id="p3" role="tabpanel" aria-labelledby="t3" hidden>
+  <label for="cz">Текст українською:</label>
+  <input type="text" id="cz" value="Шифр" spellcheck="false" autocomplete="off">
+  <div class="row"><label for="k" style="display:inline;margin:0">Зсув:</label><input type="number" id="k" value="3" min="-32" max="32">
+    <button class="btn primary" id="enc">Зашифрувати (+)</button><button class="btn" id="dcz">Розшифрувати (−)</button></div>
+  <div class="out" id="czo" aria-live="polite"></div>
+  <p class="note">Абетка з 33 літер (А = 1 … Я = 33). Після Я знову йде А. Інші символи (пробіл, цифри, латиниця) не змінюються.</p>
+  <div class="abc" id="abc" aria-label="Абетка з номерами"></div>
+</section>
+</main>
+<footer>SIM-07-003 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. · «Цифрова майстерня вчителя інформатики», 2026–2027. Квест 13 «Перетворюємо дані» (Морзе, Барна, 7 кл., с. 104–114).</footer>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const UA = "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const hex = n => "U+" + n.toString(16).toUpperCase().padStart(4, "0");
+const bin = n => n.toString(2).padStart(16, "0").replace(/(.{8})(?=.)/g, "$1 ");
+function codesOf(text) { return Array.from(text).map(ch => ch.codePointAt(0)); }
+function renderTable() {
+  const cs = codesOf($("#txt").value);
+  $("#tb").innerHTML = cs.map(c => `<tr><td class="ch">${c === 32 ? "␣" : esc(String.fromCodePoint(c))}</td><td class="m">${c}</td><td class="m">${hex(c)}</td><td class="m">${bin(c)}</td></tr>`).join("");
+  const bits = cs.reduce((a, c) => a + (c > 0xFFFF ? 32 : 16), 0);
+  $("#sum").innerHTML = `Символів: <b>${cs.length}</b>. У кодуванні з 16 біт на символ це <b>${bits}</b> біт = <b>${bits / 8}</b> байтів.`;
+}
+function parseCode(tok, fmt) {
+  const u = tok.match(/^u\+([0-9a-f]+)$/i);
+  if (fmt === "hex" || u) return parseInt(u ? u[1] : tok, 16);
+  if (fmt === "bin" || (fmt === "auto" && /^[01]{7,}$/.test(tok))) return /^[01]+$/.test(tok) ? parseInt(tok, 2) : NaN;
+  return /^\d+$/.test(tok) ? parseInt(tok, 10) : NaN;
+}
+function renderDecode() {
+  const toks = $("#codes").value.trim().split(/[\s,;]+/).filter(Boolean); const fmt = $("#fmt").value; const bad = [];
+  const out = toks.map(tk => { const n = parseCode(tk, fmt); if (isNaN(n) || n < 0 || n > 0x10FFFF) { bad.push(tk); return "□"; } return String.fromCodePoint(n); }).join("");
+  $("#dec").innerHTML = esc(out) + (bad.length ? `<br><span class="err">Не вдалося прочитати: ${esc(bad.join(", "))}</span>` : "");
+}
+function shift(text, k) {
+  return Array.from(text).map(ch => {
+    const up = ch.toUpperCase(); const i = UA.indexOf(up); if (i < 0) return ch;
+    const r = UA[((i + k) % 33 + 33) % 33]; return ch === up ? r : r.toLowerCase();
+  }).join("");
+}
+function doShift(sign) { const k = parseInt($("#k").value, 10) || 0; $("#czo").textContent = shift($("#cz").value, sign * k); }
+$("#abc").innerHTML = Array.from(UA).map((c, i) => `<span><b>${c}</b><i>${i + 1}</i></span>`).join("");
+$("#txt").addEventListener("input", renderTable); $("#codes").addEventListener("input", renderDecode); $("#fmt").addEventListener("change", renderDecode);
+$("#enc").onclick = () => doShift(1); $("#dcz").onclick = () => doShift(-1);
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => { x.setAttribute("aria-selected", x === t); $("#" + x.getAttribute("aria-controls")).hidden = x !== t; });
+});
+for (const [id, cls] of [["#tBig", "big"], ["#tCon", "contrast"]]) $(id).onclick = e => { const v = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", v); document.documentElement.classList.toggle(cls, v); };
+renderTable(); renderDecode(); doShift(1);
+</script>
+</body>
+</html>

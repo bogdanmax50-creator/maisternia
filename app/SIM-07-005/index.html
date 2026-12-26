@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор «Протягни формулу» · SIM-07-005 · Цифрова майстерня 7.08</title>
+<meta name="description" content="Автономний симулятор електронної таблиці для 7 класу: введи формулу, протягни її маркером автозаповнення й подивись, як змінюються відносні, абсолютні та мішані посилання.">
+<style>
+/* SIM-07-005 «Протягни формулу». Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає. */
+:root{--c:#9333EA;--cd:#7E22CE;--ct:#F3E8FF;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--focus:#F59E0B}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#5B0FA8;--cd:#3F0A75}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1180px;margin:0 auto;padding:14px;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:14px}
+@media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px}
+h2{font-size:1.1rem;margin:.1rem 0 .5rem}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.btn{border:2px solid var(--c);background:#fff;border-radius:12px;padding:7px 12px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--c);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.fbar{display:flex;gap:6px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:6px;background:#F8FAFC}
+.fbar .addr{min-width:3.4rem;text-align:center;font-weight:700;border-right:2px solid var(--line);padding-right:6px}
+.fbar .fx{font-style:italic;font-weight:700;color:var(--cd)}
+#fin{flex:1;border:2px solid var(--c);border-radius:8px;padding:6px 8px;font-family:"Courier New","Liberation Mono",monospace;font-size:1.05rem;min-width:0}
+.gwrap{overflow:auto;margin-top:8px;border:2px solid var(--line);border-radius:10px}
+table.sheet{border-collapse:collapse;font-size:.92rem}
+table.sheet th{background:#E2E8F0;border:1px solid #94A3B8;font-weight:700;min-width:2.2rem;padding:2px 4px;position:sticky;top:0}
+table.sheet th.rh{position:sticky;left:0}
+table.sheet th.on{background:#E9D5FF}
+table.sheet td{border:1px solid #CBD5E1;min-width:4.6rem;height:1.9rem;padding:1px 5px;text-align:right;white-space:nowrap;cursor:cell;position:relative;background:#fff}
+table.sheet td.txt{text-align:left}
+table.sheet td.inp{background:#FEF9C3}
+table.sheet td.tgt{background:#F3E8FF}
+table.sheet td.f{font-family:"Courier New","Liberation Mono",monospace;font-size:.82rem;text-align:left;color:#3B0764}
+table.sheet td.act{outline:3px solid #1F2937;outline-offset:-3px;z-index:2}
+table.sheet td.act::after{content:"";position:absolute;right:-4px;bottom:-4px;width:8px;height:8px;background:#1F2937;border:1px solid #fff}
+table.sheet td.good{background:var(--okt)}
+table.sheet td.wrong{background:var(--badt);outline:3px solid var(--bad);outline-offset:-3px}
+table.sheet td.err{color:var(--bad);font-weight:700}
+table.sheet td[data-ref]{box-shadow:inset 0 0 0 3px var(--rc)}
+.legend{display:flex;flex-wrap:wrap;gap:6px;font-size:.85rem;color:var(--ink2);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.legend i{display:inline-block;width:16px;height:12px;border:1px solid #94A3B8;border-radius:3px}
+.fb{border-radius:12px;padding:8px 10px;margin-top:8px;font-weight:700;min-height:2.6rem}
+.fb.ok{background:var(--okt);border:2px solid var(--ok);color:var(--ok)}
+.fb.bad{background:var(--badt);border:2px solid var(--bad);color:var(--bad)}
+.fb.info{background:var(--ct);border:2px solid var(--c);color:var(--cd)}
+.task{background:var(--ct);border-left:8px solid var(--c);border-radius:12px;padding:8px 10px}
+.task b{color:var(--cd)}
+.refs{font-family:"Courier New","Liberation Mono",monospace;font-weight:700}
+.note{font-size:.88rem;color:var(--ink2)}
+code{font-family:"Courier New","Liberation Mono",monospace;background:#F1F5F9;border-radius:4px;padding:0 3px}
+table.kinds{border-collapse:collapse;width:100%;font-size:.88rem}table.kinds td{border:1px solid var(--line);padding:3px 6px}
+footer{max-width:1180px;margin:0 auto;padding:8px 16px 22px;font-size:.8rem;color:var(--ink2)}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/SIM-07-005.html">← Про ресурс</a><a href="../../m/DM-07-008.html">Майстерня 7.08</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header><span class="badge">7 клас</span><h1>Цифрова майстерня № 7.08 · Симулятор «Протягни формулу»</h1>
+<button class="tbtn" id="tBig" aria-pressed="false">А+ Великий шрифт</button><button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button></header>
+<main>
+<section class="panel" aria-labelledby="h1">
+  <h2 id="h1">Аркуш</h2>
+  <div class="row"><label for="preset" class="note">Завдання:</label>
+    <select id="preset" class="btn">
+      <option value="disc">1. Знижка на ярмарку (абсолютне посилання)</option>
+      <option value="cur">2. Ціни в гривнях (абсолютне посилання)</option>
+      <option value="mult">3. Таблиця множення (мішані посилання)</option>
+      <option value="sport">4. Відхилення від рекорду (мішане посилання)</option>
+      <option value="free">5. Вільний аркуш</option>
+    </select>
+    <button class="btn" id="reset">↺ Почати знову</button>
+    <label class="note"><input type="checkbox" id="showF"> Показати формули</label></div>
+  <div class="fbar" role="group" aria-label="Рядок формул"><span class="addr" id="addr" aria-live="polite">A1</span><span class="fx">fx</span>
+    <input id="fin" aria-label="Вміст активної клітинки: число, текст або формула, що починається зі знака =" autocomplete="off" spellcheck="false">
+    <button class="btn" id="f4" title="Як клавіша F4: A1 → $A$1 → A$1 → $A1 → A1">$ (F4)</button>
+    <button class="btn primary" id="ok">Enter</button></div>
+  <div class="gwrap"><table class="sheet" id="sheet" aria-label="Електронна таблиця"></table></div>
+  <div class="legend"><span><i style="background:#FEF9C3"></i>вхідні дані</span><span><i style="background:#F3E8FF"></i>сюди протягнути формулу</span><span><i style="background:#DCFCE7"></i>правильно</span><span><i style="background:#FEE2E2"></i>помилка</span><span>Рамки кольором — клітинки, на які посилається формула активної клітинки.</span></div>
+  <div class="row"><span class="note">Протягнути маркер автозаповнення від активної клітинки до</span>
+    <input id="to" class="btn" style="width:5.5rem;font-family:'Courier New',monospace" aria-label="Кінцева клітинка автозаповнення" value="D8">
+    <button class="btn primary" id="fill">⇲ Протягнути</button>
+    <button class="btn" id="check">✔ Перевірити</button></div>
+  <div id="fb" class="fb info" role="status">Обери клітинку, введи формулу й протягни її.</div>
+</section>
+<aside class="panel" aria-labelledby="h2">
+  <h2 id="h2">Що зробити</h2>
+  <div class="task" id="task"></div>
+  <h2 style="margin-top:12px">Посилання у формулі активної клітинки</h2>
+  <div id="refinfo" class="note">Активна клітинка не містить формули.</div>
+  <h2 style="margin-top:12px">Пам’ятка</h2>
+  <table class="kinds">
+    <tr><td><code>B4</code></td><td><b>відносне</b>: під час копіювання змінюються і стовпець, і рядок</td></tr>
+    <tr><td><code>$C$1</code></td><td><b>абсолютне</b>: не змінюється</td></tr>
+    <tr><td><code>$A3</code></td><td><b>мішане</b>: закріплено стовпець, змінюється рядок</td></tr>
+    <tr><td><code>B$2</code></td><td><b>мішане</b>: закріплено рядок, змінюється стовпець</td></tr>
+  </table>
+  <p class="note">Знак <code>$</code> «закріплює» ту частину адреси, перед якою стоїть. Кнопка <b>$ (F4)</b> перемикає вигляд посилання, на якому стоїть курсор, — як клавіша F4 в Excel і Google Таблицях (у LibreOffice Calc — Shift+F4).</p>
+  <p class="note">Формули: <code>+ - * / ^</code>, дужки, функції <code>SUM</code>, <code>MIN</code>, <code>MAX</code>, <code>AVERAGE</code> (аргументи — через <code>;</code>), діапазони <code>B4:B8</code>. Десяткові дроби можна писати з комою: <code>0,2</code>.</p>
+  <details><summary>Для вчителя</summary><p class="note">Мета: учні передбачають і перевіряють, як змінюються відносні, абсолютні й мішані посилання під час копіювання формули (Морзе Н. В., Барна О. В. Інформатика, 7 кл. — Оріон, 2024, с. 129–131; КТП, урок 27). Помилкові варіанти не блокуються: учень бачить, куди «поїхало» посилання, і виправляє формулу. Дані в завданнях умовні, курс валюти — умовний.</p></details>
+</aside>
+</main>
+<footer>SIM-07-005 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. Це навчальна модель табличного процесора з обмеженим набором можливостей. · «Цифрова майстерня вчителя інформатики», 2026–2027.</footer>
+<script>
+"use strict";
+const NC = 11, NR = 13, COLS = "ABCDEFGHIJK";
+const $ = s => document.querySelector(s);
+const RC = ["#2563EB", "#DC2626", "#059669", "#D97706", "#7C3AED", "#DB2777"];
+let cells = {}, act = [0, 1], P = null, marks = {};
+const key = (c, r) => COLS[c] + r;
+const parseAddr = s => { const m = /^\s*([A-Ka-k])\s*(\d{1,2})\s*$/.exec(s || ""); if (!m) return null; const c = COLS.indexOf(m[1].toUpperCase()), r = +m[2]; return r >= 1 && r <= NR ? [c, r] : null; };
+
+const PRESETS = {
+  disc: { title: "Знижка на ярмарку", inputs: { A1: "Знижка для всіх товарів:", C1: 0.1, A3: "Товар", B3: "Ціна, грн", C3: "Кількість", D3: "До сплати, грн",
+      A4: "Листівка", B4: 25, C4: 4, A5: "Закладка", B5: 15, C5: 6, A6: "Брелок", B6: 40, C6: 2, A7: "Пряник", B7: 30, C7: 5, A8: "Свічка", B8: 60, C8: 1 },
+    pct: ["C1"], src: "D4", to: "D8", range: ["D4", "D8"], right: "=B4*C4*(1-$C$1)",
+    exp: (c, r, v) => v("B" + r) * v("C" + r) * (1 - v("C1")),
+    task: "Шкільний ярмарок. У <b>D4</b> обчисли суму до сплати з урахуванням знижки з клітинки <b>C1</b> і протягни формулу до <b>D8</b>. Потім зміни знижку в C1 на 20 % (0,2) — що станеться?",
+    hint: "Ціна × кількість × (1 − знижка). Знижка лежить лише в C1 — це посилання не повинно «їхати» вниз." },
+  cur: { title: "Ціни в гривнях", inputs: { A1: "Ціни шкільного приладдя (умовні)", A3: "Товар", B3: "Ціна, €", C3: "Ціна, грн", A4: "Набір олівців", B4: 4.5, A5: "Рюкзак", B5: 32, A6: "Калькулятор", B6: 12.8,
+      A7: "Глобус", B7: 21, A8: "Навушники", B8: 18.5, A10: "Курс (умовний):", B10: 45, C10: "грн за 1 €" },
+    src: "C4", to: "C8", range: ["C4", "C8"], right: "=B4*$B$10",
+    exp: (c, r, v) => v("B" + r) * v("B10"),
+    task: "Переведи ціни з євро в гривні. У <b>C4</b> введи формулу «ціна в євро × курс», протягни до <b>C8</b>. Курс записано лише в клітинці <b>B10</b>.",
+    hint: "Курс один для всіх товарів — посилання на B10 має бути абсолютним." },
+  mult: { title: "Таблиця множення", inputs: Object.assign({ A1: "Таблиця множення" }, ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => ({ [COLS[i] + 2]: i, ["A" + (i + 2)]: i }))),
+    src: "B3", to: "J11", range: ["B3", "J11"], right: "=$A3*B$2",
+    exp: (c, r, v) => v("A" + r) * v(COLS[c] + 2),
+    task: "Заповни таблицю множення <b>однією</b> формулою. Введи її в <b>B3</b> і протягни до <b>J11</b> (одразу вправо й униз). Множники: стовпець A і рядок 2.",
+    hint: "Перший множник завжди в стовпці A (закріпи стовпець: $A3), другий — завжди в рядку 2 (закріпи рядок: B$2)." },
+  sport: { title: "Відхилення від рекорду", inputs: { A1: "Стрибки в довжину, см (умовні дані)", A3: "Учасник", B3: "Рекорд", C3: "Спроба 1", D3: "Спроба 2", E3: "Спроба 3", F3: "Відх. 1", G3: "Відх. 2", H3: "Відх. 3",
+      A4: "Олена", B4: 412, C4: 405, D4: 398, E4: 415, A5: "Андрій", B5: 455, C5: 450, D5: 457, E5: 444, A6: "Марія", B6: 390, C6: 384, D6: 391, E6: 388, A7: "Тарас", B7: 430, C7: 421, D7: 433, E7: 427 },
+    src: "F4", to: "H7", range: ["F4", "H7"], right: "=C4-$B4",
+    exp: (c, r, v) => v(COLS[c - 3] + r) - v("B" + r),
+    task: "Обчисли, на скільки кожна спроба відрізняється від особистого рекорду учасника. Введи формулу в <b>F4</b> і протягни до <b>H7</b>.",
+    hint: "Рекорд кожного учасника — у стовпці B, але в його власному рядку: закріпи лише стовпець ($B4)." },
+  free: { title: "Вільний аркуш", inputs: {}, src: "A1", to: "A5", range: null,
+    task: "Вільний аркуш: введи свої числа й формули, протягуй їх і досліджуй, як змінюються посилання. Перевірка в цьому режимі не виконується." }
+};
+
+/* ---------- посилання ---------- */
+const REF = /(\$?)([A-Ka-k])(\$?)(\d{1,2})(?![\d(])/g;
+function shiftFormula(f, dc, dr) {
+  let bad = false;
+  const out = f.replace(/("[^"]*")|([A-Za-z]{2,}\()|(\$?)([A-Ka-k])(\$?)(\d{1,2})(?![\d(A-Za-z])/g, (m, str, fn, d1, col, d2, row, off, all) => {
+    if (str || fn) return m;
+    const prev = all[off - 1]; if (prev && /[A-Za-z]/.test(prev)) return m;
+    let c = COLS.indexOf(col.toUpperCase()), r = +row;
+    if (!d1) c += dc; if (!d2) r += dr;
+    if (c < 0 || c >= NC || r < 1 || r > NR) { bad = true; return "#ПОСИЛ!"; }
+    return d1 + COLS[c] + d2 + r;
+  });
+  return bad ? null : out;
+}
+function refsOf(f) {
+  const res = []; f.replace(/("[^"]*")|([A-Za-z]{2,}\()|(\$?)([A-Ka-k])(\$?)(\d{1,2})(?::(\$?)([A-Ka-k])(\$?)(\d{1,2}))?(?![\d(A-Za-z])/g, (m, str, fn, d1, c1, d2, r1, e1, c2, e2, r2, off, all) => {
+    if (str || fn) return m; const prev = all[off - 1]; if (prev && /[A-Za-z]/.test(prev)) return m;
+    res.push({ text: m, c1: COLS.indexOf(c1.toUpperCase()), r1: +r1, c2: c2 ? COLS.indexOf(c2.toUpperCase()) : null, r2: r2 ? +r2 : null, abs: [!!d1, !!d2] }); return m; });
+  return res;
+}
+function kindOf(a) { return a[0] && a[1] ? "абсолютне" : (a[0] || a[1] ? "мішане" : "відносне"); }
+function cycleRef(s, pos) {
+  const re = /(\$?)([A-Ka-k])(\$?)(\d{1,2})/g; let m, best = null;
+  while ((m = re.exec(s))) { if (m.index <= pos) best = m; }
+  if (!best) return null;
+  const [all, d1, c, d2, r] = best; const order = ["", "$$", "R", "C"]; // A1, $A$1, A$1, $A1
+  const cur = d1 && d2 ? 1 : (!d1 && d2 ? 2 : (d1 && !d2 ? 3 : 0)); const nx = (cur + 1) % 4;
+  const rep = [c + r, "$" + c + "$" + r, c + "$" + r, "$" + c + r][nx];
+  return { s: s.slice(0, best.index) + rep + s.slice(best.index + all.length), pos: best.index + rep.length };
+}
+
+/* ---------- обчислення ---------- */
+function evalCell(k, stack) {
+  const raw = cells[k]; if (raw === undefined || raw === "") return 0;
+  if (typeof raw === "number") return raw;
+  if (raw[0] !== "=") { const n = num(raw); return n === null ? raw : n; }
+  if (stack.has(k)) throw "#ЦИКЛ!";
+  stack.add(k); try { return evalFormula(raw.slice(1), stack); } finally { stack.delete(k); }
+}
+function num(s) { s = String(s).trim().replace(",", "."); return /^-?\d+(\.\d+)?$/.test(s) ? +s : null; }
+function evalFormula(src, stack) {
+  const toks = []; let i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    let m;
+    if ((m = /^\d+([.,]\d+)?/.exec(src.slice(i)))) { toks.push({ t: "n", v: +m[0].replace(",", ".") }); i += m[0].length; continue; }
+    if ((m = /^\$?([A-Ka-k])\$?(\d{1,2})(?::\$?([A-Ka-k])\$?(\d{1,2}))?(?![\d(A-Za-z])/.exec(src.slice(i)))) { toks.push({ t: "r", c1: COLS.indexOf(m[1].toUpperCase()), r1: +m[2], c2: m[3] ? COLS.indexOf(m[3].toUpperCase()) : null, r2: m[4] ? +m[4] : null }); i += m[0].length; continue; }
+    if ((m = /^([A-Za-z]+)\s*\(/.exec(src.slice(i)))) { toks.push({ t: "f", v: m[1].toUpperCase() }); i += m[0].length; continue; }
+    if ("+-*/^();,".includes(ch)) { toks.push({ t: ch === "," ? ";" : ch }); i++; continue; }
+    if (ch === "#") throw "#ПОСИЛ!";
+    throw "#ПОМИЛКА";
+  }
+  let p = 0; const peek = () => toks[p] || {}, take = t => { if (peek().t !== t) throw "#ПОМИЛКА"; p++; };
+  const val = (c, r) => { const v = evalCell(key(c, r), stack); if (typeof v !== "number") throw "#ЗНАЧ!"; return v; };
+  function list() { const out = []; for (;;) { if (peek().t === "r" && toks[p].c2 !== null) { const q = toks[p++]; for (let c = Math.min(q.c1, q.c2); c <= Math.max(q.c1, q.c2); c++) for (let r = Math.min(q.r1, q.r2); r <= Math.max(q.r1, q.r2); r++) { const v = evalCell(key(c, r), stack); if (typeof v === "number" && cells[key(c, r)] !== undefined && cells[key(c, r)] !== "") out.push(v); } }
+    else out.push(expr()); if (peek().t === ";") { p++; continue; } break; } return out; }
+  function prim() {
+    const tk = peek();
+    if (tk.t === "n") { p++; return tk.v; }
+    if (tk.t === "r") { if (tk.c2 !== null) throw "#ЗНАЧ!"; p++; return val(tk.c1, tk.r1); }
+    if (tk.t === "(") { p++; const v = expr(); take(")"); return v; }
+    if (tk.t === "f") { p++; const a = list(); take(")"); const F = { SUM: x => x.reduce((s, y) => s + y, 0), MIN: x => Math.min(...x), MAX: x => Math.max(...x), AVERAGE: x => x.reduce((s, y) => s + y, 0) / x.length }[tk.v]; if (!F) throw "#ІМ’Я?"; if (!a.length && tk.v !== "SUM") throw "#ЗНАЧ!"; return F(a); }
+    throw "#ПОМИЛКА";
+  }
+  function unary() { if (peek().t === "-") { p++; return -unary(); } if (peek().t === "+") { p++; return unary(); } return prim(); }
+  function pow() { let v = unary(); while (peek().t === "^") { p++; v = Math.pow(v, unary()); } return v; }
+  function term() { let v = pow(); while (peek().t === "*" || peek().t === "/") { const o = toks[p++].t; const w = pow(); if (o === "/" && w === 0) throw "#ДІЛ/0!"; v = o === "*" ? v * w : v / w; } return v; }
+  function expr() { let v = term(); while (peek().t === "+" || peek().t === "-") { const o = toks[p++].t; const w = term(); v = o === "+" ? v + w : v - w; } return v; }
+  const v = expr(); if (p !== toks.length) throw "#ПОМИЛКА"; return v;
+}
+function value(k) { try { return evalCell(k, new Set()); } catch (e) { return { err: String(e) }; } }
+function fmt(v, k) {
+  if (v && v.err) return v.err;
+  if (typeof v !== "number") return String(v);
+  if (P && P.pct && P.pct.includes(k)) return (Math.round(v * 10000) / 100).toString().replace(".", ",") + "%";
+  const r = Math.round(v * 100) / 100; return (Number.isInteger(r) ? String(r) : r.toFixed(2)).replace(".", ",").replace("-", "−");
+}
+
+/* ---------- відображення ---------- */
+function render() {
+  const showF = $("#showF").checked; const [ac, ar] = act; const ak = key(ac, ar);
+  const rf = typeof cells[ak] === "string" && cells[ak][0] === "=" ? refsOf(cells[ak]) : [];
+  const refMap = {}; rf.forEach((q, i) => { const c2 = q.c2 === null ? q.c1 : q.c2, r2 = q.r2 === null ? q.r1 : q.r2;
+    for (let c = Math.min(q.c1, c2); c <= Math.max(q.c1, c2); c++) for (let r = Math.min(q.r1, r2); r <= Math.max(q.r1, r2); r++) if (c >= 0 && c < NC && r >= 1 && r <= NR) refMap[key(c, r)] = RC[i % RC.length]; });
+  let h = "<thead><tr><th class='rh'></th>" + [...COLS].map((c, i) => `<th scope="col" class="${i === ac ? "on" : ""}">${c}</th>`).join("") + "</tr></thead><tbody>";
+  for (let r = 1; r <= NR; r++) {
+    h += `<tr><th scope="row" class="rh ${r === ar ? "on" : ""}">${r}</th>`;
+    for (let c = 0; c < NC; c++) {
+      const k = key(c, r), raw = cells[k]; const isF = typeof raw === "string" && raw[0] === "=";
+      const v = raw === undefined ? "" : (isF && showF ? raw : fmt(value(k), k));
+      const cls = [];
+      if (P && P.inputs && k in P.inputs) cls.push("inp");
+      if (P && P.range && inRange(c, r)) cls.push("tgt");
+      if (raw !== undefined && typeof raw === "string" && !isF && num(raw) === null) cls.push("txt");
+      if (isF && showF) cls.push("f");
+      if (isF && value(k).err) cls.push("err");
+      if (marks[k]) cls.push(marks[k]);
+      if (c === ac && r === ar) cls.push("act");
+      const rs = refMap[k] ? ` data-ref="1" style="--rc:${refMap[k]}"` : "";
+      h += `<td data-k="${k}" tabindex="${c === ac && r === ar ? 0 : -1}" class="${cls.join(" ")}"${rs} aria-label="${k}: ${String(v).replace(/"/g, "&quot;")}">${esc(v)}</td>`;
+    }
+    h += "</tr>";
+  }
+  $("#sheet").innerHTML = h + "</tbody>";
+  $("#addr").textContent = ak;
+  if (document.activeElement !== $("#fin")) $("#fin").value = raw2s(cells[ak]);
+  $("#refinfo").innerHTML = rf.length ? "<ul style='padding-left:1.1rem;margin:4px 0'>" + rf.map((q, i) => `<li><span class="refs" style="color:${RC[i % RC.length]}">${q.text}</span> — ${q.c2 !== null ? "діапазон" : kindOf(q.abs) + " посилання"}</li>`).join("") + "</ul>" : "Активна клітинка не містить формули.";
+}
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const raw2s = v => v === undefined ? "" : (typeof v === "number" ? String(v).replace(".", ",") : v);
+function inRange(c, r) { const a = parseAddr(P.range[0]), b = parseAddr(P.range[1]); return c >= a[0] && c <= b[0] && r >= a[1] && r <= b[1]; }
+function fb(kind, html) { const e = $("#fb"); e.className = "fb " + kind; e.innerHTML = html; }
+
+function load(id) {
+  P = PRESETS[id]; cells = {}; marks = {};
+  for (const [k, v] of Object.entries(P.inputs)) cells[k] = v;
+  const s = parseAddr(P.src); act = [s[0], s[1]]; $("#to").value = P.to;
+  $("#task").innerHTML = `<b>${P.title}.</b> ${P.task}` + (P.hint ? `<details style="margin-top:6px"><summary>Підказка</summary>${P.hint}</details>` : "");
+  $("#check").disabled = !P.range;
+  fb("info", "Активна клітинка — <b>" + P.src + "</b>. Введи формулу в рядок формул і натисни Enter.");
+  render();
+}
+function commit() {
+  const k = key(act[0], act[1]); let s = $("#fin").value.trim(); marks = {};
+  if (s === "") delete cells[k];
+  else if (s[0] === "=") cells[k] = s.replace(/[a-k]\d/g, m => m.toUpperCase()).replace(/\$([a-k])/g, (m, c) => "$" + c.toUpperCase()).replace(/[a-z]+\(/gi, m => m.toUpperCase());
+  else { const n = num(s); cells[k] = n === null ? s : n; }
+  render();
+  const v = value(k);
+  if (v && v.err) fb("bad", `У клітинці ${k} помилка <b>${v.err}</b>. ${errText(v.err)}`);
+  else if (typeof cells[k] === "string" && cells[k][0] === "=") fb("info", `Формулу записано в ${k}. Тепер протягни її до <b>${$("#to").value.toUpperCase()}</b>.`);
+}
+function errText(e) { return { "#ЦИКЛ!": "Формула посилається сама на себе (циклічне посилання).", "#ЗНАЧ!": "У формулі використано текст замість числа.", "#ДІЛ/0!": "Ділення на нуль.", "#ІМ’Я?": "Невідома функція.", "#ПОСИЛ!": "Посилання вийшло за межі аркуша.", "#ПОМИЛКА": "Перевір запис формули: знаки, дужки, адреси латиницею." }[e] || ""; }
+function fill() {
+  const src = key(act[0], act[1]); const t = parseAddr($("#to").value); marks = {};
+  if (!t) { fb("bad", "Вкажи кінцеву клітинку, наприклад D8."); return; }
+  const raw = cells[src]; if (raw === undefined) { fb("bad", "Активна клітинка порожня — спершу введи формулу."); return; }
+  const c1 = Math.min(act[0], t[0]), c2 = Math.max(act[0], t[0]), r1 = Math.min(act[1], t[1]), r2 = Math.max(act[1], t[1]); let n = 0, out = 0;
+  for (let c = c1; c <= c2; c++) for (let r = r1; r <= r2; r++) {
+    if (c === act[0] && r === act[1]) continue;
+    if (typeof raw === "string" && raw[0] === "=") { const f = shiftFormula(raw, c - act[0], r - act[1]); if (f === null) { cells[key(c, r)] = "=#ПОСИЛ!"; out++; } else cells[key(c, r)] = f; }
+    else cells[key(c, r)] = raw;
+    n++;
+  }
+  render();
+  fb("info", `Скопійовано в ${n} клітинок (${key(c1, r1)}:${key(c2, r2)}). Клацни будь-яку з них — побачиш, як змінилась формула.${out ? " Деякі посилання вийшли за межі аркуша." : ""} Натисни «Перевірити».`);
+}
+function check() {
+  if (!P.range) return; marks = {};
+  const a = parseAddr(P.range[0]), b = parseAddr(P.range[1]); let bad = [], empty = 0, total = 0;
+  const v = k => { const x = value(k); return typeof x === "number" ? x : NaN; };
+  for (let c = a[0]; c <= b[0]; c++) for (let r = a[1]; r <= b[1]; r++) {
+    const k = key(c, r); total++;
+    if (cells[k] === undefined) { empty++; marks[k] = "wrong"; bad.push(k); continue; }
+    const got = value(k), want = P.exp(c, r, v);
+    const ok = typeof got === "number" && Math.abs(got - want) < 1e-9 && typeof cells[k] === "string" && cells[k][0] === "=";
+    marks[k] = ok ? "good" : "wrong"; if (!ok) bad.push(k);
+  }
+  render();
+  if (!bad.length) { fb("ok", `✔ Усі ${total} клітинок обчислено правильно! Формула ${cells[P.src]} у ${P.src} коректно копіюється.` + (P.pct ? " Зміни знижку в C1 — суми перерахуються автоматично." : "")); return true; }
+  if (empty === total) { fb("bad", "✘ Діапазон порожній. Введи формулу в " + P.src + " і протягни її."); return false; }
+  const k = bad[0], got = cells[k] || "";
+  const want = shiftFormula(P.right, parseAddr(k)[0] - parseAddr(P.src)[0], parseAddr(k)[1] - parseAddr(P.src)[1]);
+  let why = "";
+  if (typeof got === "string" && got[0] === "=") {
+    const gr = refsOf(got).map(x => x.text.replace(/\$/g, "")), wr = refsOf(want).map(x => x.text.replace(/\$/g, ""));
+    const moved = gr.filter(x => !wr.includes(x));
+    why = moved.length ? ` Наприклад, у <b>${k}</b> формула <code>${esc(got)}</code> посилається на <b>${moved.join(", ")}</b> — посилання «поїхало» разом із формулою. Яку частину адреси треба закріпити знаком $?` : ` Перевір формулу в <b>${k}</b>: <code>${esc(got)}</code>.`;
+  } else why = ` Клітинка ${k} не містить формули.`;
+  fb("bad", `✘ Неправильно: ${bad.length} з ${total} клітинок (позначено червоним).${why}`); return false;
+}
+
+/* ---------- події ---------- */
+$("#sheet").addEventListener("click", e => { const td = e.target.closest("td"); if (!td) return; const a = parseAddr(td.dataset.k); act = a; render(); $(`td[data-k="${td.dataset.k}"]`).focus(); });
+$("#sheet").addEventListener("dblclick", () => { $("#fin").focus(); });
+$("#sheet").addEventListener("keydown", e => {
+  const mv = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+  if (mv) { e.preventDefault(); act = [Math.max(0, Math.min(NC - 1, act[0] + mv[0])), Math.max(1, Math.min(NR, act[1] + mv[1]))]; render(); $(`td[data-k="${key(act[0], act[1])}"]`).focus(); }
+  else if (e.key === "Enter" || e.key === "F2") { e.preventDefault(); $("#fin").focus(); }
+  else if (e.key === "Delete") { delete cells[key(act[0], act[1])]; marks = {}; render(); $(`td[data-k="${key(act[0], act[1])}"]`).focus(); }
+  else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) { $("#fin").value = ""; $("#fin").focus(); }
+});
+$("#fin").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); commit(); }
+  if (e.key === "F4") { e.preventDefault(); doF4(); }
+  if (e.key === "Escape") { $("#fin").value = raw2s(cells[key(act[0], act[1])]); }
+});
+function doF4() { const inp = $("#fin"); const pos = inp.selectionStart == null ? inp.value.length : inp.selectionStart; const r = cycleRef(inp.value, Math.max(0, pos - 1)) || cycleRef(inp.value, inp.value.length); if (!r) { fb("info", "Постав курсор на адресу клітинки у формулі."); return; } inp.value = r.s; inp.focus(); inp.setSelectionRange(r.pos, r.pos); }
+$("#f4").onclick = doF4;
+$("#ok").onclick = commit;
+$("#fill").onclick = fill;
+$("#check").onclick = check;
+$("#showF").onchange = render;
+$("#preset").onchange = e => load(e.target.value);
+$("#reset").onclick = () => load($("#preset").value);
+$("#tBig").onclick = e => { const on = document.documentElement.classList.toggle("big"); e.target.setAttribute("aria-pressed", on); };
+$("#tCon").onclick = e => { const on = document.documentElement.classList.toggle("contrast"); e.target.setAttribute("aria-pressed", on); };
+window.SIM = { shiftFormula, cycleRef, value, cells: () => cells, load, check };
+load("disc");
+</script>
+</body>
+</html>

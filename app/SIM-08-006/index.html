@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор «Формульна лабораторія» · SIM-08-006 · Цифрова майстерня 8.05</title>
+<meta name="description" content="Навчальний симулятор для 8 класу: міні-табличний процесор із рядком формул, майстром функцій, автозаповненням, абсолютними посиланнями й місіями за завданнями Квесту 10 підручника.">
+<style>
+/* SIM-08-006. Навчальна модель табличного процесора. Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає. */
+:root{--c:#EA580C;--cd:#C2410C;--ct:#FFEDD5;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--warn:#B45309;--warnt:#FEF3C7;--focus:#2563EB;--sel:#2563EB}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#9A3412;--cd:#7C2D12}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1280px;margin:0 auto;padding:12px}
+.lay{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+@media (max-width:980px){.lay{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px;min-width:0}
+h2{font-size:1.02rem;margin:0 0 6px}h3{font-size:.95rem;margin:10px 0 4px;color:var(--cd)}
+.mlist{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.mbtn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:5px 9px;font-weight:700;cursor:pointer;font-size:.86rem}
+.mbtn[aria-current=true]{background:var(--c);color:#fff}.mbtn.done{border-color:var(--ok)}.mbtn.done::after{content:" ✓";color:var(--ok)}.mbtn[aria-current=true].done::after{color:#fff}
+.task{border-left:6px solid var(--c);background:var(--ct);border-radius:10px;padding:8px 10px;margin-bottom:8px}
+.task p{margin:2px 0}
+.fbar{display:flex;gap:6px;align-items:stretch;margin:6px 0;flex-wrap:wrap}
+#nbox{width:5.2rem;border:2px solid var(--line);border-radius:8px;padding:4px 6px;font-family:"Courier New","Liberation Mono",monospace;font-weight:700;text-align:center}
+.fx{display:flex;align-items:center;justify-content:center;font-style:italic;font-weight:700;color:var(--ink2);padding:0 4px}
+#fbar{flex:1 1 220px;min-width:0;border:2px solid var(--line);border-radius:8px;padding:5px 8px;font-family:"Courier New","Liberation Mono",monospace;font-size:1rem}
+#fbar:focus{border-color:var(--sel)}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0 6px}
+.btn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:5px 10px;font-weight:700;cursor:pointer}.btn.primary{background:var(--c);color:#fff}.btn:disabled{opacity:.5;cursor:default}
+.btn.sm{padding:3px 8px;font-size:.84rem}
+.tools input[type=number]{width:4.2rem;border:2px solid var(--line);border-radius:8px;padding:3px 4px}
+.wrap{overflow:auto;max-height:62vh;border:2px solid var(--line);border-radius:10px;background:#fff;-webkit-overflow-scrolling:touch}
+table.sh{border-collapse:collapse;table-layout:fixed;font-size:.9rem;user-select:none}
+table.sh th{background:#F1F5F9;color:var(--ink2);font-weight:700;border:1px solid var(--line);font-size:.78rem;padding:2px;position:sticky;top:0;z-index:2}
+table.sh th.rh{position:sticky;left:0;z-index:1;width:2.4rem;min-width:2.4rem}
+table.sh thead th.rh{z-index:3}
+table.sh td{border:1px solid #E2E8F0;height:1.75rem;padding:0 4px;white-space:nowrap;overflow:visible;position:relative;cursor:cell}
+table.sh td.num{text-align:right}table.sh td.cen{text-align:center}
+table.sh td.b{font-weight:700}table.sh td.hd{background:var(--cd);color:#fff;font-weight:700;text-align:center;white-space:normal;line-height:1.1;font-size:.8rem}
+table.sh td.y{background:#FEF3C7}
+table.sh td.err{color:var(--bad);font-weight:700}
+table.sh td.insel{background:#DBEAFE}
+table.sh td.cur{outline:3px solid var(--sel);outline-offset:-2px;z-index:1}
+table.sh td.ref{outline:2px dashed #7C3AED;outline-offset:-2px}
+table.sh td.good{box-shadow:inset 0 0 0 3px var(--ok)}table.sh td.wrong{box-shadow:inset 0 0 0 3px var(--bad)}
+.hdl{position:absolute;right:-5px;bottom:-5px;width:10px;height:10px;background:var(--sel);border:2px solid #fff;cursor:ns-resize;z-index:4;touch-action:none}
+.fb{border-radius:10px;padding:7px 10px;margin-top:8px;min-height:2.4rem}
+.fb.ok{background:var(--okt);border:2px solid var(--ok);color:#14532D}.fb.bad{background:var(--badt);border:2px solid var(--bad);color:#7F1D1D}.fb.info{background:#F1F5F9;border:2px solid var(--line)}.fb.warn{background:var(--warnt);border:2px solid var(--warn);color:#78350F}
+.fn{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 6px;margin:3px 0;cursor:pointer;font-size:.84rem}
+.fn code{font-family:"Courier New","Liberation Mono",monospace;font-weight:700;color:var(--cd)}
+.fn small{display:block;color:var(--ink2)}
+#fcat{width:100%;border:2px solid var(--line);border-radius:8px;padding:4px}
+.note{font-size:.86rem;color:var(--ink2)}
+.kbd{font-family:"Courier New",monospace;border:1px solid var(--line);border-radius:5px;padding:0 4px;background:#F8FAFC}
+footer{max-width:1280px;margin:0 auto;padding:6px 12px 20px;font-size:.8rem;color:var(--ink2)}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/SIM-08-006.html">← Про ресурс</a><a href="../../m/DM-08-005.html">Майстерня 8.05</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header>
+  <span class="badge">SIM-08-006</span>
+  <h1>Формульна лабораторія · Цифрова майстерня 8.05</h1>
+  <button class="tbtn" id="tBig" aria-pressed="false">A+ Великий шрифт</button>
+  <button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button>
+</header>
+<main>
+  <div class="mlist" id="mlist" role="toolbar" aria-label="Місії"></div>
+  <div class="lay">
+    <section class="panel" aria-label="Таблиця">
+      <div class="task" id="task"></div>
+      <div class="fbar">
+        <input id="nbox" aria-label="Поле імені: адреса клітинки" value="A1">
+        <span class="fx" aria-hidden="true">ƒx</span>
+        <input id="fbar" aria-label="Рядок формул" autocomplete="off" spellcheck="false" placeholder="Обери клітинку й введи число, текст або формулу (=…)">
+        <button class="btn sm primary" id="ok" title="Enter">✔ Увести</button>
+      </div>
+      <div class="tools">
+        <button class="btn sm" id="abs" title="F4">$ Абсолютне</button>
+        <button class="btn sm" id="fill" title="Ctrl+D">⬇ Заповнити вниз</button>
+        <label class="note">до рядка <input type="number" id="frow" min="1" value="15" aria-label="Заповнити до рядка"></label>
+        <button class="btn sm" id="fillTo">⬇ До рядка</button>
+        <button class="btn sm" id="del" title="Delete">⌫ Очистити</button>
+        <button class="btn sm" id="undo" title="Ctrl+Z">↶ Скасувати</button>
+      </div>
+      <div class="wrap" id="wrap"><table class="sh" id="sh"></table></div>
+      <div class="tools">
+        <button class="btn primary" id="check">Перевірити місію</button>
+        <button class="btn" id="hint">💡 Підказка</button>
+        <button class="btn" id="reset">⟲ Почати місію знову</button>
+        <button class="btn sm" id="sample" title="Для демонстрації на уроці">Зразок (для вчителя)</button>
+      </div>
+      <div class="fb info" id="fb" role="status" aria-live="polite">Обери клітинку, введи формулу в рядку формул і натисни Enter.</div>
+    </section>
+    <aside class="panel" aria-label="Майстер функцій">
+      <h2>Майстер функцій</h2>
+      <select id="fcat" aria-label="Категорія функцій"></select>
+      <div id="flist"></div>
+      <h3>Як працювати</h3>
+      <p class="note">• Клацни клітинку → введи <b>=</b> і формулу → <span class="kbd">Enter</span>.<br>• Під час уведення формули клацни або протягни по клітинках — адреса чи діапазон вставиться сам.<br>• <span class="kbd">F4</span> — додати знаки $ до посилання біля курсора.<br>• Протягни синій квадратик униз або натисни «Заповнити вниз», щоб скопіювати формулу.<br>• Аргументи розділяй <b>;</b> (як у підручнику), десяткові дроби — з комою: <b>9,8</b>.</p>
+      <h3>Помилки</h3>
+      <p class="note"><b>#DIV/0!</b> — ділення на нуль; <b>#NAME?</b> — невідома функція або текст без лапок; <b>#VALUE!</b> — у дії з числами трапився текст; <b>#N/A</b> — значення не знайдено; <b>Err:508</b> — непарні дужки; <b>Err:522</b> — формула посилається сама на себе; <b>Err:502</b> — неприпустимий аргумент (наприклад, корінь з від’ємного числа).</p>
+    </aside>
+  </div>
+</main>
+<footer>SIM-08-006 · Навчальна модель табличного процесора: підтримує вбудовані функції Квесту 10 (с. 76–86). Відповіді місій звірено з перерахунком у LibreOffice Calc. Автономний файл: працює без інтернету, нічого не зберігає й не надсилає. Дані вигадані. · «Цифрова майстерня вчителя інформатики», 2026–2027.</footer>
+<script>
+"use strict";
+const DATA = {"missions": [{"n": 1, "kind": "kluby", "short": "Гуртки", "title": "Скільки учнів у гуртках?", "src": "Квест 10, завдання 1, с. 78", "text": "Обчисли в D3:D5 кількість учнів кожного гуртка, а в рядку 6 — скільки всього хлопців, дівчат і учнів. Використай функцію <b>SUM</b>.", "need": ["SUM"], "hints": ["Формула в D3 додає хлопців і дівчат гуртка «Легка атлетика»: діапазон B3:C3.", "У B6 додай увесь стовпчик B3:B5. Скопіюй формулу вправо або введи аналогічні.", "Зразок для D3: <code>=SUM(B3:C3)</code>"], "rows": 7, "cols": 4, "widths": [18.0, 10.0, 10.0, 10.0], "cells": {"A1": {"raw": "Гуртки 8–9 класів (завдання 1, с. 78)", "b": 1}, "A2": {"raw": "Гурток", "hd": 1}, "B2": {"raw": "Хлопці", "hd": 1}, "C2": {"raw": "Дівчата", "hd": 1}, "D2": {"raw": "Разом", "hd": 1}, "A3": {"raw": "Легка атлетика"}, "B3": {"raw": 14}, "C3": {"raw": 9}, "D3": {"y": 1}, "A4": {"raw": "Музика"}, "B4": {"raw": 6}, "C4": {"raw": 15}, "D4": {"y": 1}, "A5": {"raw": "Шахи"}, "B5": {"raw": 11}, "C5": {"raw": 7}, "D5": {"y": 1}, "A6": {"raw": "Усього"}, "B6": {"y": 1}, "C6": {"y": 1}, "D6": {"y": 1}}, "targets": ["D3", "D4", "D5", "B6", "C6", "D6"], "expect": {"D3": 23, "D4": 21, "D5": 18, "B6": 31, "C6": 31, "D6": 62}, "sample": {"D3": "=SUM(B3:C3)", "D4": "=SUM(B4:C4)", "D5": "=SUM(B5:C5)", "B6": "=SUM(B3:B5)", "C6": "=SUM(C3:C5)", "D6": "=SUM(D3:D5)"}, "fillRow": 6, "start": "Жовті клітинки чекають на формули. Клацни першу з них."}, {"n": 2, "kind": "kvity", "short": "Квіти", "title": "Квіткова крамниця", "src": "Квест 10, завдання 2, с. 80", "text": "Скільки квітів кожного виду залишиться після того, як з них складуть букети? Обчисли залишок у E3:E18 функцією <b>MOD</b>, а в E19 — скільки квітів залишилося разом.", "need": ["MOD", "SUM"], "hints": ["Залишок від ділення кількості квітів на кількість у букеті — це MOD(ділене; дільник).", "Введи формулу в E3 і протягни синій квадратик до E18.", "Зразок для E3: <code>=MOD(C3;D3)</code>"], "rows": 20, "cols": 5, "widths": [5.0, 18.0, 11.0, 10.0, 10.0], "cells": {"A1": {"raw": "Квіткова крамниця (завдання 2, с. 80)", "b": 1}, "A2": {"raw": "№", "hd": 1}, "B2": {"raw": "Квіти", "hd": 1}, "C2": {"raw": "Кількість", "hd": 1}, "D2": {"raw": "У букеті", "hd": 1}, "E2": {"raw": "Залишок", "hd": 1}, "A3": {"raw": 1}, "B3": {"raw": "Троянди червоні"}, "C3": {"raw": 125}, "D3": {"raw": 7}, "E3": {"y": 1}, "A4": {"raw": 2}, "B4": {"raw": "Троянди білі"}, "C4": {"raw": 98}, "D4": {"raw": 5}, "E4": {"y": 1}, "A5": {"raw": 3}, "B5": {"raw": "Тюльпани"}, "C5": {"raw": 140}, "D5": {"raw": 9}, "E5": {"y": 1}, "A6": {"raw": 4}, "B6": {"raw": "Хризантеми"}, "C6": {"raw": 77}, "D6": {"raw": 5}, "E6": {"y": 1}, "A7": {"raw": 5}, "B7": {"raw": "Лілії"}, "C7": {"raw": 52}, "D7": {"raw": 3}, "E7": {"y": 1}, "A8": {"raw": 6}, "B8": {"raw": "Півонії"}, "C8": {"raw": 63}, "D8": {"raw": 5}, "E8": {"y": 1}, "A9": {"raw": 7}, "B9": {"raw": "Гербери"}, "C9": {"raw": 90}, "D9": {"raw": 7}, "E9": {"y": 1}, "A10": {"raw": 8}, "B10": {"raw": "Ромашки"}, "C10": {"raw": 156}, "D10": {"raw": 11}, "E10": {"y": 1}, "A11": {"raw": 9}, "B11": {"raw": "Іриси"}, "C11": {"raw": 45}, "D11": {"raw": 4}, "E11": {"y": 1}, "A12": {"raw": 10}, "B12": {"raw": "Гвоздики"}, "C12": {"raw": 110}, "D12": {"raw": 9}, "E12": {"y": 1}, "A13": {"raw": 11}, "B13": {"raw": "Соняшники"}, "C13": {"raw": 38}, "D13": {"raw": 3}, "E13": {"y": 1}, "A14": {"raw": 12}, "B14": {"raw": "Нарциси"}, "C14": {"raw": 84}, "D14": {"raw": 9}, "E14": {"y": 1}, "A15": {"raw": 13}, "B15": {"raw": "Фрезії"}, "C15": {"raw": 67}, "D15": {"raw": 7}, "E15": {"y": 1}, "A16": {"raw": 14}, "B16": {"raw": "Альстромерії"}, "C16": {"raw": 95}, "D16": {"raw": 7}, "E16": {"y": 1}, "A17": {"raw": 15}, "B17": {"raw": "Еустоми"}, "C17": {"raw": 58}, "D17": {"raw": 5}, "E17": {"y": 1}, "A18": {"raw": 16}, "B18": {"raw": "Волошки"}, "C18": {"raw": 120}, "D18": {"raw": 13}, "E18": {"y": 1}, "B19": {"raw": "Разом залишок"}, "E19": {"y": 1}}, "targets": ["E3", "E4", "E5", "E6", "E7", "E8", "E9", "E10", "E11", "E12", "E13", "E14", "E15", "E16", "E17", "E18", "E19"], "expect": {"E3": 6, "E4": 3, "E5": 5, "E6": 2, "E7": 1, "E8": 3, "E9": 6, "E10": 2, "E11": 1, "E12": 2, "E13": 2, "E14": 3, "E15": 4, "E16": 4, "E17": 3, "E18": 3, "E19": 50}, "sample": {"E3": "=MOD(C3;D3)", "E4": "=MOD(C4;D4)", "E5": "=MOD(C5;D5)", "E6": "=MOD(C6;D6)", "E7": "=MOD(C7;D7)", "E8": "=MOD(C8;D8)", "E9": "=MOD(C9;D9)", "E10": "=MOD(C10;D10)", "E11": "=MOD(C11;D11)", "E12": "=MOD(C12;D12)", "E13": "=MOD(C13;D13)", "E14": "=MOD(C14;D14)", "E15": "=MOD(C15;D15)", "E16": "=MOD(C16;D16)", "E17": "=MOD(C17;D17)", "E18": "=MOD(C18;D18)", "E19": "=SUM(E3:E18)"}, "fillRow": 19, "start": "Жовті клітинки чекають на формули. Клацни першу з них."}, {"n": 3, "kind": "olimp", "short": "Олімпіада", "title": "Результати олімпіади", "src": "Квест 10, завдання 6, с. 81", "text": "Розстав місця учасників у C3:C14: найбільша кількість балів — 1 місце. Формулу введи в C3 і скопіюй униз.", "need": ["RANK", "$"], "hints": ["RANK(число; діапазон; 0) — 0 означає, що найбільше число отримує місце 1.", "Після копіювання діапазон не повинен зсуватися: зроби його абсолютним (F4).", "Зразок для C3: <code>=RANK(B3;$B$3:$B$14;0)</code>"], "rows": 15, "cols": 3, "widths": [14.0, 8.0, 8.0], "cells": {"A1": {"raw": "Результати олімпіади (завдання 6, с. 81)", "b": 1}, "A2": {"raw": "Учасник", "hd": 1}, "B2": {"raw": "Бали", "hd": 1}, "C2": {"raw": "Місце", "hd": 1}, "A3": {"raw": "Учасник 1"}, "B3": {"raw": 47}, "C3": {"y": 1}, "A4": {"raw": "Учасник 2"}, "B4": {"raw": 62}, "C4": {"y": 1}, "A5": {"raw": "Учасник 3"}, "B5": {"raw": 55}, "C5": {"y": 1}, "A6": {"raw": "Учасник 4"}, "B6": {"raw": 71}, "C6": {"y": 1}, "A7": {"raw": "Учасник 5"}, "B7": {"raw": 38}, "C7": {"y": 1}, "A8": {"raw": "Учасник 6"}, "B8": {"raw": 62}, "C8": {"y": 1}, "A9": {"raw": "Учасник 7"}, "B9": {"raw": 80}, "C9": {"y": 1}, "A10": {"raw": "Учасник 8"}, "B10": {"raw": 44}, "C10": {"y": 1}, "A11": {"raw": "Учасник 9"}, "B11": {"raw": 69}, "C11": {"y": 1}, "A12": {"raw": "Учасник 10"}, "B12": {"raw": 51}, "C12": {"y": 1}, "A13": {"raw": "Учасник 11"}, "B13": {"raw": 73}, "C13": {"y": 1}, "A14": {"raw": "Учасник 12"}, "B14": {"raw": 58}, "C14": {"y": 1}}, "targets": ["C3", "C4", "C5", "C6", "C7", "C8", "C9", "C10", "C11", "C12", "C13", "C14"], "expect": {"C3": 10, "C4": 5, "C5": 8, "C6": 3, "C7": 12, "C8": 5, "C9": 1, "C10": 11, "C11": 4, "C12": 9, "C13": 2, "C14": 7}, "sample": {"C3": "=RANK(B3;$B$3:$B$14;0)", "C4": "=RANK(B4;$B$3:$B$14;0)", "C5": "=RANK(B5;$B$3:$B$14;0)", "C6": "=RANK(B6;$B$3:$B$14;0)", "C7": "=RANK(B7;$B$3:$B$14;0)", "C8": "=RANK(B8;$B$3:$B$14;0)", "C9": "=RANK(B9;$B$3:$B$14;0)", "C10": "=RANK(B10;$B$3:$B$14;0)", "C11": "=RANK(B11;$B$3:$B$14;0)", "C12": "=RANK(B12;$B$3:$B$14;0)", "C13": "=RANK(B13;$B$3:$B$14;0)", "C14": "=RANK(B14;$B$3:$B$14;0)"}, "fillRow": 14, "start": "Жовті клітинки чекають на формули. Клацни першу з них."}, {"n": 4, "kind": "zrist", "short": "Зріст", "title": "Маркування парт", "src": "Квест 10, завдання 7, с. 84", "text": "Якщо зріст учня не більший за 160 см — маркування «Червоне», інакше — «Зелене». Заповни C3:C7 функцією <b>IF</b>.", "need": ["IF"], "hints": ["IF(логічний вираз; значення, якщо істина; значення, якщо хибність). Текст — у лапках.", "Зразок для C3: <code>=IF(B3&lt;=160;\"Червоне\";\"Зелене\")</code>"], "rows": 8, "cols": 3, "widths": [18.0, 11.0, 18.0], "cells": {"A1": {"raw": "Зріст і маркування парт (завдання 7, с. 84)", "b": 1}, "A2": {"raw": "Учень / учениця", "hd": 1}, "B2": {"raw": "Зріст, см", "hd": 1}, "C2": {"raw": "Маркування парти", "hd": 1}, "A3": {"raw": "Оксана"}, "B3": {"raw": 158}, "C3": {"y": 1}, "A4": {"raw": "Петро"}, "B4": {"raw": 167}, "C4": {"y": 1}, "A5": {"raw": "Марія"}, "B5": {"raw": 160}, "C5": {"y": 1}, "A6": {"raw": "Тарас"}, "B6": {"raw": 172}, "C6": {"y": 1}, "A7": {"raw": "Соломія"}, "B7": {"raw": 155}, "C7": {"y": 1}}, "targets": ["C3", "C4", "C5", "C6", "C7"], "expect": {"C3": "Червоне", "C4": "Зелене", "C5": "Червоне", "C6": "Зелене", "C7": "Червоне"}, "sample": {"C3": "=IF(B3<=160;\"Червоне\";\"Зелене\")", "C4": "=IF(B4<=160;\"Червоне\";\"Зелене\")", "C5": "=IF(B5<=160;\"Червоне\";\"Зелене\")", "C6": "=IF(B6<=160;\"Червоне\";\"Зелене\")", "C7": "=IF(B7<=160;\"Червоне\";\"Зелене\")"}, "fillRow": 7, "start": "Жовті клітинки чекають на формули. Клацни першу з них."}, {"n": 5, "kind": "vidviduvannia", "short": "Відвідування", "title": "Відвідування гуртка", "src": "Квест 10, завдання 6, с. 80", "text": "Скільки учнів відвідали гурток більше разів, ніж указано в клітинці B12? Обчисли в B13 функцією <b>COUNTIF</b>.", "need": ["COUNTIF"], "hints": ["COUNTIF(діапазон; критерій). Критерій «більше за B12» записують як \">\"&B12.", "Зразок для B13: <code>=COUNTIF(B3:B10;\"&gt;\"&amp;B12)</code>"], "rows": 14, "cols": 2, "widths": [18.0, 13.0], "cells": {"A1": {"raw": "Відвідування гуртка (завдання 6, с. 80)", "b": 1}, "A2": {"raw": "Учень / учениця", "hd": 1}, "B2": {"raw": "Відвідувань", "hd": 1}, "A3": {"raw": "Олег"}, "B3": {"raw": 9}, "A4": {"raw": "Мирослава"}, "B4": {"raw": 12}, "A5": {"raw": "Тимур"}, "B5": {"raw": 5}, "A6": {"raw": "Зоряна"}, "B6": {"raw": 11}, "A7": {"raw": "Арсен"}, "B7": {"raw": 7}, "A8": {"raw": "Вероніка"}, "B8": {"raw": 13}, "A9": {"raw": "Роман"}, "B9": {"raw": 10}, "A10": {"raw": "Яна"}, "B10": {"raw": 4}, "A12": {"raw": "Поріг"}, "B12": {"raw": 8}, "A13": {"raw": "Більше порогу"}, "B13": {"y": 1}}, "targets": ["B13"], "expect": {"B13": 5}, "sample": {"B13": "=COUNTIF(B3:B10;\">\"&B12)"}, "fillRow": 13, "start": "Жовті клітинки чекають на формули. Клацни першу з них."}, {"n": 6, "kind": "rivniannia", "short": "Рівняння", "title": "Лінійне рівняння ax = b", "src": "Квест 10, завдання 9, с. 85–86", "text": "У D4:D7 виведи розв’язок рівняння або повідомлення «Безліч розв’язків» (a = 0 і b = 0) чи «Жодного розв’язку» (a = 0, b ≠ 0). Потрібні <b>IF</b> і <b>AND</b>.", "need": ["IF", "AND"], "hints": ["Два вкладені IF: перший перевіряє AND(A4=0;B4=0), другий — AND(A4=0;B4<>0).", "Якщо a ≠ 0, розв’язок x = B4/A4.", "Зразок для D4: <code>=IF(AND(A4=0;B4=0);\"Безліч розв’язків\";IF(AND(A4=0;B4&lt;&gt;0);\"Жодного розв’язку\";B4/A4))</code>"], "rows": 8, "cols": 4, "widths": [8.0, 8.0, 4.0, 22.0], "cells": {"A1": {"raw": "Лінійне рівняння ax = b (завдання 9, с. 85–86)", "b": 1}, "A2": {"raw": "Змінюй коефіцієнти в жовтих клітинках A і B."}, "A3": {"raw": "a", "hd": 1}, "B3": {"raw": "b", "hd": 1}, "C3": {"raw": "", "hd": 1}, "D3": {"raw": "Розв’язок x", "hd": 1}, "A4": {"raw": 2}, "B4": {"raw": 8}, "D4": {"y": 1}, "A5": {"raw": 0}, "B5": {"raw": 5}, "D5": {"y": 1}, "A6": {"raw": 0}, "B6": {"raw": 0}, "D6": {"y": 1}, "A7": {"raw": -4}, "B7": {"raw": 6}, "D7": {"y": 1}}, "targets": ["D4", "D5", "D6", "D7"], "expect": {"D4": 4, "D5": "Жодного розв’язку", "D6": "Безліч розв’язків", "D7": -1.5}, "sample": {"D4": "=IF(AND(A4=0;B4=0);\"Безліч розв’язків\";IF(AND(A4=0;B4<>0);\"Жодного розв’язку\";B4/A4))", "D5": "=IF(AND(A5=0;B5=0);\"Безліч розв’язків\";IF(AND(A5=0;B5<>0);\"Жодного розв’язку\";B5/A5))", "D6": "=IF(AND(A6=0;B6=0);\"Безліч розв’язків\";IF(AND(A6=0;B6<>0);\"Жодного розв’язку\";B6/A6))", "D7": "=IF(AND(A7=0;B7=0);\"Безліч розв’язків\";IF(AND(A7=0;B7<>0);\"Жодного розв’язку\";B7/A7))"}, "fillRow": 7, "start": "Жовті клітинки чекають на формули. Клацни першу з них."}, {"n": 7, "kind": "trykutnyk", "short": "Трикутник", "title": "Чи існує трикутник?", "src": "Квест 10, завдання 11, с. 86", "text": "У D3:D7 визнач, чи існує трикутник («так»/«ні»), а в E3:E7 — чи він рівнобедрений («так»/«ні»; якщо трикутника немає — «—»).", "need": ["IF", "AND", "OR"], "hints": ["Трикутник існує, якщо кожна сума двох сторін більша за третю — три умови в AND.", "Рівнобедрений: хоча б дві сторони рівні — OR(A3=B3;B3=C3;A3=C3).", "Зразок для D3: <code>=IF(AND(A3+B3&gt;C3;A3+C3&gt;B3;B3+C3&gt;A3);\"так\";\"ні\")</code>"], "rows": 8, "cols": 5, "widths": [7.0, 7.0, 7.0, 10.0, 16.0], "cells": {"A1": {"raw": "Трикутник (завдання 11, с. 86)", "b": 1}, "A2": {"raw": "a", "hd": 1}, "B2": {"raw": "b", "hd": 1}, "C2": {"raw": "c", "hd": 1}, "D2": {"raw": "Існує?", "hd": 1}, "E2": {"raw": "Рівнобедрений?", "hd": 1}, "A3": {"raw": 5}, "B3": {"raw": 5}, "C3": {"raw": 8}, "D3": {"y": 1}, "E3": {"y": 1}, "A4": {"raw": 3}, "B4": {"raw": 4}, "C4": {"raw": 5}, "D4": {"y": 1}, "E4": {"y": 1}, "A5": {"raw": 7}, "B5": {"raw": 7}, "C5": {"raw": 7}, "D5": {"y": 1}, "E5": {"y": 1}, "A6": {"raw": 2}, "B6": {"raw": 3}, "C6": {"raw": 9}, "D6": {"y": 1}, "E6": {"y": 1}, "A7": {"raw": 6}, "B7": {"raw": 4}, "C7": {"raw": 6}, "D7": {"y": 1}, "E7": {"y": 1}}, "targets": ["D3", "E3", "D4", "E4", "D5", "E5", "D6", "E6", "D7", "E7"], "expect": {"D3": "так", "E3": "так", "D4": "так", "E4": "ні", "D5": "так", "E5": "так", "D6": "ні", "E6": "—", "D7": "так", "E7": "так"}, "sample": {"D3": "=IF(AND(A3+B3>C3;A3+C3>B3;B3+C3>A3);\"так\";\"ні\")", "E3": "=IF(D3=\"ні\";\"—\";IF(OR(A3=B3;B3=C3;A3=C3);\"так\";\"ні\"))", "D4": "=IF(AND(A4+B4>C4;A4+C4>B4;B4+C4>A4);\"так\";\"ні\")", "E4": "=IF(D4=\"ні\";\"—\";IF(OR(A4=B4;B4=C4;A4=C4);\"так\";\"ні\"))", "D5": "=IF(AND(A5+B5>C5;A5+C5>B5;B5+C5>A5);\"так\";\"ні\")", "E5": "=IF(D5=\"ні\";\"—\";IF(OR(A5=B5;B5=C5;A5=C5);\"так\";\"ні\"))", "D6": "=IF(AND(A6+B6>C6;A6+C6>B6;B6+C6>A6);\"так\";\"ні\")", "E6": "=IF(D6=\"ні\";\"—\";IF(OR(A6=B6;B6=C6;A6=C6);\"так\";\"ні\"))", "D7": "=IF(AND(A7+B7>C7;A7+C7>B7;B7+C7>A7);\"так\";\"ні\")", "E7": "=IF(D7=\"ні\";\"—\";IF(OR(A7=B7;B7=C7;A7=C7);\"так\";\"ні\"))"}, "fillRow": 7, "start": "Жовті клітинки чекають на формули. Клацни першу з них."}, {"n": 8, "kind": "stat1", "short": "Середній бал", "title": "Статистика класу: середній бал і рейтинг", "src": "PW-08-004", "text": "Обчисли середній бал кожного учня в H4:H15 (округли до десятих) і місце в рейтингу в I4:I15.", "need": ["ROUND", "AVERAGE", "RANK"], "hints": ["Вкладена формула: спершу AVERAGE(C4:G4), потім ROUND(…; 1).", "Для рейтингу: RANK(H4; $H$4:$H$15; 0) і автозаповнення.", "Зразок для H4: <code>=ROUND(AVERAGE(C4:G4);1)</code>"], "rows": 24, "cols": 11, "widths": [5.0, 28.0, 13.0, 13.0, 13.0, 11.0, 13.0, 10.0, 8.0, 18.0, 12.0], "cells": {"A1": {"raw": "Статистика класу (PW-08-004)", "b": 1}, "A2": {"raw": "Дані вигадані. Жовті клітинки заповни формулами (див. аркуш «Завдання»)."}, "A3": {"raw": "№", "hd": 1}, "B3": {"raw": "Учень", "hd": 1}, "C3": {"raw": "Українська мова", "hd": 1}, "D3": {"raw": "Математика", "hd": 1}, "E3": {"raw": "Інформатика", "hd": 1}, "F3": {"raw": "Історія", "hd": 1}, "G3": {"raw": "Англійська мова", "hd": 1}, "H3": {"raw": "Середній бал", "hd": 1}, "I3": {"raw": "Місце", "hd": 1}, "J3": {"raw": "Рівень", "hd": 1}, "K3": {"raw": "Олімпіада", "hd": 1}, "A4": {"raw": 1}, "B4": {"raw": "Андрій К."}, "C4": {"raw": 10}, "D4": {"raw": 9}, "E4": {"raw": 11}, "F4": {"raw": 10}, "G4": {"raw": 9}, "H4": {"y": 1}, "I4": {"y": 1}, "J4": {}, "K4": {}, "A5": {"raw": 2}, "B5": {"raw": "Богдана С."}, "C5": {"raw": 12}, "D5": {"raw": 11}, "E5": {"raw": 12}, "F5": {"raw": 12}, "G5": {"raw": 11}, "H5": {"y": 1}, "I5": {"y": 1}, "J5": {}, "K5": {}, "A6": {"raw": 3}, "B6": {"raw": "Віктор Л."}, "C6": {"raw": 10}, "D6": {"raw": 8}, "E6": {"raw": 9}, "F6": {"raw": 6}, "G6": {"raw": 8}, "H6": {"y": 1}, "I6": {"y": 1}, "J6": {}, "K6": {}, "A7": {"raw": 4}, "B7": {"raw": "Галина М."}, "C7": {"raw": 9}, "D7": {"raw": 10}, "E7": {"raw": 10}, "F7": {"raw": 11}, "G7": {"raw": 12}, "H7": {"y": 1}, "I7": {"y": 1}, "J7": {}, "K7": {}, "A8": {"raw": 5}, "B8": {"raw": "Данило П."}, "C8": {"raw": 8}, "D8": {"raw": 7}, "E8": {"raw": 11}, "F8": {"raw": 9}, "G8": {"raw": 7}, "H8": {"y": 1}, "I8": {"y": 1}, "J8": {}, "K8": {}, "A9": {"raw": 6}, "B9": {"raw": "Єва Р."}, "C9": {"raw": 11}, "D9": {"raw": 12}, "E9": {"raw": 11}, "F9": {"raw": 10}, "G9": {"raw": 12}, "H9": {"y": 1}, "I9": {"y": 1}, "J9": {}, "K9": {}, "A10": {"raw": 7}, "B10": {"raw": "Захар Т."}, "C10": {"raw": 6}, "D10": {"raw": 9}, "E10": {"raw": 8}, "F10": {"raw": 7}, "G10": {"raw": 6}, "H10": {"y": 1}, "I10": {"y": 1}, "J10": {}, "K10": {}, "A11": {"raw": 8}, "B11": {"raw": "Ірина Ф."}, "C11": {"raw": 12}, "D11": {"raw": 10}, "E11": {"raw": 11}, "F11": {"raw": 12}, "G11": {"raw": 12}, "H11": {"y": 1}, "I11": {"y": 1}, "J11": {}, "K11": {}, "A12": {"raw": 9}, "B12": {"raw": "Кирило Х."}, "C12": {"raw": 9}, "D12": {"raw": 11}, "E12": {"raw": 12}, "F12": {"raw": 8}, "G12": {"raw": 9}, "H12": {"y": 1}, "I12": {"y": 1}, "J12": {}, "K12": {}, "A13": {"raw": 10}, "B13": {"raw": "Леся Ц."}, "C13": {"raw": 10}, "D13": {"raw": 10}, "E13": {"raw": 9}, "F13": {"raw": 11}, "G13": {"raw": 10}, "H13": {"y": 1}, "I13": {"y": 1}, "J13": {}, "K13": {}, "A14": {"raw": 11}, "B14": {"raw": "Максим Ч."}, "C14": {"raw": 5}, "D14": {"raw": 7}, "E14": {"raw": 10}, "F14": {"raw": 6}, "G14": {"raw": 7}, "H14": {"y": 1}, "I14": {"y": 1}, "J14": {}, "K14": {}, "A15": {"raw": 12}, "B15": {"raw": "Ніна Ш."}, "C15": {"raw": 11}, "D15": {"raw": 10}, "E15": {"raw": 10}, "F15": {"raw": 12}, "G15": {"raw": 11}, "H15": {"y": 1}, "I15": {"y": 1}, "J15": {}, "K15": {}, "B17": {"raw": "Найвища оцінка (MAX)", "b": 1}, "C17": {}, "D17": {}, "E17": {}, "F17": {}, "G17": {}, "H17": {}, "J17": {"raw": "Запрошено:", "b": 1}, "K17": {}, "B18": {"raw": "Найнижча оцінка (MIN)", "b": 1}, "C18": {}, "D18": {}, "E18": {}, "F18": {}, "G18": {}, "H18": {}, "B19": {"raw": "Середня оцінка (AVERAGE)", "b": 1}, "C19": {}, "D19": {}, "E19": {}, "F19": {}, "G19": {}, "H19": {}, "B20": {"raw": "Кількість 12 (COUNTIF)", "b": 1}, "C20": {}, "D20": {}, "E20": {}, "F20": {}, "G20": {}, "B21": {"raw": "Кількість ≥ 10 (COUNTIF)", "b": 1}, "C21": {}, "D21": {}, "E21": {}, "F21": {}, "G21": {}, "B22": {"raw": "Найпоширеніша (MODE)", "b": 1}, "C22": {}, "D22": {}, "E22": {}, "F22": {}, "G22": {}, "B23": {"raw": "Середня серед ≥ 10 (AVERAGEIF)", "b": 1}, "C23": {}, "D23": {}, "E23": {}, "F23": {}, "G23": {}}, "targets": ["H4", "I4", "H5", "I5", "H6", "I6", "H7", "I7", "H8", "I8", "H9", "I9", "H10", "I10", "H11", "I11", "H12", "I12", "H13", "I13", "H14", "I14", "H15", "I15"], "expect": {"H4": 9.8, "I4": 7, "H5": 11.6, "I5": 1, "H6": 8.2, "I6": 10, "H7": 10.4, "I7": 5, "H8": 8.4, "I8": 9, "H9": 11.2, "I9": 3, "H10": 7.2, "I10": 11, "H11": 11.4, "I11": 2, "H12": 9.8, "I12": 7, "H13": 10, "I13": 6, "H14": 7, "I14": 12, "H15": 10.8, "I15": 4}, "sample": {"H4": "=ROUND(AVERAGE(C4:G4);1)", "I4": "=RANK(H4;$H$4:$H$15;0)", "H5": "=ROUND(AVERAGE(C5:G5);1)", "I5": "=RANK(H5;$H$4:$H$15;0)", "H6": "=ROUND(AVERAGE(C6:G6);1)", "I6": "=RANK(H6;$H$4:$H$15;0)", "H7": "=ROUND(AVERAGE(C7:G7);1)", "I7": "=RANK(H7;$H$4:$H$15;0)", "H8": "=ROUND(AVERAGE(C8:G8);1)", "I8": "=RANK(H8;$H$4:$H$15;0)", "H9": "=ROUND(AVERAGE(C9:G9);1)", "I9": "=RANK(H9;$H$4:$H$15;0)", "H10": "=ROUND(AVERAGE(C10:G10);1)", "I10": "=RANK(H10;$H$4:$H$15;0)", "H11": "=ROUND(AVERAGE(C11:G11);1)", "I11": "=RANK(H11;$H$4:$H$15;0)", "H12": "=ROUND(AVERAGE(C12:G12);1)", "I12": "=RANK(H12;$H$4:$H$15;0)", "H13": "=ROUND(AVERAGE(C13:G13);1)", "I13": "=RANK(H13;$H$4:$H$15;0)", "H14": "=ROUND(AVERAGE(C14:G14);1)", "I14": "=RANK(H14;$H$4:$H$15;0)", "H15": "=ROUND(AVERAGE(C15:G15);1)", "I15": "=RANK(H15;$H$4:$H$15;0)"}, "fillRow": 15, "start": "Жовті клітинки чекають на формули. Клацни першу з них."}, {"n": 9, "kind": "stat2", "short": "Рівень", "title": "Статистика класу: рівень і олімпіада", "src": "PW-08-004", "text": "У J4:J15 визнач рівень: найнижча оцінка ≥ 10 — «високий», ≥ 7 — «достатній», інакше — «потрібна допомога». У K4:K15 напиши «запросити», якщо інформатика ≥ 11 і математика ≥ 10 (інакше — порожньо \"\"). У K17 порахуй запрошених.", "need": ["IF", "MIN", "AND", "COUNTIF"], "hints": ["Вкладені IF: IF(MIN(C4:G4)>=10; \"високий\"; IF(…)).", "Олімпіада: IF(AND(E4>=11;D4>=10);\"запросити\";\"\"). K17: COUNTIF(K4:K15;\"запросити\").", "Зразок для J4: <code>=IF(MIN(C4:G4)&gt;=10;\"високий\";IF(MIN(C4:G4)&gt;=7;\"достатній\";\"потрібна допомога\"))</code>"], "rows": 24, "cols": 11, "widths": [5.0, 28.0, 13.0, 13.0, 13.0, 11.0, 13.0, 10.0, 8.0, 18.0, 12.0], "cells": {"A1": {"raw": "Статистика класу (PW-08-004)", "b": 1}, "A2": {"raw": "Дані вигадані. Жовті клітинки заповни формулами (див. аркуш «Завдання»)."}, "A3": {"raw": "№", "hd": 1}, "B3": {"raw": "Учень", "hd": 1}, "C3": {"raw": "Українська мова", "hd": 1}, "D3": {"raw": "Математика", "hd": 1}, "E3": {"raw": "Інформатика", "hd": 1}, "F3": {"raw": "Історія", "hd": 1}, "G3": {"raw": "Англійська мова", "hd": 1}, "H3": {"raw": "Середній бал", "hd": 1}, "I3": {"raw": "Місце", "hd": 1}, "J3": {"raw": "Рівень", "hd": 1}, "K3": {"raw": "Олімпіада", "hd": 1}, "A4": {"raw": 1}, "B4": {"raw": "Андрій К."}, "C4": {"raw": 10}, "D4": {"raw": 9}, "E4": {"raw": 11}, "F4": {"raw": 10}, "G4": {"raw": 9}, "H4": {}, "I4": {}, "J4": {"y": 1}, "K4": {"y": 1}, "A5": {"raw": 2}, "B5": {"raw": "Богдана С."}, "C5": {"raw": 12}, "D5": {"raw": 11}, "E5": {"raw": 12}, "F5": {"raw": 12}, "G5": {"raw": 11}, "H5": {}, "I5": {}, "J5": {"y": 1}, "K5": {"y": 1}, "A6": {"raw": 3}, "B6": {"raw": "Віктор Л."}, "C6": {"raw": 10}, "D6": {"raw": 8}, "E6": {"raw": 9}, "F6": {"raw": 6}, "G6": {"raw": 8}, "H6": {}, "I6": {}, "J6": {"y": 1}, "K6": {"y": 1}, "A7": {"raw": 4}, "B7": {"raw": "Галина М."}, "C7": {"raw": 9}, "D7": {"raw": 10}, "E7": {"raw": 10}, "F7": {"raw": 11}, "G7": {"raw": 12}, "H7": {}, "I7": {}, "J7": {"y": 1}, "K7": {"y": 1}, "A8": {"raw": 5}, "B8": {"raw": "Данило П."}, "C8": {"raw": 8}, "D8": {"raw": 7}, "E8": {"raw": 11}, "F8": {"raw": 9}, "G8": {"raw": 7}, "H8": {}, "I8": {}, "J8": {"y": 1}, "K8": {"y": 1}, "A9": {"raw": 6}, "B9": {"raw": "Єва Р."}, "C9": {"raw": 11}, "D9": {"raw": 12}, "E9": {"raw": 11}, "F9": {"raw": 10}, "G9": {"raw": 12}, "H9": {}, "I9": {}, "J9": {"y": 1}, "K9": {"y": 1}, "A10": {"raw": 7}, "B10": {"raw": "Захар Т."}, "C10": {"raw": 6}, "D10": {"raw": 9}, "E10": {"raw": 8}, "F10": {"raw": 7}, "G10": {"raw": 6}, "H10": {}, "I10": {}, "J10": {"y": 1}, "K10": {"y": 1}, "A11": {"raw": 8}, "B11": {"raw": "Ірина Ф."}, "C11": {"raw": 12}, "D11": {"raw": 10}, "E11": {"raw": 11}, "F11": {"raw": 12}, "G11": {"raw": 12}, "H11": {}, "I11": {}, "J11": {"y": 1}, "K11": {"y": 1}, "A12": {"raw": 9}, "B12": {"raw": "Кирило Х."}, "C12": {"raw": 9}, "D12": {"raw": 11}, "E12": {"raw": 12}, "F12": {"raw": 8}, "G12": {"raw": 9}, "H12": {}, "I12": {}, "J12": {"y": 1}, "K12": {"y": 1}, "A13": {"raw": 10}, "B13": {"raw": "Леся Ц."}, "C13": {"raw": 10}, "D13": {"raw": 10}, "E13": {"raw": 9}, "F13": {"raw": 11}, "G13": {"raw": 10}, "H13": {}, "I13": {}, "J13": {"y": 1}, "K13": {"y": 1}, "A14": {"raw": 11}, "B14": {"raw": "Максим Ч."}, "C14": {"raw": 5}, "D14": {"raw": 7}, "E14": {"raw": 10}, "F14": {"raw": 6}, "G14": {"raw": 7}, "H14": {}, "I14": {}, "J14": {"y": 1}, "K14": {"y": 1}, "A15": {"raw": 12}, "B15": {"raw": "Ніна Ш."}, "C15": {"raw": 11}, "D15": {"raw": 10}, "E15": {"raw": 10}, "F15": {"raw": 12}, "G15": {"raw": 11}, "H15": {}, "I15": {}, "J15": {"y": 1}, "K15": {"y": 1}, "B17": {"raw": "Найвища оцінка (MAX)", "b": 1}, "C17": {}, "D17": {}, "E17": {}, "F17": {}, "G17": {}, "H17": {}, "J17": {"raw": "Запрошено:", "b": 1}, "K17": {"y": 1}, "B18": {"raw": "Найнижча оцінка (MIN)", "b": 1}, "C18": {}, "D18": {}, "E18": {}, "F18": {}, "G18": {}, "H18": {}, "B19": {"raw": "Середня оцінка (AVERAGE)", "b": 1}, "C19": {}, "D19": {}, "E19": {}, "F19": {}, "G19": {}, "H19": {}, "B20": {"raw": "Кількість 12 (COUNTIF)", "b": 1}, "C20": {}, "D20": {}, "E20": {}, "F20": {}, "G20": {}, "B21": {"raw": "Кількість ≥ 10 (COUNTIF)", "b": 1}, "C21": {}, "D21": {}, "E21": {}, "F21": {}, "G21": {}, "B22": {"raw": "Найпоширеніша (MODE)", "b": 1}, "C22": {}, "D22": {}, "E22": {}, "F22": {}, "G22": {}, "B23": {"raw": "Середня серед ≥ 10 (AVERAGEIF)", "b": 1}, "C23": {}, "D23": {}, "E23": {}, "F23": {}, "G23": {}}, "targets": ["J4", "K4", "J5", "K5", "J6", "K6", "J7", "K7", "J8", "K8", "J9", "K9", "J10", "K10", "J11", "K11", "J12", "K12", "J13", "K13", "J14", "K14", "J15", "K15", "K17"], "expect": {"J4": "достатній", "K4": "", "J5": "високий", "K5": "запросити", "J6": "потрібна допомога", "K6": "", "J7": "достатній", "K7": "", "J8": "достатній", "K8": "", "J9": "високий", "K9": "запросити", "J10": "потрібна допомога", "K10": "", "J11": "високий", "K11": "запросити", "J12": "достатній", "K12": "запросити", "J13": "достатній", "K13": "", "J14": "потрібна допомога", "K14": "", "J15": "високий", "K15": "", "K17": 4}, "sample": {"J4": "=IF(MIN(C4:G4)>=10;\"високий\";IF(MIN(C4:G4)>=7;\"достатній\";\"потрібна допомога\"))", "K4": "=IF(AND(E4>=11;D4>=10);\"запросити\";\"\")", "J5": "=IF(MIN(C5:G5)>=10;\"високий\";IF(MIN(C5:G5)>=7;\"достатній\";\"потрібна допомога\"))", "K5": "=IF(AND(E5>=11;D5>=10);\"запросити\";\"\")", "J6": "=IF(MIN(C6:G6)>=10;\"високий\";IF(MIN(C6:G6)>=7;\"достатній\";\"потрібна допомога\"))", "K6": "=IF(AND(E6>=11;D6>=10);\"запросити\";\"\")", "J7": "=IF(MIN(C7:G7)>=10;\"високий\";IF(MIN(C7:G7)>=7;\"достатній\";\"потрібна допомога\"))", "K7": "=IF(AND(E7>=11;D7>=10);\"запросити\";\"\")", "J8": "=IF(MIN(C8:G8)>=10;\"високий\";IF(MIN(C8:G8)>=7;\"достатній\";\"потрібна допомога\"))", "K8": "=IF(AND(E8>=11;D8>=10);\"запросити\";\"\")", "J9": "=IF(MIN(C9:G9)>=10;\"високий\";IF(MIN(C9:G9)>=7;\"достатній\";\"потрібна допомога\"))", "K9": "=IF(AND(E9>=11;D9>=10);\"запросити\";\"\")", "J10": "=IF(MIN(C10:G10)>=10;\"високий\";IF(MIN(C10:G10)>=7;\"достатній\";\"потрібна допомога\"))", "K10": "=IF(AND(E10>=11;D10>=10);\"запросити\";\"\")", "J11": "=IF(MIN(C11:G11)>=10;\"високий\";IF(MIN(C11:G11)>=7;\"достатній\";\"потрібна допомога\"))", "K11": "=IF(AND(E11>=11;D11>=10);\"запросити\";\"\")", "J12": "=IF(MIN(C12:G12)>=10;\"високий\";IF(MIN(C12:G12)>=7;\"достатній\";\"потрібна допомога\"))", "K12": "=IF(AND(E12>=11;D12>=10);\"запросити\";\"\")", "J13": "=IF(MIN(C13:G13)>=10;\"високий\";IF(MIN(C13:G13)>=7;\"достатній\";\"потрібна допомога\"))", "K13": "=IF(AND(E13>=11;D13>=10);\"запросити\";\"\")", "J14": "=IF(MIN(C14:G14)>=10;\"високий\";IF(MIN(C14:G14)>=7;\"достатній\";\"потрібна допомога\"))", "K14": "=IF(AND(E14>=11;D14>=10);\"запросити\";\"\")", "J15": "=IF(MIN(C15:G15)>=10;\"високий\";IF(MIN(C15:G15)>=7;\"достатній\";\"потрібна допомога\"))", "K15": "=IF(AND(E15>=11;D15>=10);\"запросити\";\"\")", "K17": "=COUNTIF(K4:K15;\"запросити\")"}, "fillRow": 15, "start": "Жовті клітинки чекають на формули. Клацни першу з них."}, {"n": 10, "kind": "stat3", "short": "Підсумки", "title": "Статистика класу: підсумки за предметами", "src": "PW-08-004", "text": "Для кожного предмета (C–G) обчисли в рядках 17–23: найвищу й найнижчу оцінку, середню (до десятих), кількість дванадцяток, кількість оцінок ≥ 10, найпоширенішу оцінку й середню серед оцінок ≥ 10.", "need": ["MAX", "MIN", "AVERAGE", "COUNTIF", "MODE", "AVERAGEIF"], "hints": ["Заповни стовпчик C (C17:C23), потім виділи C17:G23 … або введи формули в C і скопіюй праворуч, змінивши букву стовпця.", "C23: ROUND(AVERAGEIF(C4:C15;\">=10\");1).", "Зразок для C17: <code>=MAX(C4:C15)</code>"], "rows": 24, "cols": 11, "widths": [5.0, 28.0, 13.0, 13.0, 13.0, 11.0, 13.0, 10.0, 8.0, 18.0, 12.0], "cells": {"A1": {"raw": "Статистика класу (PW-08-004)", "b": 1}, "A2": {"raw": "Дані вигадані. Жовті клітинки заповни формулами (див. аркуш «Завдання»)."}, "A3": {"raw": "№", "hd": 1}, "B3": {"raw": "Учень", "hd": 1}, "C3": {"raw": "Українська мова", "hd": 1}, "D3": {"raw": "Математика", "hd": 1}, "E3": {"raw": "Інформатика", "hd": 1}, "F3": {"raw": "Історія", "hd": 1}, "G3": {"raw": "Англійська мова", "hd": 1}, "H3": {"raw": "Середній бал", "hd": 1}, "I3": {"raw": "Місце", "hd": 1}, "J3": {"raw": "Рівень", "hd": 1}, "K3": {"raw": "Олімпіада", "hd": 1}, "A4": {"raw": 1}, "B4": {"raw": "Андрій К."}, "C4": {"raw": 10}, "D4": {"raw": 9}, "E4": {"raw": 11}, "F4": {"raw": 10}, "G4": {"raw": 9}, "H4": {}, "I4": {}, "J4": {}, "K4": {}, "A5": {"raw": 2}, "B5": {"raw": "Богдана С."}, "C5": {"raw": 12}, "D5": {"raw": 11}, "E5": {"raw": 12}, "F5": {"raw": 12}, "G5": {"raw": 11}, "H5": {}, "I5": {}, "J5": {}, "K5": {}, "A6": {"raw": 3}, "B6": {"raw": "Віктор Л."}, "C6": {"raw": 10}, "D6": {"raw": 8}, "E6": {"raw": 9}, "F6": {"raw": 6}, "G6": {"raw": 8}, "H6": {}, "I6": {}, "J6": {}, "K6": {}, "A7": {"raw": 4}, "B7": {"raw": "Галина М."}, "C7": {"raw": 9}, "D7": {"raw": 10}, "E7": {"raw": 10}, "F7": {"raw": 11}, "G7": {"raw": 12}, "H7": {}, "I7": {}, "J7": {}, "K7": {}, "A8": {"raw": 5}, "B8": {"raw": "Данило П."}, "C8": {"raw": 8}, "D8": {"raw": 7}, "E8": {"raw": 11}, "F8": {"raw": 9}, "G8": {"raw": 7}, "H8": {}, "I8": {}, "J8": {}, "K8": {}, "A9": {"raw": 6}, "B9": {"raw": "Єва Р."}, "C9": {"raw": 11}, "D9": {"raw": 12}, "E9": {"raw": 11}, "F9": {"raw": 10}, "G9": {"raw": 12}, "H9": {}, "I9": {}, "J9": {}, "K9": {}, "A10": {"raw": 7}, "B10": {"raw": "Захар Т."}, "C10": {"raw": 6}, "D10": {"raw": 9}, "E10": {"raw": 8}, "F10": {"raw": 7}, "G10": {"raw": 6}, "H10": {}, "I10": {}, "J10": {}, "K10": {}, "A11": {"raw": 8}, "B11": {"raw": "Ірина Ф."}, "C11": {"raw": 12}, "D11": {"raw": 10}, "E11": {"raw": 11}, "F11": {"raw": 12}, "G11": {"raw": 12}, "H11": {}, "I11": {}, "J11": {}, "K11": {}, "A12": {"raw": 9}, "B12": {"raw": "Кирило Х."}, "C12": {"raw": 9}, "D12": {"raw": 11}, "E12": {"raw": 12}, "F12": {"raw": 8}, "G12": {"raw": 9}, "H12": {}, "I12": {}, "J12": {}, "K12": {}, "A13": {"raw": 10}, "B13": {"raw": "Леся Ц."}, "C13": {"raw": 10}, "D13": {"raw": 10}, "E13": {"raw": 9}, "F13": {"raw": 11}, "G13": {"raw": 10}, "H13": {}, "I13": {}, "J13": {}, "K13": {}, "A14": {"raw": 11}, "B14": {"raw": "Максим Ч."}, "C14": {"raw": 5}, "D14": {"raw": 7}, "E14": {"raw": 10}, "F14": {"raw": 6}, "G14": {"raw": 7}, "H14": {}, "I14": {}, "J14": {}, "K14": {}, "A15": {"raw": 12}, "B15": {"raw": "Ніна Ш."}, "C15": {"raw": 11}, "D15": {"raw": 10}, "E15": {"raw": 10}, "F15": {"raw": 12}, "G15": {"raw": 11}, "H15": {}, "I15": {}, "J15": {}, "K15": {}, "B17": {"raw": "Найвища оцінка (MAX)", "b": 1}, "C17": {"y": 1}, "D17": {"y": 1}, "E17": {"y": 1}, "F17": {"y": 1}, "G17": {"y": 1}, "H17": {}, "J17": {"raw": "Запрошено:", "b": 1}, "K17": {}, "B18": {"raw": "Найнижча оцінка (MIN)", "b": 1}, "C18": {"y": 1}, "D18": {"y": 1}, "E18": {"y": 1}, "F18": {"y": 1}, "G18": {"y": 1}, "H18": {}, "B19": {"raw": "Середня оцінка (AVERAGE)", "b": 1}, "C19": {"y": 1}, "D19": {"y": 1}, "E19": {"y": 1}, "F19": {"y": 1}, "G19": {"y": 1}, "H19": {}, "B20": {"raw": "Кількість 12 (COUNTIF)", "b": 1}, "C20": {"y": 1}, "D20": {"y": 1}, "E20": {"y": 1}, "F20": {"y": 1}, "G20": {"y": 1}, "B21": {"raw": "Кількість ≥ 10 (COUNTIF)", "b": 1}, "C21": {"y": 1}, "D21": {"y": 1}, "E21": {"y": 1}, "F21": {"y": 1}, "G21": {"y": 1}, "B22": {"raw": "Найпоширеніша (MODE)", "b": 1}, "C22": {"y": 1}, "D22": {"y": 1}, "E22": {"y": 1}, "F22": {"y": 1}, "G22": {"y": 1}, "B23": {"raw": "Середня серед ≥ 10 (AVERAGEIF)", "b": 1}, "C23": {"y": 1}, "D23": {"y": 1}, "E23": {"y": 1}, "F23": {"y": 1}, "G23": {"y": 1}}, "targets": ["C17", "D17", "E17", "F17", "G17", "C18", "D18", "E18", "F18", "G18", "C19", "D19", "E19", "F19", "G19", "C20", "D20", "E20", "F20", "G20", "C21", "D21", "E21", "F21", "G21", "C22", "D22", "E22", "F22", "G22", "C23", "D23", "E23", "F23", "G23"], "expect": {"C17": 12, "D17": 12, "E17": 12, "F17": 12, "G17": 12, "C18": 5, "D18": 7, "E18": 8, "F18": 6, "G18": 6, "C19": 9.4, "D19": 9.5, "E19": 10.3, "F19": 9.5, "G19": 9.5, "C20": 2, "D20": 1, "E20": 2, "F20": 3, "G20": 3, "C21": 7, "D21": 7, "E21": 9, "F21": 7, "G21": 6, "C22": 10, "D22": 10, "E22": 11, "F22": 12, "G22": 12, "C23": 10.9, "D23": 10.6, "E23": 10.9, "F23": 11.1, "G23": 11.3}, "sample": {"C17": "=MAX(C4:C15)", "D17": "=MAX(D4:D15)", "E17": "=MAX(E4:E15)", "F17": "=MAX(F4:F15)", "G17": "=MAX(G4:G15)", "C18": "=MIN(C4:C15)", "D18": "=MIN(D4:D15)", "E18": "=MIN(E4:E15)", "F18": "=MIN(F4:F15)", "G18": "=MIN(G4:G15)", "C19": "=ROUND(AVERAGE(C4:C15);1)", "D19": "=ROUND(AVERAGE(D4:D15);1)", "E19": "=ROUND(AVERAGE(E4:E15);1)", "F19": "=ROUND(AVERAGE(F4:F15);1)", "G19": "=ROUND(AVERAGE(G4:G15);1)", "C20": "=COUNTIF(C4:C15;12)", "D20": "=COUNTIF(D4:D15;12)", "E20": "=COUNTIF(E4:E15;12)", "F20": "=COUNTIF(F4:F15;12)", "G20": "=COUNTIF(G4:G15;12)", "C21": "=COUNTIF(C4:C15;\">=10\")", "D21": "=COUNTIF(D4:D15;\">=10\")", "E21": "=COUNTIF(E4:E15;\">=10\")", "F21": "=COUNTIF(F4:F15;\">=10\")", "G21": "=COUNTIF(G4:G15;\">=10\")", "C22": "=MODE(C4:C15)", "D22": "=MODE(D4:D15)", "E22": "=MODE(E4:E15)", "F22": "=MODE(F4:F15)", "G22": "=MODE(G4:G15)", "C23": "=ROUND(AVERAGEIF(C4:C15;\">=10\");1)", "D23": "=ROUND(AVERAGEIF(D4:D15;\">=10\");1)", "E23": "=ROUND(AVERAGEIF(E4:E15;\">=10\");1)", "F23": "=ROUND(AVERAGEIF(F4:F15;\">=10\");1)", "G23": "=ROUND(AVERAGEIF(G4:G15;\">=10\");1)"}, "fillRow": 23, "start": "Жовті клітинки чекають на формули. Клацни першу з них."}, {"n": 11, "kind": "free", "short": "Вільна лабораторія", "title": "Вільна лабораторія", "src": "", "text": "Пробуй будь-які формули з функціями Квесту 10. Перевірки тут немає — спостерігай, як змінюється результат, коли змінюєш дані.", "need": [], "hints": [], "rows": 20, "cols": 8, "widths": [8, 12, 12, 12, 12, 12, 12, 12], "cells": {"A1": {"raw": 7}, "A2": {"raw": 12}, "A3": {"raw": 9}, "A4": {"raw": 12}, "A5": {"raw": 5}, "B1": {"raw": "← зміни числа й експериментуй з формулами", "b": 1}}, "targets": [], "expect": {}, "sample": {}, "fillRow": 20, "start": "Введи, наприклад, =AVERAGE(A1:A5) у клітинку C1."}], "funcs": [{"name": "SUM", "syn": "SUM(діапазон)", "what": "суму значень", "cat": "Математичні"}, {"name": "ROUND", "syn": "ROUND(число; кількість знаків)", "what": "число, округлене до вказаної кількості знаків після коми", "cat": "Математичні"}, {"name": "MOD", "syn": "MOD(число; дільник)", "what": "остачу від ділення", "cat": "Математичні"}, {"name": "POWER", "syn": "POWER(число; степінь)", "what": "число, піднесене до степеня", "cat": "Математичні"}, {"name": "SQRT", "syn": "SQRT(число)", "what": "арифметичний квадратний корінь", "cat": "Математичні"}, {"name": "ABS", "syn": "ABS(число)", "what": "модуль числа", "cat": "Математичні"}, {"name": "COUNTIF", "syn": "COUNTIF(діапазон; критерій)", "what": "кількість клітинок, що задовольняють критерій", "cat": "Математичні"}, {"name": "AVERAGE", "syn": "AVERAGE(діапазон)", "what": "середнє значення", "cat": "Статистичні"}, {"name": "AVERAGEIF", "syn": "AVERAGEIF(діапазон; критерій)", "what": "середнє значення клітинок, що задовольняють умову", "cat": "Статистичні"}, {"name": "COUNT", "syn": "COUNT(діапазон)", "what": "кількість числових значень", "cat": "Статистичні"}, {"name": "MODE", "syn": "MODE(діапазон)", "what": "найпоширеніше значення", "cat": "Статистичні"}, {"name": "RANK", "syn": "RANK(число; діапазон; 0)", "what": "місце значення в наборі (0 — найбільше має ранг 1)", "cat": "Статистичні"}, {"name": "IF", "syn": "IF(умова; якщо_істина; якщо_хибність)", "what": "одне з двох значень залежно від умови", "cat": "Логічні"}, {"name": "AND", "syn": "AND(умова1; умова2; …)", "what": "TRUE, якщо виконуються всі умови", "cat": "Логічні"}, {"name": "OR", "syn": "OR(умова1; умова2; …)", "what": "TRUE, якщо виконується хоч одна умова", "cat": "Логічні"}, {"name": "NOT", "syn": "NOT(умова)", "what": "TRUE, якщо умова не виконується", "cat": "Логічні"}, {"name": "MAX", "syn": "MAX(діапазон)", "what": "найбільше значення", "cat": "Статистичні"}, {"name": "MIN", "syn": "MIN(діапазон)", "what": "найменше значення", "cat": "Статистичні"}, {"name": "SUMIF", "syn": "SUMIF(діапазон; критерій)", "what": "суму значень, що задовольняють критерій", "cat": "Математичні"}, {"name": "INT", "syn": "INT(число)", "what": "число, округлене вниз до цілого", "cat": "Математичні"}]};
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+/* ---------- адреси ---------- */
+const colName = c => { let s = ""; c++; while (c > 0) { const m = (c - 1) % 26; s = String.fromCharCode(65 + m) + s; c = Math.floor((c - 1) / 26); } return s; };
+const colIdx = s => { let n = 0; for (const ch of s) n = n * 26 + ch.charCodeAt(0) - 64; return n - 1; };
+const addr = (r, c) => colName(c) + (r + 1);
+const parseAddr = a => { const m = /^\$?([A-Z]{1,2})\$?(\d+)$/.exec(String(a).toUpperCase().trim()); return m ? { r: +m[2] - 1, c: colIdx(m[1]) } : null; };
+/* ---------- помилки й значення ---------- */
+class Err { constructor(code, why) { this.code = code; this.why = why || ""; } toString() { return this.code; } }
+const isErr = v => v instanceof Err;
+const EMPTY = { empty: true };
+/* ---------- лексер ---------- */
+function lex(src) {
+  const semi = src.includes(";");
+  const T = []; let i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === " ") { i++; continue; }
+    if ("«»“”„".includes(ch)) throw new Err("#NAME?", "Текст бери в прямі лапки \"…\", а не « » чи “ ”.");
+    if (ch === '"') { let j = i + 1, s = ""; for (;;) { if (j >= src.length) throw new Err("Err:508", "Не закрито лапки."); if (src[j] === '"') { if (src[j + 1] === '"') { s += '"'; j += 2; continue; } break; } s += src[j++]; } T.push({ t: "str", v: s }); i = j + 1; continue; }
+    let m;
+    const rest = src.slice(i);
+    if ((m = /^\d+(?:[.,]\d+)?(?:[eE][+-]?\d+)?/.exec(rest)) && (semi || !m[0].includes(","))) { T.push({ t: "num", v: parseFloat(m[0].replace(",", ".")) }); i += m[0].length; continue; }
+    if ((m = /^\d+(?:\.\d+)?/.exec(rest))) { T.push({ t: "num", v: parseFloat(m[0]) }); i += m[0].length; continue; }
+    if ((m = /^(\$?)([A-Za-z]{1,2})(\$?)(\d+)(?![\w(])/.exec(rest))) { T.push({ t: "ref", r: +m[4] - 1, c: colIdx(m[2].toUpperCase()), ar: !!m[3], ac: !!m[1] }); i += m[0].length; continue; }
+    if ((m = /^([A-Za-zА-Яа-яІіЇїЄєҐґ_][\wА-Яа-яІіЇїЄєҐґ.]*)\s*\(/.exec(rest))) { T.push({ t: "fn", v: m[1].toUpperCase() }); i += m[0].length; continue; }
+    if ((m = /^(TRUE|FALSE)(?![\w(])/i.exec(rest))) { T.push({ t: "bool", v: m[1].toUpperCase() === "TRUE" }); i += m[0].length; continue; }
+    if ((m = /^[A-Za-zА-Яа-яІіЇїЄєҐґ_][\wА-Яа-яІіЇїЄєҐґ]*/.exec(rest))) throw new Err("#NAME?", `Невідоме ім’я «${m[0]}». Текст бери в лапки, а функцію пиши з дужками.`);
+    if ((m = /^(<>|<=|>=|[-+*/^&=<>():;,%])/.exec(rest))) { T.push({ t: "op", v: m[0] }); i += m[0].length; continue; }
+    throw new Err("Err:508", `Незрозумілий символ «${ch}».`);
+  }
+  return T;
+}
+/* ---------- синтаксичний аналіз (пріоритети як у табличних процесорах) ---------- */
+function parse(src) {
+  const T = lex(src); let p = 0;
+  const peek = () => T[p], isOp = v => T[p] && T[p].t === "op" && T[p].v === v;
+  const need = v => { if (!isOp(v)) throw new Err("Err:508", v === ")" ? "Не вистачає закривальної дужки «)»." : `Очікувалося «${v}».`); p++; };
+  const cmp = () => { let a = cat(); while (T[p] && T[p].t === "op" && ["=", "<>", "<", ">", "<=", ">="].includes(T[p].v)) { const o = T[p++].v; a = { k: "bin", o, a, b: cat() }; } return a; };
+  const cat = () => { let a = add(); while (isOp("&")) { p++; a = { k: "bin", o: "&", a, b: add() }; } return a; };
+  const add = () => { let a = mul(); while (isOp("+") || isOp("-")) { const o = T[p++].v; a = { k: "bin", o, a, b: mul() }; } return a; };
+  const mul = () => { let a = pow(); while (isOp("*") || isOp("/")) { const o = T[p++].v; a = { k: "bin", o, a, b: pow() }; } return a; };
+  const pow = () => { let a = un(); while (isOp("^")) { p++; a = { k: "bin", o: "^", a, b: un() }; } return a; };
+  const un = () => { if (isOp("-")) { p++; return { k: "neg", a: un() }; } if (isOp("+")) { p++; return un(); } return pct(); };
+  const pct = () => { let a = prim(); while (isOp("%")) { p++; a = { k: "bin", o: "/", a, b: { k: "num", v: 100 } }; } return a; };
+  const prim = () => {
+    const t = peek(); if (!t) throw new Err("Err:508", "Формула обривається: чогось не вистачає.");
+    if (t.t === "num") { p++; return { k: "num", v: t.v }; }
+    if (t.t === "str") { p++; return { k: "str", v: t.v }; }
+    if (t.t === "bool") { p++; return { k: "bool", v: t.v }; }
+    if (t.t === "ref") { p++; if (isOp(":")) { p++; const u = peek(); if (!u || u.t !== "ref") throw new Err("Err:508", "Після «:» має бути адреса клітинки."); p++; return { k: "rng", r1: Math.min(t.r, u.r), c1: Math.min(t.c, u.c), r2: Math.max(t.r, u.r), c2: Math.max(t.c, u.c) }; } return { k: "ref", r: t.r, c: t.c }; }
+    if (t.t === "fn") { p++; const args = []; if (isOp(")")) { p++; return { k: "fn", n: t.v, args }; } for (;;) { args.push(isOp(";") || isOp(",") || isOp(")") ? { k: "miss" } : cmp()); if (isOp(";") || isOp(",")) { p++; continue; } need(")"); break; } return { k: "fn", n: t.v, args }; }
+    if (t.t === "op" && t.v === "(") { p++; const e = cmp(); need(")"); return e; }
+    throw new Err("Err:508", `Зайвий знак «${t.v}».`);
+  };
+  const e = cmp(); if (p < T.length) throw new Err("Err:508", isOp(")") ? "Зайва закривальна дужка «)»." : `Зайвий фрагмент після формули: «${T[p].v ?? ""}».`);
+  return e;
+}
+/* ---------- аркуш і обчислення ---------- */
+let SH = null;                    // {rows, cols, cells:{A1:{raw, ...format}}, widths}
+let cache = {}, stack = new Set();
+const rawOf = a => (SH.cells[a] && SH.cells[a].raw) ?? "";
+function literal(raw) {
+  const s = String(raw).trim(); if (s === "") return EMPTY;
+  if (/^[-+]?\d+(?:[.,]\d+)?$/.test(s)) return parseFloat(s.replace(",", "."));
+  if (/^(TRUE|FALSE)$/i.test(s)) return s.toUpperCase() === "TRUE";
+  return String(raw);
+}
+function value(a) {
+  if (a in cache) return cache[a];
+  const raw = rawOf(a); let v;
+  if (typeof raw === "string" && raw.startsWith("=") && raw.length > 1) {
+    if (stack.has(a)) return new Err("Err:522", "Формула посилається сама на себе (циклічне посилання).");
+    stack.add(a);
+    try { v = ev(parse(raw.slice(1))); if (v && v.k === "range") v = cellAt(v.r1, v.c1); if (v === EMPTY) v = 0; }
+    catch (e) { v = isErr(e) ? e : new Err("Err:508", String(e)); }
+    stack.delete(a);
+  } else v = literal(raw);
+  cache[a] = v; return v;
+}
+const cellAt = (r, c) => value(addr(r, c));
+function rangeVals(n) { const out = []; for (let r = n.r1; r <= n.r2; r++) for (let c = n.c1; c <= n.c2; c++) out.push(cellAt(r, c)); return out; }
+function num(v) {
+  if (isErr(v)) throw v; if (v === EMPTY) return 0; if (typeof v === "number") return v; if (typeof v === "boolean") return v ? 1 : 0;
+  const s = String(v).trim(); if (/^[-+]?\d+(?:[.,]\d+)?$/.test(s)) return parseFloat(s.replace(",", "."));
+  throw new Err("#VALUE!", `Текст «${v}» не можна використати як число.`);
+}
+const str = v => { if (isErr(v)) throw v; if (v === EMPTY) return ""; if (typeof v === "boolean") return v ? "TRUE" : "FALSE"; if (typeof v === "number") return fmt(v); return String(v); };
+const bool = v => { if (isErr(v)) throw v; if (v === EMPTY) return false; if (typeof v === "boolean") return v; if (typeof v === "number") return v !== 0; throw new Err("#VALUE!", `Текст «${v}» не є логічним значенням.`); };
+function scalar(n) { const v = ev(n); if (v && v.k === "range") { if (v.r1 === v.r2 && v.c1 === v.c2) return cellAt(v.r1, v.c1); throw new Err("#VALUE!", "Тут потрібна одна клітинка, а не діапазон."); } return v; }
+function compare(a, b) {
+  if (isErr(a)) throw a; if (isErr(b)) throw b;
+  const ty = v => v === EMPTY ? "e" : typeof v === "number" ? "n" : typeof v === "boolean" ? "b" : "s";
+  let ta = ty(a), tb = ty(b);
+  if (ta === "e") { a = tb === "s" ? "" : tb === "b" ? false : 0; ta = ty(a); }
+  if (tb === "e") { b = ta === "s" ? "" : ta === "b" ? false : 0; tb = ty(b); }
+  const rank = { n: 0, s: 1, b: 2 };
+  if (ta !== tb) return rank[ta] - rank[tb];
+  if (ta === "s") { const x = a.toLowerCase(), y = b.toLowerCase(); return x < y ? -1 : x > y ? 1 : 0; }
+  return (a > b) - (a < b);
+}
+function ev(n) {
+  switch (n.k) {
+    case "num": return n.v; case "str": return n.v; case "bool": return n.v; case "miss": return EMPTY;
+    case "ref": return cellAt(n.r, n.c);
+    case "rng": return { k: "range", r1: n.r1, c1: n.c1, r2: n.r2, c2: n.c2 };
+    case "neg": return -num(scalar(n.a));
+    case "bin": {
+      const a = scalar(n.a), b = scalar(n.b);
+      if (n.o === "&") return str(a) + str(b);
+      if (["=", "<>", "<", ">", "<=", ">="].includes(n.o)) { const c = compare(a, b); return { "=": c === 0, "<>": c !== 0, "<": c < 0, ">": c > 0, "<=": c <= 0, ">=": c >= 0 }[n.o]; }
+      const x = num(a), y = num(b);
+      if (n.o === "+") return x + y; if (n.o === "-") return x - y; if (n.o === "*") return x * y;
+      if (n.o === "/") { if (y === 0) throw new Err("#DIV/0!", "Ділення на нуль."); return x / y; }
+      if (n.o === "^") { const r = Math.pow(x, y); if (!isFinite(r) || isNaN(r)) throw new Err("Err:502", "Неможливо піднести до такого степеня."); return r; }
+    }
+    case "fn": return callFn(n.n, n.args);
+  }
+  throw new Err("Err:508");
+}
+/* числа з аргументів: діапазони — лише числа (текст і порожні пропускаються), окремі значення — перетворюються */
+function nums(args) {
+  const out = [];
+  for (const a of args) {
+    if (a.k === "miss") continue;
+    const v = ev(a);
+    if (v && v.k === "range") { for (const x of rangeVals(v)) { if (isErr(x)) throw x; if (typeof x === "number") out.push(x); } }
+    else if (a.k === "ref") { if (isErr(v)) throw v; if (typeof v === "number") out.push(v); }
+    else out.push(num(v));
+  }
+  return out;
+}
+function crit(cv) {
+  if (isErr(cv)) throw cv;
+  if (typeof cv === "number" || typeof cv === "boolean") return x => typeof x === typeof cv && x === cv;
+  let s = str(cv); const m = /^(<>|>=|<=|=|>|<)?(.*)$/s.exec(s); const op = m[1] || "="; const rhs = m[2];
+  const isNum = /^[-+]?\d+(?:[.,]\d+)?$/.test(rhs.trim()); const val = isNum ? parseFloat(rhs.replace(",", ".")) : rhs.toLowerCase();
+  return x => {
+    if (isErr(x)) return false;
+    if (isNum) {
+      if (typeof x !== "number") return op === "<>";
+      return { "=": x === val, "<>": x !== val, ">": x > val, "<": x < val, ">=": x >= val, "<=": x <= val }[op];
+    }
+    if (x === EMPTY) return op === "<>" ? rhs !== "" : rhs === "" && op === "=";
+    const xs = typeof x === "string" ? x.toLowerCase() : null;
+    if (op === "=") return xs === val; if (op === "<>") return xs !== val;
+    if (xs === null) return false;
+    return { ">": xs > val, "<": xs < val, ">=": xs >= val, "<=": xs <= val }[op];
+  };
+}
+const rangeArg = (a, fname) => { const v = ev(a); if (v && v.k === "range") return v; if (a.k === "ref") return { k: "range", r1: a.r, c1: a.c, r2: a.r, c2: a.c }; throw new Err("#VALUE!", `Перший аргумент ${fname} має бути діапазоном клітинок.`); };
+const roundHalfUp = (x, d) => { const p = Math.pow(10, d); const y = Math.abs(x) * p; return Math.sign(x) * Math.round(+y.toPrecision(15)) / p; };
+const FN = {
+  SUM: a => nums(a).reduce((s, x) => s + x, 0),
+  AVERAGE: a => { const v = nums(a); if (!v.length) throw new Err("#DIV/0!", "Немає жодного числа для середнього."); return v.reduce((s, x) => s + x, 0) / v.length; },
+  MAX: a => { const v = nums(a); return v.length ? Math.max(...v) : 0; },
+  MIN: a => { const v = nums(a); return v.length ? Math.min(...v) : 0; },
+  COUNT: a => { let k = 0; for (const x of a) { if (x.k === "miss") continue; const v = ev(x); if (v && v.k === "range") k += rangeVals(v).filter(y => typeof y === "number").length; else if (typeof v === "number" || (x.k !== "ref" && typeof v === "boolean")) k++; } return k; },
+  COUNTIF: a => { argc(a, 2, 2, "COUNTIF"); const r = rangeArg(a[0], "COUNTIF"), f = crit(scalar(a[1])); return rangeVals(r).filter(f).length; },
+  SUMIF: a => { argc(a, 2, 3, "SUMIF"); const r = rangeArg(a[0], "SUMIF"), f = crit(scalar(a[1])); const s = a[2] ? rangeArg(a[2], "SUMIF") : r; const rv = rangeVals(r), sv = rangeVals({ ...s, r2: s.r1 + (r.r2 - r.r1), c2: s.c1 + (r.c2 - r.c1) }); let t = 0; rv.forEach((x, i) => { if (f(x) && typeof sv[i] === "number") t += sv[i]; }); return t; },
+  AVERAGEIF: a => { argc(a, 2, 3, "AVERAGEIF"); const r = rangeArg(a[0], "AVERAGEIF"), f = crit(scalar(a[1])); const s = a[2] ? rangeArg(a[2], "AVERAGEIF") : r; const rv = rangeVals(r), sv = rangeVals({ ...s, r2: s.r1 + (r.r2 - r.r1), c2: s.c1 + (r.c2 - r.c1) }); const pick = []; rv.forEach((x, i) => { if (f(x) && typeof sv[i] === "number") pick.push(sv[i]); }); if (!pick.length) throw new Err("#DIV/0!", "Жодне значення не задовольняє умову."); return pick.reduce((p, x) => p + x, 0) / pick.length; },
+  MODE: a => { const v = nums(a); const cnt = new Map(); let best = null, bc = 1; for (const x of v) { const c = (cnt.get(x) || 0) + 1; cnt.set(x, c); } for (const x of v) { const c = cnt.get(x); if (c > bc) { bc = c; best = x; } } if (best === null) throw new Err("#VALUE!", "Жодне значення не повторюється — найпоширенішого немає."); return best; },
+  RANK: a => { argc(a, 2, 3, "RANK"); const x = num(scalar(a[0])); const r = rangeArg(a[1], "RANK"); const ord = a[2] && a[2].k !== "miss" ? num(scalar(a[2])) : 0; const v = rangeVals(r).filter(y => typeof y === "number"); if (!v.includes(x)) throw new Err("#N/A", "Числа немає в діапазоні."); return 1 + v.filter(y => ord ? y < x : y > x).length; },
+  ROUND: a => { argc(a, 1, 2, "ROUND"); return roundHalfUp(num(scalar(a[0])), a[1] && a[1].k !== "miss" ? Math.trunc(num(scalar(a[1]))) : 0); },
+  INT: a => { argc(a, 1, 1, "INT"); return Math.floor(num(scalar(a[0]))); },
+  MOD: a => { argc(a, 2, 2, "MOD"); const x = num(scalar(a[0])), y = num(scalar(a[1])); if (y === 0) throw new Err("#DIV/0!", "Ділення на нуль у MOD."); const r = x - y * Math.floor(x / y); return Math.abs(r) < 1e-12 ? 0 : r; },
+  POWER: a => { argc(a, 2, 2, "POWER"); const r = Math.pow(num(scalar(a[0])), num(scalar(a[1]))); if (!isFinite(r) || isNaN(r)) throw new Err("Err:502", "Неможливо обчислити степінь."); return r; },
+  SQRT: a => { argc(a, 1, 1, "SQRT"); const x = num(scalar(a[0])); if (x < 0) throw new Err("Err:502", "Квадратний корінь з від’ємного числа не існує."); return Math.sqrt(x); },
+  ABS: a => { argc(a, 1, 1, "ABS"); return Math.abs(num(scalar(a[0]))); },
+  IF: a => { argc(a, 1, 3, "IF"); const c = bool(scalar(a[0])); if (c) return a.length > 1 && a[1].k !== "miss" ? scalar(a[1]) : (a.length > 1 ? 0 : true); return a.length > 2 ? (a[2].k === "miss" ? 0 : scalar(a[2])) : false; },
+  AND: a => { const v = logicals(a); if (!v.length) throw new Err("#VALUE!", "AND без умов."); return v.every(Boolean); },
+  OR: a => { const v = logicals(a); if (!v.length) throw new Err("#VALUE!", "OR без умов."); return v.some(Boolean); },
+  NOT: a => { argc(a, 1, 1, "NOT"); return !bool(scalar(a[0])); },
+};
+function logicals(args) { const out = []; for (const a of args) { if (a.k === "miss") continue; const v = ev(a); if (v && v.k === "range") { for (const x of rangeVals(v)) { if (isErr(x)) throw x; if (typeof x === "number" || typeof x === "boolean") out.push(Boolean(x)); } } else out.push(bool(v)); } return out; }
+function argc(a, lo, hi, f) { if (a.length < lo || a.length > hi) throw new Err("Err:511", `У функції ${f} неправильна кількість аргументів.`); }
+function callFn(name, args) {
+  const f = FN[name];
+  if (!f) { const ru = { "СУММ": "SUM", "СРЗНАЧ": "AVERAGE", "ЕСЛИ": "IF" }; throw new Err("#NAME?", `Функції «${name}» немає в цій лабораторії${ru[name] ? ` — використай ${ru[name]}` : ""}. Назви функцій пишемо англійською, як у підручнику.`); }
+  return f(args);
+}
+/* ---------- формат ---------- */
+function fmt(v) {
+  if (typeof v !== "number") return String(v);
+  if (Number.isInteger(v)) return String(v);
+  let s = String(+v.toPrecision(10)); if (/e/.test(s)) return s.replace(".", ",");
+  return s.replace(".", ",");
+}
+const show = v => v === EMPTY ? "" : isErr(v) ? v.code : typeof v === "boolean" ? (v ? "TRUE" : "FALSE") : fmt(v);
+/* ---------- зсув посилань під час копіювання ---------- */
+function shiftFormula(f, dr, dc) {
+  if (!f.startsWith("=")) return f;
+  return f.split(/("(?:[^"]|"")*")/).map((part, k) => k % 2 ? part : part.replace(/(?<![A-Za-z_\d$])(\$?)([A-Z]{1,2})(\$?)(\d+)(?![\w(])/g, (m, ac, col, ar, row) => {
+    const c = ac ? colIdx(col) : colIdx(col) + dc, r = ar ? +row : +row + dr;
+    if (c < 0 || r < 1) return "#REF!";
+    return ac + colName(c) + ar + r;
+  })).join("");
+}
+/* ---------- стан ---------- */
+const S = { mi: 0, cur: { r: 0, c: 0 }, sel: null, undo: [], done: new Set(), hint: 0, point: null, marks: {} };
+function loadMission(i) {
+  S.mi = i; const M = DATA.missions[i];
+  SH = { rows: M.rows, cols: M.cols, widths: M.widths, cells: JSON.parse(JSON.stringify(M.cells)) };
+  for (const k of M.preset || []) SH.cells[k[0]] = Object.assign(SH.cells[k[0]] || {}, { raw: k[1] });
+  S.undo = []; S.hint = 0; S.marks = {}; cache = {};
+  const first = parseAddr(M.targets[0] || "A1"); S.cur = first || { r: 0, c: 0 }; S.sel = null;
+  $("#frow").value = M.fillRow || M.rows;
+  drawTask(); draw(); syncBar();
+  fb("info", M.start || "Обери жовту клітинку й уведи формулу.");
+}
+function drawTask() {
+  const M = DATA.missions[S.mi];
+  $("#mlist").innerHTML = DATA.missions.map((m, i) => `<button class="mbtn${S.done.has(i) ? " done" : ""}" data-m="${i}" aria-current="${i === S.mi}">${m.n}. ${esc(m.short)}</button>`).join("");
+  $$(".mbtn").forEach(b => b.onclick = () => loadMission(+b.dataset.m));
+  $("#task").innerHTML = `<p><b>Місія ${M.n}. ${esc(M.title)}</b>${M.src ? ` <span class="note">(${esc(M.src)})</span>` : ""}</p><p>${M.text}</p>`;
+}
+function draw() {
+  cache = {};
+  const w = SH.widths || [];
+  const cw = Array.from({ length: SH.cols }, (_, c) => Math.max(3.2, (w[c] || 10) * 0.42));
+  $("#sh").style.width = (2.4 + cw.reduce((s, x) => s + x, 0)) + "rem";
+  let h = `<colgroup><col style="width:2.4rem">${cw.map(x => `<col style="width:${x}rem">`).join("")}</colgroup>`;
+  h += `<thead><tr><th class="rh" scope="col"></th>${Array.from({ length: SH.cols }, (_, c) => `<th scope="col">${colName(c)}</th>`).join("")}</tr></thead><tbody>`;
+  const sel = selBox();
+  for (let r = 0; r < SH.rows; r++) {
+    h += `<tr><th class="rh" scope="row">${r + 1}</th>`;
+    for (let c = 0; c < SH.cols; c++) {
+      const a = addr(r, c), cell = SH.cells[a] || {}, v = value(a);
+      const cls = [];
+      if (typeof v === "number") cls.push("num"); else if (isErr(v) || typeof v === "boolean") cls.push("cen");
+      if (isErr(v)) cls.push("err"); if (cell.b) cls.push("b"); if (cell.hd) cls.push("hd"); if (cell.y) cls.push("y");
+      if (cell.al === "c" && !cls.includes("cen")) cls.push("cen");
+      if (sel && r >= sel.r1 && r <= sel.r2 && c >= sel.c1 && c <= sel.c2 && (sel.r1 !== sel.r2 || sel.c1 !== sel.c2)) cls.push("insel");
+      if (r === S.cur.r && c === S.cur.c) cls.push("cur");
+      if (S.marks[a]) cls.push(S.marks[a]);
+      const handle = sel ? (r === sel.r2 && c === sel.c2) : (r === S.cur.r && c === S.cur.c);
+      h += `<td data-a="${a}" class="${cls.join(" ")}" title="${esc(String(cell.raw ?? ""))}">${esc(show(v))}${handle ? '<span class="hdl" aria-hidden="true"></span>' : ""}</td>`;
+    }
+    h += "</tr>";
+  }
+  $("#sh").innerHTML = h + "</tbody>";
+  markRefs();
+}
+function selBox() { if (!S.sel) return null; return { r1: Math.min(S.sel.r1, S.sel.r2), r2: Math.max(S.sel.r1, S.sel.r2), c1: Math.min(S.sel.c1, S.sel.c2), c2: Math.max(S.sel.c1, S.sel.c2) }; }
+function syncBar() { const a = addr(S.cur.r, S.cur.c); $("#nbox").value = a; $("#fbar").value = rawOf(a); markRefs(); }
+function markRefs() {
+  $$("td.ref").forEach(td => td.classList.remove("ref"));
+  const f = $("#fbar").value; if (!f.startsWith("=")) return;
+  f.split(/("(?:[^"]|"")*")/).forEach((part, k) => { if (k % 2) return; for (const m of part.matchAll(/(?<![A-Za-z_\d$])\$?([A-Z]{1,2})\$?(\d+)(?::\$?([A-Z]{1,2})\$?(\d+))?(?![\w(])/g)) {
+    const r1 = +m[2] - 1, c1 = colIdx(m[1]), r2 = m[4] ? +m[4] - 1 : r1, c2 = m[3] ? colIdx(m[3]) : c1;
+    for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) { const td = document.querySelector(`td[data-a="${addr(r, c)}"]`); if (td) td.classList.add("ref"); }
+  } });
+}
+function fb(kind, html) { const e = $("#fb"); e.className = "fb " + kind; e.innerHTML = html; }
+function pushUndo() { S.undo.push(JSON.stringify(SH.cells)); if (S.undo.length > 60) S.undo.shift(); }
+function setRaw(a, raw, silent) {
+  const cell = SH.cells[a] || (SH.cells[a] = {});
+  raw = String(raw);
+  if (raw.startsWith("=")) raw = normalizeCase(raw);
+  cell.raw = raw; delete S.marks[a];
+  if (!silent) { cache = {}; draw(); }
+  const v = value(a); return v;
+}
+function normalizeCase(f) { return f.split(/("(?:[^"]|"")*")/).map((p, k) => k % 2 ? p : p.replace(/[a-z]+(?=\s*\()/g, s => s.toUpperCase()).replace(/(?<![A-Za-z_])(\$?)([a-z]{1,2})(\$?)(\d+)(?![\w(])/g, (m, a, c, b, d) => a + c.toUpperCase() + b + d)).join(""); }
+function commit(move = true) {
+  const a = addr(S.cur.r, S.cur.c), raw = $("#fbar").value;
+  if (raw === rawOf(a) && !move) return;
+  pushUndo(); const v = setRaw(a, raw);
+  S.point = null;
+  if (isErr(v)) fb("bad", `<b>${esc(a)}: ${esc(v.code)}</b> — ${esc(v.why || "перевір формулу.")}`);
+  else if (raw.startsWith("=")) fb("info", `${esc(a)} = <b>${esc(show(v))}</b>`);
+  if (move && S.cur.r < SH.rows - 1) S.cur = { r: S.cur.r + 1, c: S.cur.c };
+  S.sel = null; draw(); syncBar();
+}
+/* ---------- автозаповнення ---------- */
+function fillDown(r1, c1, c2, rTo) {
+  pushUndo();
+  for (let c = c1; c <= c2; c++) { const src = rawOf(addr(r1, c)); for (let r = r1 + 1; r <= rTo; r++) setRaw(addr(r, c), shiftFormula(String(src), r - r1, 0), true); }
+  cache = {}; S.sel = { r1, c1, r2: rTo, c2 }; draw(); syncBar();
+  fb("info", `Скопійовано ${addr(r1, c1)}${c2 > c1 ? ":" + addr(r1, c2) : ""} у рядки ${r1 + 2}–${rTo + 1}. Відносні посилання зсунулися, абсолютні ($) — ні.`);
+}
+/* ---------- F4: знаки $ ---------- */
+function toggleAbs() {
+  const el = $("#fbar"), s = el.value, pos = el.selectionStart ?? s.length;
+  const re = /(\$?)([A-Z]{1,2})(\$?)(\d+)/g; let m, hit = null;
+  while ((m = re.exec(s))) { if (pos >= m.index && pos <= m.index + m[0].length) hit = m; }
+  if (!hit) { const all = [...s.matchAll(re)].filter(x => x.index < pos); hit = all.pop(); }
+  if (!hit) return fb("warn", "Постав курсор на посилання (наприклад, H4), а потім натисни F4.");
+  const [, ac, col, ar, row] = hit; const st = !ac && !ar ? 0 : ac && ar ? 1 : !ac && ar ? 2 : 3;
+  const nx = [`$${col}$${row}`, `${col}$${row}`, `$${col}${row}`, `${col}${row}`][st];
+  el.value = s.slice(0, hit.index) + nx + s.slice(hit.index + hit[0].length); const np = hit.index + nx.length; el.focus(); el.setSelectionRange(np, np); markRefs();
+}
+/* ---------- вставлення посилання клацанням ---------- */
+function canPoint() { const el = $("#fbar"); if (document.activeElement !== el || !el.value.startsWith("=")) return false; const pos = el.selectionStart; if (S.point && S.point.end === pos) return true; return /[=(;,:+\-*/^&<>]\s*$/.test(el.value.slice(0, pos)); }
+function insertRef(r1, c1, r2, c2) {
+  const el = $("#fbar"); const txt = r1 === r2 && c1 === c2 ? addr(r1, c1) : addr(Math.min(r1, r2), Math.min(c1, c2)) + ":" + addr(Math.max(r1, r2), Math.max(c1, c2));
+  let s = el.value, st = el.selectionStart, en = el.selectionEnd;
+  if (S.point && S.point.end === st) { st = S.point.start; }
+  el.value = s.slice(0, st) + txt + s.slice(en); const np = st + txt.length; el.setSelectionRange(np, np);
+  S.point = { start: st, end: np, r1, c1 }; markRefs();
+}
+/* ---------- події таблиці ---------- */
+let drag = null;
+function tdFrom(e) { const el = document.elementFromPoint(e.clientX, e.clientY); return el && el.closest ? el.closest("td[data-a]") : null; }
+$("#sh").addEventListener("pointerdown", e => {
+  if (e.target.classList.contains("hdl")) { e.preventDefault(); const b = selBox() || { r1: S.cur.r, r2: S.cur.r, c1: S.cur.c, c2: S.cur.c }; drag = { mode: "fill", b, to: b.r2 }; return; }
+  const td = e.target.closest("td[data-a]"); if (!td) return;
+  const p = parseAddr(td.dataset.a);
+  if (canPoint()) { e.preventDefault(); drag = { mode: "point", r: p.r, c: p.c }; insertRef(p.r, p.c, p.r, p.c); return; }
+  if (document.activeElement === $("#fbar") && $("#fbar").value !== rawOf(addr(S.cur.r, S.cur.c))) commit(false);
+  if (e.shiftKey) { S.sel = { r1: S.cur.r, c1: S.cur.c, r2: p.r, c2: p.c }; draw(); return; }
+  S.cur = p; S.sel = null; drag = { mode: "sel", r: p.r, c: p.c }; draw(); syncBar();
+});
+document.addEventListener("pointermove", e => {
+  if (!drag) return; const td = tdFrom(e); if (!td) return; const p = parseAddr(td.dataset.a);
+  if (drag.mode === "point") insertRef(drag.r, drag.c, p.r, p.c);
+  else if (drag.mode === "sel") { if (p.r !== drag.r || p.c !== drag.c) { S.sel = { r1: drag.r, c1: drag.c, r2: p.r, c2: p.c }; draw(); } }
+  else if (drag.mode === "fill") { drag.to = Math.max(drag.b.r2, p.r); $$("td.insel").forEach(x => x.classList.remove("insel")); for (let r = drag.b.r1; r <= drag.to; r++) for (let c = drag.b.c1; c <= drag.b.c2; c++) { const x = document.querySelector(`td[data-a="${addr(r, c)}"]`); if (x) x.classList.add("insel"); } }
+});
+document.addEventListener("pointerup", () => { if (drag && drag.mode === "fill" && drag.to > drag.b.r2) fillDown(drag.b.r1, drag.b.c1, drag.b.c2, drag.to); drag = null; });
+$("#sh").addEventListener("dblclick", e => { const td = e.target.closest("td[data-a]"); if (!td) return; $("#fbar").focus(); });
+/* ---------- клавіатура ---------- */
+$("#fbar").addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); commit(true); }
+  else if (e.key === "Escape") { e.preventDefault(); syncBar(); $("#wrap").focus(); S.point = null; }
+  else if (e.key === "F4") { e.preventDefault(); toggleAbs(); }
+  else if (e.key === "Tab") { e.preventDefault(); commit(false); if (S.cur.c < SH.cols - 1) S.cur = { r: S.cur.r, c: S.cur.c + 1 }; draw(); syncBar(); $("#fbar").focus(); }
+});
+$("#fbar").addEventListener("input", () => { S.point = null; markRefs(); });
+$("#wrap").tabIndex = 0; $("#wrap").setAttribute("aria-label", "Клітинки аркуша: стрілки — переміщення, Enter — редагувати");
+$("#wrap").addEventListener("keydown", e => {
+  const mv = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key];
+  if (mv) { e.preventDefault(); const r = Math.min(SH.rows - 1, Math.max(0, S.cur.r + mv[0])), c = Math.min(SH.cols - 1, Math.max(0, S.cur.c + mv[1]));
+    if (e.shiftKey) { S.sel = S.sel ? { ...S.sel, r2: r, c2: c } : { r1: S.cur.r, c1: S.cur.c, r2: r, c2: c }; } else S.sel = null;
+    S.cur = { r, c }; draw(); syncBar(); scrollCur(); return; }
+  if (e.key === "Enter" || e.key === "F2") { e.preventDefault(); $("#fbar").focus(); return; }
+  if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); clearSel(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") { e.preventDefault(); doFill(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
+  if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); const el = $("#fbar"); el.value = e.key; el.focus(); el.setSelectionRange(1, 1); markRefs(); }
+});
+function scrollCur() { const td = document.querySelector(`td[data-a="${addr(S.cur.r, S.cur.c)}"]`); if (td) td.scrollIntoView({ block: "nearest", inline: "nearest" }); }
+function clearSel() { pushUndo(); const b = selBox() || { r1: S.cur.r, r2: S.cur.r, c1: S.cur.c, c2: S.cur.c }; for (let r = b.r1; r <= b.r2; r++) for (let c = b.c1; c <= b.c2; c++) { const a = addr(r, c); if (SH.cells[a]) { SH.cells[a].raw = ""; delete S.marks[a]; } } draw(); syncBar(); }
+function undo() { if (!S.undo.length) return fb("info", "Немає дій для скасування."); SH.cells = JSON.parse(S.undo.pop()); S.marks = {}; draw(); syncBar(); fb("info", "Останню дію скасовано."); }
+function doFill() { const b = selBox(); if (!b || b.r2 === b.r1) return fb("warn", "Виділи діапазон: зверху — клітинка з формулою, нижче — клітинки, куди її скопіювати (протягни мишею або Shift + ↓)."); fillDown(b.r1, b.c1, b.c2, b.r2); }
+/* ---------- кнопки ---------- */
+$("#ok").onclick = () => commit(true);
+$("#abs").addEventListener("pointerdown", e => e.preventDefault()); $("#abs").onclick = () => { if (!$("#fbar").value.startsWith("=")) { $("#fbar").value = rawOf(addr(S.cur.r, S.cur.c)); } toggleAbs(); };
+$("#fill").onclick = doFill;
+$("#fillTo").onclick = () => { const to = Math.min(SH.rows, Math.max(1, +$("#frow").value || 1)) - 1; const b = selBox() || { r1: S.cur.r, c1: S.cur.c, c2: S.cur.c }; if (to <= b.r1) return fb("warn", "Номер рядка має бути більшим за рядок клітинки з формулою."); fillDown(b.r1, b.c1, b.c2, to); };
+$("#del").onclick = clearSel; $("#undo").onclick = undo;
+$("#reset").onclick = () => loadMission(S.mi);
+$("#nbox").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); const p = parseAddr($("#nbox").value); if (p && p.r < SH.rows && p.c < SH.cols) { S.cur = p; S.sel = null; draw(); syncBar(); scrollCur(); $("#fbar").focus(); } else fb("warn", `Адреси «${esc($("#nbox").value)}» на цьому аркуші немає.`); } });
+$("#hint").onclick = () => { const M = DATA.missions[S.mi]; if (!M.hints || !M.hints.length) return fb("info", "У вільній лабораторії підказок немає — експериментуй!"); const h = M.hints[Math.min(S.hint, M.hints.length - 1)]; S.hint++; fb("info", "💡 " + h); };
+$("#sample").onclick = () => { const M = DATA.missions[S.mi]; if (!M.sample) return; pushUndo(); for (const [a, f] of Object.entries(M.sample)) setRaw(a, f, true); cache = {}; draw(); syncBar(); fb("info", "Зразок формул підставлено (режим демонстрації). Перевір: клацни клітинку й подивись на рядок формул."); };
+$("#check").onclick = () => { const r = check(); fb(r.ok ? "ok" : "bad", r.msg); };
+function check() {
+  const M = DATA.missions[S.mi]; if (!M.targets.length) return { ok: false, msg: "Це вільна лабораторія — тут немає перевірки." };
+  cache = {}; let good = 0; const bad = []; S.marks = {};
+  for (const a of M.targets) {
+    const raw = String(rawOf(a)); const v = value(a); const exp = M.expect[a];
+    let ok = raw.startsWith("=");
+    if (ok) { if (typeof exp === "number") ok = typeof v === "number" && Math.abs(v - exp) < 1e-9; else if (typeof exp === "boolean") ok = v === exp; else ok = show(v) === String(exp ?? ""); }
+    S.marks[a] = ok ? "good" : "wrong"; if (ok) good++; else bad.push(a);
+  }
+  let missing = [];
+  if (!bad.length) { const all = M.targets.map(a => String(rawOf(a)).toUpperCase()).join(" "); missing = (M.need || []).filter(fn => !all.includes(fn)); }
+  draw();
+  const ok = !bad.length && !missing.length;
+  if (ok) { S.done.add(S.mi); drawTask(); return { ok, good, total: M.targets.length, bad, msg: `✔ Місію виконано! Усі ${M.targets.length} клітинок обчислено правильно. ${M.done || ""}` }; }
+  if (!bad.length) return { ok, good, total: M.targets.length, bad, missing, msg: `Значення правильні, але в місії треба використати ${missing.join(", ")}.` };
+  const noF = bad.filter(a => !String(rawOf(a)).startsWith("="));
+  return { ok, good, total: M.targets.length, bad, missing, msg: `Правильно: ${good} з ${M.targets.length}. Перевір клітинки: ${bad.slice(0, 8).join(", ")}${bad.length > 8 ? "…" : ""}.${noF.length ? " У деяких немає формули — результат має обчислюватися, а не вводитися вручну." : ""}` };
+}
+/* ---------- майстер функцій ---------- */
+const CATS = DATA.funcs ? [...new Set(DATA.funcs.map(f => f.cat))] : [];
+$("#fcat").innerHTML = CATS.map(c => `<option>${esc(c)}</option>`).join("");
+function drawFuncs() { const c = $("#fcat").value; $("#flist").innerHTML = DATA.funcs.filter(f => f.cat === c).map(f => `<button class="fn" data-f="${esc(f.name)}"><code>${esc(f.syn)}</code><small>${esc(f.what)}</small></button>`).join(""); $$(".fn").forEach(b => { b.addEventListener("pointerdown", e => e.preventDefault()); b.onclick = () => insertFn(b.dataset.f); }); }
+$("#fcat").onchange = drawFuncs;
+function insertFn(name) {
+  const el = $("#fbar"); if (document.activeElement !== el) { el.value = el.value.startsWith("=") ? el.value : "="; el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  const st = el.selectionStart, en = el.selectionEnd; const ins = name + "("; el.value = el.value.slice(0, st) + ins + el.value.slice(en); const np = st + ins.length; el.setSelectionRange(np, np); S.point = null;
+  const f = DATA.funcs.find(x => x.name === name); fb("info", `<b>${esc(f.syn)}</b> — ${esc(f.what)}. Клацни або протягни по клітинках, щоб вставити аргумент; аргументи розділяй «;», наприкінці — «)».`);
+}
+/* ---------- доступність ---------- */
+$("#tBig").onclick = () => { const on = document.documentElement.classList.toggle("big"); $("#tBig").setAttribute("aria-pressed", on); };
+$("#tCon").onclick = () => { const on = document.documentElement.classList.toggle("contrast"); $("#tCon").setAttribute("aria-pressed", on); };
+/* ---------- програмний інтерфейс для автотестів ---------- */
+window.FL = {
+  load: i => loadMission(i), set: (a, raw) => { pushUndo(); const v = setRaw(a, raw); return show(v); },
+  get: a => { cache = {}; return show(value(a)); }, raw: a => rawOf(a), fill: (src, to) => { const p = parseAddr(src), q = parseAddr(to); fillDown(p.r, p.c, p.c, q.r); },
+  check: () => check(), done: () => [...S.done], sample: () => $("#sample").click(), shift: shiftFormula,
+  /* обчислити формулу на окремому аркуші {адреса: значення} */
+  evalIn: (cells, formula) => { const keep = SH; SH = { rows: 50, cols: 26, cells: {} }; for (const [a, v] of Object.entries(cells)) SH.cells[a] = { raw: v }; SH.cells.Z50 = { raw: formula }; cache = {}; const v = value("Z50"); const out = v === EMPTY ? "" : isErr(v) ? { err: v.code } : v; SH = keep; cache = {}; return out; },
+};
+drawFuncs(); loadMission(0);
+</script>
+</body>
+</html>

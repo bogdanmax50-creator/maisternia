@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор «Векторна майстерня» · SIM-07-006 · Цифрова майстерня 7.10</title>
+<meta name="description" content="Автономний навчальний векторний редактор для 7 класу: фігури, трансформації, заповнення і штрих, шари, текст по колу, збереження у форматі SVG з шарами для Inkscape.">
+<style>
+/* SIM-07-006 «Векторна майстерня». Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає (файл SVG завантажується лише на вимогу користувача). */
+:root{--c:#9333EA;--cd:#7E22CE;--ct:#F3E8FF;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--focus:#F59E0B}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#5B0FA8;--cd:#3F0A75}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.35}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+.menu{display:flex;gap:6px;flex-wrap:wrap;padding:6px 14px;background:#EDE9FE;border-bottom:2px solid var(--line)}
+main{max-width:1280px;margin:0 auto;padding:10px;display:grid;grid-template-columns:4.2rem minmax(0,1fr) 19rem;gap:10px}
+@media (max-width:980px){main{grid-template-columns:4.2rem minmax(0,1fr)}aside{grid-column:1/-1}}
+.panel{background:#fff;border:2px solid var(--line);border-radius:14px;padding:8px}
+.tools{display:flex;flex-direction:column;gap:6px}
+.tool{width:3.4rem;height:3.4rem;border:2px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;padding:4px}
+.tool[aria-pressed=true]{border-color:var(--c);background:var(--ct)}
+.tool svg{width:100%;height:100%}
+.btn{border:2px solid var(--c);background:#fff;border-radius:10px;padding:5px 10px;font-weight:700;cursor:pointer;font-size:.9rem}
+.btn.primary{background:var(--c);color:#fff}.btn:disabled{opacity:.45;cursor:default}
+.stage{position:relative}
+#cv{width:100%;height:auto;background:#fff;border:2px solid var(--line);border-radius:10px;touch-action:none;display:block}
+.palette{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.sw{width:1.7rem;height:1.7rem;border-radius:6px;border:2px solid #fff;outline:1px solid #94A3B8;cursor:pointer}
+.status{font-size:.85rem;color:var(--ink2);margin-top:4px;min-height:1.2rem}
+h2{font-size:1rem;margin:.2rem 0 .4rem;color:var(--cd)}
+.props{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:.88rem}
+.props input[type=number],.props input[type=text],.props select{width:100%;border:2px solid var(--line);border-radius:8px;padding:3px 6px}
+.props input[type=color]{width:100%;height:2rem;border:2px solid var(--line);border-radius:8px;padding:0}
+.props .full{grid-column:1/-1}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin:5px 0}
+.layers{list-style:none;margin:0;padding:0;border:2px solid var(--line);border-radius:10px;overflow:hidden}
+.layers li{display:flex;gap:4px;align-items:center;padding:4px 6px;border-bottom:1px solid var(--line);font-size:.9rem}
+.layers li:last-child{border-bottom:0}
+.layers li.cur{background:var(--ct);font-weight:700}
+.layers li input{flex:1;min-width:0;border:1px solid transparent;background:transparent;border-radius:6px;padding:2px 4px}
+.layers li input:focus{border-color:var(--c);background:#fff}
+.ib{border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;padding:1px 5px;font-size:.8rem;min-width:2.6rem}
+.ib[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+ul.chk{list-style:none;padding:0;margin:4px 0;font-size:.88rem}ul.chk li{padding:2px 0}ul.chk li.y{color:var(--ok);font-weight:700}ul.chk li.n{color:var(--ink2)}
+textarea{width:100%;height:9rem;font-family:"Courier New",monospace;font-size:.75rem;border:2px solid var(--line);border-radius:8px}
+details{margin-top:6px}summary{font-weight:700;cursor:pointer;color:var(--cd)}
+.note{font-size:.82rem;color:var(--ink2)}
+footer{max-width:1280px;margin:0 auto;padding:6px 16px 20px;font-size:.8rem;color:var(--ink2)}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/SIM-07-006.html">← Про ресурс</a><a href="../../m/DM-07-010.html">Майстерня 7.10</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header><span class="badge">7 клас</span><h1>Цифрова майстерня № 7.10 · Симулятор «Векторна майстерня»</h1>
+<button class="tbtn" id="tBig" aria-pressed="false">А+ Великий шрифт</button><button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button></header>
+<nav class="menu" aria-label="Дії з файлом і об’єктами">
+  <button class="btn" id="mNew">Новий</button><button class="btn" id="mSample">Зразок логотипа</button><button class="btn primary" id="mSave">Зберегти SVG</button><button class="btn" id="mCode" aria-pressed="false">Код SVG</button>
+  <span style="flex:1"></span>
+  <button class="btn" id="mDup" title="Ctrl+D">Дублювати</button><button class="btn" id="mDel" title="Delete">Вилучити</button><button class="btn" id="mUp" title="Page Up">Підняти</button><button class="btn" id="mDown" title="Page Down">Опустити</button>
+</nav>
+<main>
+<div class="panel tools" role="toolbar" aria-label="Панель інструментів">
+  <button class="tool" data-tool="select" aria-pressed="true" title="Позначення і трансформація об’єктів"><svg viewBox="0 0 40 40"><path d="M10 5 L30 22 L20 23 L26 35 L22 37 L16 25 L10 31 Z" fill="#1F2937"/></svg></button>
+  <button class="tool" data-tool="rect" aria-pressed="false" title="Прямокутники і квадрати"><svg viewBox="0 0 40 40"><rect x="6" y="10" width="28" height="20" rx="2" fill="#93C5FD" stroke="#1D4ED8" stroke-width="3"/></svg></button>
+  <button class="tool" data-tool="ellipse" aria-pressed="false" title="Кола й еліпси"><svg viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="15" ry="11" fill="#FDE68A" stroke="#B45309" stroke-width="3"/></svg></button>
+  <button class="tool" data-tool="star" aria-pressed="false" title="Зірки й багатокутники"><svg viewBox="0 0 40 40"><polygon points="20,4 24.7,14.5 36,15.5 27.5,23 30,34 20,28 10,34 12.5,23 4,15.5 15.3,14.5" fill="#FCA5A5" stroke="#B91C1C" stroke-width="2.5"/></svg></button>
+  <button class="tool" data-tool="text" aria-pressed="false" title="Текст"><svg viewBox="0 0 40 40"><text x="20" y="31" text-anchor="middle" font-size="30" font-weight="700" font-family="Arial">A</text></svg></button>
+</div>
+<section class="stage" aria-label="Полотно">
+  <svg id="cv" viewBox="0 0 600 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Полотно 600 на 420 пікселів"></svg>
+  <div class="palette" role="group" aria-label="Палітра кольорів (заливка; Shift+клацання — колір контуру)" id="pal"></div>
+  <div class="status" id="status" aria-live="polite">Обери інструмент і клацни на полотні, щоб додати фігуру.</div>
+  <div id="codebox" hidden><textarea id="code" readonly aria-label="Код SVG малюнка"></textarea>
+    <p class="note">Векторний малюнок — це текст: опис фігур, їх розмірів, кольорів і перетворень. Тому його можна збільшувати без втрати якості.</p></div>
+</section>
+<aside class="panel" aria-label="Властивості й шари">
+  <h2>Об’єкт: <span id="otype">не вибрано</span></h2>
+  <div class="props" id="props">
+    <label for="pX">X, Y</label><div class="row" style="margin:0"><input type="number" id="pX" style="width:48%"><input type="number" id="pY" aria-label="Y" style="width:48%"></div>
+    <label for="pW">Ширина, висота</label><div class="row" style="margin:0"><input type="number" id="pW" min="2" style="width:48%"><input type="number" id="pH" min="2" aria-label="Висота" style="width:48%"></div>
+    <label for="pR">Обертання, °</label><input type="number" id="pR" step="15">
+    <label for="pK">Нахил, °</label><input type="number" id="pK" step="5" min="-60" max="60">
+    <span>Віддзеркалити</span><div class="row" style="margin:0"><button class="btn" id="pFH">↔ горизонтально</button><button class="btn" id="pFV">↕ вертикально</button></div>
+    <label for="pF">Заповнення</label><input type="color" id="pF">
+    <label for="pS">Колір штриха</label><input type="color" id="pS">
+    <label for="pSW">Ширина штриха</label><input type="number" id="pSW" min="0" max="20" step="0.5">
+    <label for="pO">Непрозорість, %</label><input type="number" id="pO" min="0" max="100" step="10">
+    <label for="pN" class="st">Кути</label><input type="number" id="pN" min="3" max="12" class="st">
+    <label for="pRR" class="st">Відношення радіусів</label><input type="number" id="pRR" min="0.1" max="1" step="0.05" class="st">
+    <label for="pPoly" class="st">Форма</label><select id="pPoly" class="st"><option value="star">зірка</option><option value="poly">багатокутник</option></select>
+    <label for="pT" class="tx">Текст</label><input type="text" id="pT" class="tx" maxlength="40">
+    <label for="pTS" class="tx">Розмір шрифту</label><input type="number" id="pTS" min="8" max="120" class="tx">
+    <label for="pArc" class="tx">Розмістити по колу</label><input type="checkbox" id="pArc" class="tx" style="justify-self:start">
+  </div>
+  <div class="row"><button class="btn" id="toUp">На шар вище</button><button class="btn" id="toDown">На шар нижче</button></div>
+  <h2 style="margin-top:8px">Шари</h2>
+  <ul class="layers" id="layers" aria-label="Шари: верхній — у списку перший"></ul>
+  <div class="row"><button class="btn" id="lAdd">+ Додати шар</button><button class="btn" id="lUp">Шар вище</button><button class="btn" id="lDown">Шар нижче</button><button class="btn" id="lDel">Вилучити шар</button></div>
+  <h2 style="margin-top:8px">Завдання «Логотип гуртка»</h2>
+  <ul class="chk" id="chk"></ul>
+  <details><summary>Для вчителя</summary><p class="note">Навчальна модель векторного редактора з набором дій, як в Inkscape: фігури (прямокутник, еліпс, зірка/багатокутник з кількістю кутів і відношенням радіусів), текст і текст по колу, трансформування (переміщення, розміри, обертання, нахил, віддзеркалення), заповнення та штрих, непрозорість, порядок об’єктів, шари (додати, перейменувати, сховати, заблокувати, підняти, опустити). Файл SVG зберігається з шарами у форматі Inkscape — його можна відкрити й доопрацювати в Inkscape. Підручник: Морзе Н. В., Барна О. В. Інформатика, 7 кл. — Оріон, 2024, с. 164–189.</p></details>
+</aside>
+</main>
+<footer>SIM-07-006 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. Файл SVG завантажується на твій комп’ютер лише після натискання «Зберегти SVG». · «Цифрова майстерня вчителя інформатики», 2026–2027.</footer>
+<script>
+"use strict";
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const NS = "http://www.w3.org/2000/svg";
+const PAL = ["#000000", "#FFFFFF", "#6B7280", "#B91C1C", "#EF4444", "#F97316", "#F59E0B", "#FACC15", "#84CC16", "#15803D", "#14B8A6", "#0EA5E9", "#1D4ED8", "#7E22CE", "#EC4899", "#92400E"];
+const NAMES = { rect: "прямокутник", ellipse: "еліпс", star: "зірка", text: "текст" };
+let S, tool = "select", sel = null, uid = 1, drag = null;
+function fresh() { return { layers: [{ id: "L1", name: "Шар 1", visible: true, locked: false, objs: [] }], cur: "L1" }; }
+const layerOf = id => S.layers.find(l => l.objs.some(o => o.id === id));
+const objOf = id => { for (const l of S.layers) { const o = l.objs.find(o => o.id === id); if (o) return o; } return null; };
+const curLayer = () => S.layers.find(l => l.id === S.cur);
+function make(type, x, y) {
+  const fill = $("#pF").dataset.next || "#F59E0B";
+  const base = { id: "o" + uid++, type, x, y, w: 120, h: 90, rot: 0, skew: 0, fh: 1, fv: 1, fill, stroke: "#1F2937", sw: 2, op: 100 };
+  if (type === "star") Object.assign(base, { w: 110, h: 110, n: 5, rr: 0.5, poly: false });
+  if (type === "ellipse") Object.assign(base, { w: 110, h: 110 });
+  if (type === "text") Object.assign(base, { w: 160, h: 160, text: "Гурток", size: 36, arc: false, stroke: "none", sw: 0, fill: "#1F2937" });
+  return base;
+}
+function starPts(o) {
+  const n = o.n, pts = [], k = o.poly ? 1 : 2;
+  for (let i = 0; i < n * k; i++) { const a = -Math.PI / 2 + i * Math.PI * 2 / (n * k); const r = (o.poly || i % 2 === 0) ? 1 : o.rr; pts.push((Math.cos(a) * r * o.w / 2).toFixed(1) + "," + (Math.sin(a) * r * o.h / 2).toFixed(1)); }
+  return pts.join(" ");
+}
+function shapeSVG(o, forExport) {
+  const tr = `translate(${o.x} ${o.y}) rotate(${o.rot}) skewX(${o.skew}) scale(${o.fh} ${o.fv})`;
+  const st = `fill="${o.fill}" stroke="${o.stroke}" stroke-width="${o.sw}" opacity="${o.op / 100}"`;
+  let inner = "";
+  if (o.type === "rect") inner = `<rect x="${-o.w / 2}" y="${-o.h / 2}" width="${o.w}" height="${o.h}" ${st}/>`;
+  if (o.type === "ellipse") inner = `<ellipse cx="0" cy="0" rx="${o.w / 2}" ry="${o.h / 2}" ${st}/>`;
+  if (o.type === "star") inner = `<polygon points="${starPts(o)}" ${st}/>`;
+  if (o.type === "text") {
+    const t = esc(o.text);
+    if (o.arc) { const r = o.w / 2; inner = `<path id="arc_${o.id}" d="M ${-r} 0 A ${r} ${r} 0 0 1 ${r} 0" fill="none" stroke="none"/><text font-family="Arial, sans-serif" font-weight="700" font-size="${o.size}" ${st} text-anchor="middle"><textPath href="#arc_${o.id}" startOffset="50%">${t}</textPath></text>`; }
+    else inner = `<text x="0" y="${o.size * 0.35}" font-family="Arial, sans-serif" font-weight="700" font-size="${o.size}" text-anchor="middle" ${st}>${t}</text>`;
+  }
+  return `<g ${forExport ? `id="${o.id}"` : `data-id="${o.id}"`} transform="${tr}">${inner}</g>`;
+}
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+function render() {
+  const cv = $("#cv"); let h = `<rect x="0" y="0" width="600" height="420" fill="#FFFFFF"/>`;
+  for (let i = 20; i < 600; i += 20) h += `<line x1="${i}" y1="0" x2="${i}" y2="420" stroke="#F1F5F9"/>`;
+  for (let i = 20; i < 420; i += 20) h += `<line x1="0" y1="${i}" x2="600" y2="${i}" stroke="#F1F5F9"/>`;
+  for (const l of S.layers.slice().reverse()) if (l.visible) h += `<g data-layer="${l.id}">${l.objs.map(o => shapeSVG(o, false)).join("")}</g>`;
+  cv.innerHTML = h;
+  if (sel && objOf(sel)) {
+    const g = cv.querySelector(`[data-id="${sel}"]`);
+    if (g) { const b = g.getBBox(), m = g.getCTM(), vm = cv.getScreenCTM().inverse().multiply(g.getScreenCTM()); const pts = [[b.x, b.y], [b.x + b.width, b.y], [b.x + b.width, b.y + b.height], [b.x, b.y + b.height]].map(([x, y]) => [vm.a * x + vm.c * y + vm.e, vm.b * x + vm.d * y + vm.f]);
+      const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]); const x0 = Math.min(...xs) - 4, y0 = Math.min(...ys) - 4, x1 = Math.max(...xs) + 4, y1 = Math.max(...ys) + 4;
+      cv.insertAdjacentHTML("beforeend", `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="#7E22CE" stroke-width="1.5" stroke-dasharray="6 4" pointer-events="none"/>` +
+        [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="#7E22CE" pointer-events="none"/>`).join("")); }
+  }
+  props(); layersUI(); checks(); if (!$("#codebox").hidden) $("#code").value = exportSVG();
+}
+function props() {
+  const o = sel ? objOf(sel) : null; $("#otype").textContent = o ? NAMES[o.type] + (layerOf(o.id) ? " · " + layerOf(o.id).name : "") : "не вибрано";
+  $$("#props input, #props select, #props button").forEach(e => e.disabled = !o); ["#mDup", "#mDel", "#mUp", "#mDown", "#toUp", "#toDown"].forEach(s => $(s).disabled = !o);
+  $$(".st").forEach(e => e.style.display = o && o.type === "star" ? "" : "none"); $$(".tx").forEach(e => e.style.display = o && o.type === "text" ? "" : "none");
+  if (!o) return;
+  const set = (id, v) => { const e = $(id); if (document.activeElement !== e) e.value = v; };
+  set("#pX", Math.round(o.x)); set("#pY", Math.round(o.y)); set("#pW", Math.round(o.w)); set("#pH", Math.round(o.h)); set("#pR", o.rot); set("#pK", o.skew);
+  set("#pF", o.fill === "none" ? "#FFFFFF" : o.fill); set("#pS", o.stroke === "none" ? "#000000" : o.stroke); set("#pSW", o.sw); set("#pO", o.op);
+  if (o.type === "star") { set("#pN", o.n); set("#pRR", o.rr); set("#pPoly", o.poly ? "poly" : "star"); }
+  if (o.type === "text") { set("#pT", o.text); set("#pTS", o.size); $("#pArc").checked = o.arc; }
+}
+function layersUI() {
+  $("#layers").innerHTML = S.layers.map(l => `<li class="${l.id === S.cur ? "cur" : ""}" data-l="${l.id}"><button class="ib" data-act="vis" aria-pressed="${l.visible}" title="Показати або сховати шар">видно</button><button class="ib" data-act="lock" aria-pressed="${!l.locked}" title="Заблокувати або розблокувати шар">${l.locked ? "заблок." : "вільний"}</button><input value="${esc(l.name)}" aria-label="Назва шару" data-act="name"><span class="note">${l.objs.length}</span></li>`).join("");
+  $("#lDel").disabled = S.layers.length < 2;
+}
+function status(s) { $("#status").textContent = s; }
+function upd(fn) { const o = objOf(sel); if (!o) return; fn(o); render(); }
+/* ---------- події полотна ---------- */
+function pt(e) { const p = $("#cv").createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform($("#cv").getScreenCTM().inverse()); }
+$("#cv").addEventListener("pointerdown", e => {
+  const p = pt(e);
+  if (tool !== "select") {
+    const L = curLayer(); if (!L.visible || L.locked) { status(`Шар «${L.name}» ${L.locked ? "заблоковано" : "сховано"} — обери інший шар або розблокуй його.`); return; }
+    const o = make(tool, Math.round(p.x), Math.round(p.y)); L.objs.push(o); sel = o.id; status(`Додано: ${NAMES[tool]} у шар «${L.name}». Змінюй властивості праворуч.`); setTool("select"); render(); return;
+  }
+  const g = e.target.closest("[data-id]");
+  if (!g) { sel = null; render(); return; }
+  const id = g.dataset.id, L = layerOf(id);
+  if (L.locked) { status(`Шар «${L.name}» заблоковано: його об’єкти не можна виділити.`); return; }
+  sel = id; S.cur = L.id; const o = objOf(id); drag = { dx: p.x - o.x, dy: p.y - o.y, moved: false }; $("#cv").setPointerCapture(e.pointerId); render();
+});
+$("#cv").addEventListener("pointermove", e => { if (!drag || !sel) return; const p = pt(e), o = objOf(sel); o.x = Math.round(p.x - drag.dx); o.y = Math.round(p.y - drag.dy); drag.moved = true; render(); });
+$("#cv").addEventListener("pointerup", () => { if (drag && drag.moved) status("Об’єкт переміщено."); drag = null; });
+function setTool(t) { tool = t; $$(".tool").forEach(b => b.setAttribute("aria-pressed", b.dataset.tool === t)); if (t !== "select") status("Клацни на полотні, щоб додати: " + NAMES[t] + "."); }
+$$(".tool").forEach(b => b.onclick = () => setTool(b.dataset.tool));
+/* ---------- властивості ---------- */
+const num = (id, prop, min, max) => $(id).addEventListener("input", e => { let v = parseFloat(e.target.value); if (isNaN(v)) return; if (min !== undefined) v = Math.max(min, v); if (max !== undefined) v = Math.min(max, v); upd(o => o[prop] = v); });
+num("#pX", "x"); num("#pY", "y"); num("#pW", "w", 2, 600); num("#pH", "h", 2, 600); num("#pR", "rot", -360, 360); num("#pK", "skew", -60, 60); num("#pSW", "sw", 0, 20); num("#pO", "op", 0, 100); num("#pN", "n", 3, 12); num("#pRR", "rr", 0.1, 1); num("#pTS", "size", 8, 120);
+$("#pF").addEventListener("input", e => upd(o => o.fill = e.target.value)); $("#pS").addEventListener("input", e => upd(o => { o.stroke = e.target.value; if (!o.sw) o.sw = 1; }));
+$("#pPoly").onchange = e => upd(o => o.poly = e.target.value === "poly");
+$("#pT").addEventListener("input", e => upd(o => o.text = e.target.value || " ")); $("#pArc").onchange = e => upd(o => o.arc = e.target.checked);
+$("#pFH").onclick = () => upd(o => o.fh *= -1); $("#pFV").onclick = () => upd(o => o.fv *= -1);
+/* ---------- палітра ---------- */
+$("#pal").innerHTML = '<span class="note">Палітра:</span>' + PAL.map(c => `<button class="sw" style="background:${c}" data-c="${c}" aria-label="Колір ${c}" title="Клацання — заповнення, Shift+клацання — штрих"></button>`).join("") + '<button class="btn" data-c="none" title="Без заповнення">без заливки</button>';
+$("#pal").addEventListener("click", e => { const b = e.target.closest("[data-c]"); if (!b) return; const c = b.dataset.c;
+  if (!sel) { if (c !== "none") { $("#pF").dataset.next = c; status("Колір " + c + " буде використано для нових фігур."); } return; }
+  if (e.shiftKey) upd(o => { o.stroke = c; if (!o.sw) o.sw = 2; }); else upd(o => o.fill = c); });
+/* ---------- дії з об’єктами ---------- */
+function dup() { const o = objOf(sel); if (!o) return; const L = layerOf(sel); const c = JSON.parse(JSON.stringify(o)); c.id = "o" + uid++; c.x += 20; c.y += 20; L.objs.push(c); sel = c.id; status("Створено дублікат."); render(); }
+function del() { const L = layerOf(sel); if (!L) return; L.objs = L.objs.filter(o => o.id !== sel); sel = null; status("Об’єкт вилучено."); render(); }
+function z(d) { const L = layerOf(sel); const i = L.objs.findIndex(o => o.id === sel), j = i + d; if (j < 0 || j >= L.objs.length) { status(d > 0 ? "Об’єкт уже на передньому плані свого шару." : "Об’єкт уже на задньому плані свого шару."); return; } [L.objs[i], L.objs[j]] = [L.objs[j], L.objs[i]]; status(d > 0 ? "Об’єкт піднято." : "Об’єкт опущено."); render(); }
+function toLayer(d) { const L = layerOf(sel); const i = S.layers.indexOf(L), j = i - d; if (j < 0 || j >= S.layers.length) { status("Немає шару " + (d > 0 ? "вище." : "нижче.")); return; } const T = S.layers[j]; if (T.locked) { status(`Шар «${T.name}» заблоковано.`); return; } const o = objOf(sel); L.objs = L.objs.filter(x => x.id !== sel); T.objs.push(o); S.cur = T.id; status(`Об’єкт пересунуто до шару «${T.name}».`); render(); }
+$("#mDup").onclick = dup; $("#mDel").onclick = del; $("#mUp").onclick = () => z(1); $("#mDown").onclick = () => z(-1); $("#toUp").onclick = () => toLayer(1); $("#toDown").onclick = () => toLayer(-1);
+document.addEventListener("keydown", e => {
+  if (e.target.matches("input,select,textarea")) return;
+  if (e.key === "Delete" && sel) { e.preventDefault(); del(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d" && sel) { e.preventDefault(); dup(); }
+  else if (e.key === "PageUp" && sel) { e.preventDefault(); z(1); } else if (e.key === "PageDown" && sel) { e.preventDefault(); z(-1); }
+  else if (sel && e.key.startsWith("Arrow")) { e.preventDefault(); const s = e.shiftKey ? 10 : 2; upd(o => { if (e.key === "ArrowLeft") o.x -= s; if (e.key === "ArrowRight") o.x += s; if (e.key === "ArrowUp") o.y -= s; if (e.key === "ArrowDown") o.y += s; }); }
+  else if (e.key === "Escape") { sel = null; setTool("select"); render(); }
+});
+/* ---------- шари ---------- */
+$("#layers").addEventListener("click", e => { const li = e.target.closest("li"); if (!li) return; const L = S.layers.find(l => l.id === li.dataset.l); const act = e.target.dataset.act;
+  if (act === "vis") { L.visible = !L.visible; if (!L.visible && sel && layerOf(sel) === L) sel = null; status(`Шар «${L.name}» ${L.visible ? "показано" : "сховано"}.`); }
+  else if (act === "lock") { L.locked = !L.locked; if (L.locked && sel && layerOf(sel) === L) sel = null; status(`Шар «${L.name}» ${L.locked ? "заблоковано" : "розблоковано"}.`); }
+  S.cur = L.id; if (act !== "name") render(); else { $$("#layers li").forEach(x => x.classList.toggle("cur", x === li)); } });
+$("#layers").addEventListener("change", e => { if (e.target.dataset.act !== "name") return; const L = S.layers.find(l => l.id === e.target.closest("li").dataset.l); L.name = e.target.value.trim() || L.name; status(`Шар перейменовано: «${L.name}».`); render(); });
+$("#lAdd").onclick = () => { const n = S.layers.length + 1; let k = n; while (S.layers.some(l => l.name === "Шар " + k)) k++; const L = { id: "L" + uid++, name: "Шар " + k, visible: true, locked: false, objs: [] }; const i = S.layers.findIndex(l => l.id === S.cur); S.layers.splice(i, 0, L); S.cur = L.id; status(`Додано шар «${L.name}» над поточним.`); render(); };
+$("#lUp").onclick = () => { const i = S.layers.findIndex(l => l.id === S.cur); if (i > 0) { [S.layers[i - 1], S.layers[i]] = [S.layers[i], S.layers[i - 1]]; status("Шар піднято."); render(); } else status("Шар уже верхній."); };
+$("#lDown").onclick = () => { const i = S.layers.findIndex(l => l.id === S.cur); if (i < S.layers.length - 1) { [S.layers[i + 1], S.layers[i]] = [S.layers[i], S.layers[i + 1]]; status("Шар опущено."); render(); } else status("Шар уже нижній."); };
+$("#lDel").onclick = () => { if (S.layers.length < 2) return; const i = S.layers.findIndex(l => l.id === S.cur); const L = S.layers.splice(i, 1)[0]; if (sel && L.objs.some(o => o.id === sel)) sel = null; S.cur = S.layers[Math.max(0, i - 1)].id; status(`Шар «${L.name}» вилучено разом з об’єктами (${L.objs.length}).`); render(); };
+/* ---------- перевірка завдання ---------- */
+function checks() {
+  const all = S.layers.flatMap(l => l.objs);
+  const items = [
+    ["щонайменше 2 шари з об’єктами", S.layers.filter(l => l.objs.length).length >= 2],
+    ["щонайменше 4 об’єкти", all.length >= 4],
+    ["є зірка або багатокутник", all.some(o => o.type === "star")],
+    ["є текстовий напис", all.some(o => o.type === "text")],
+    ["використано обертання, нахил або віддзеркалення", all.some(o => o.rot % 360 !== 0 || o.skew !== 0 || o.fh < 0 || o.fv < 0)],
+    ["є напівпрозорий об’єкт (непрозорість < 100 %)", all.some(o => o.op < 100)],
+    ["★ текст розміщено по колу", all.some(o => o.type === "text" && o.arc)],
+    ["шари мають власні назви (не «Шар 1»…)", S.layers.length >= 2 && S.layers.every(l => !/^Шар \d+$/.test(l.name))]];
+  $("#chk").innerHTML = items.map(([s, ok]) => `<li class="${ok ? "y" : "n"}">${ok ? "✔" : "○"} ${s}</li>`).join("");
+  return items.filter(x => x[1]).length;
+}
+/* ---------- SVG ---------- */
+function exportSVG() {
+  let s = `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" width="600" height="420" viewBox="0 0 600 420">\n<title>Логотип гуртка</title>\n`;
+  for (const l of S.layers.slice().reverse()) s += `<g inkscape:groupmode="layer" inkscape:label="${esc(l.name)}" id="${l.id}"${l.visible ? "" : ' style="display:none"'}${l.locked ? ' sodipodi:insensitive="true"' : ""}>\n${l.objs.map(o => "  " + shapeSVG(o, true)).join("\n")}\n</g>\n`;
+  if (s.includes("sodipodi:")) s = s.replace('xmlns:inkscape=', 'xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" xmlns:inkscape=');
+  return s.replace(/href="#arc_/g, 'href="#arc_') + "</svg>\n";
+}
+$("#mSave").onclick = () => { const b = new Blob([exportSVG()], { type: "image/svg+xml" }); const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = "Логотип_гуртка.svg"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); status("Файл «Логотип_гуртка.svg» збережено. Його можна відкрити в Inkscape — шари збережуться."); };
+$("#mCode").onclick = e => { const on = $("#codebox").hidden; $("#codebox").hidden = !on; e.target.setAttribute("aria-pressed", on); if (on) $("#code").value = exportSVG(); };
+$("#mNew").onclick = () => { S = fresh(); sel = null; status("Нове полотно."); render(); };
+function sample() {
+  S = { layers: [
+    { id: "L3", name: "Напис", visible: true, locked: false, objs: [Object.assign(make("text", 300, 215), { text: "ЮНІ ІНФОРМАТИКИ", size: 26, w: 290, h: 290, arc: true, fill: "#7E22CE" }), Object.assign(make("text", 300, 318), { text: "гурток «Код»", size: 24, fill: "#1F2937" })] },
+    { id: "L2", name: "Емблема", visible: true, locked: false, objs: [Object.assign(make("star", 300, 205), { w: 150, h: 150, n: 6, rr: 0.55, fill: "#FACC15", stroke: "#B45309", sw: 3 }), Object.assign(make("rect", 300, 205), { w: 70, h: 44, rot: 45, fill: "#0EA5E9", stroke: "#1D4ED8", sw: 3, op: 80 })] },
+    { id: "L1", name: "Фон", visible: true, locked: true, objs: [Object.assign(make("ellipse", 300, 210), { w: 330, h: 330, fill: "#F3E8FF", stroke: "#7E22CE", sw: 6 })] }], cur: "L2" };
+  sel = null; status("Завантажено зразок: 3 шари, 6 об’єктів. Шар «Фон» заблоковано."); render();
+}
+$("#mSample").onclick = sample;
+$("#tBig").onclick = e => { const on = document.documentElement.classList.toggle("big"); e.target.setAttribute("aria-pressed", on); render(); };
+$("#tCon").onclick = e => { const on = document.documentElement.classList.toggle("contrast"); e.target.setAttribute("aria-pressed", on); };
+window.VE = { state: () => S, sel: () => sel, select: id => { sel = id; render(); }, exportSVG, checks, sample, setTool };
+S = fresh(); render();
+</script>
+</body>
+</html>

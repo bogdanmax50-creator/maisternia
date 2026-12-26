@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Симулятор «Конструктор запитів» · SIM-07-004 · Цифрова майстерня 7.01</title>
+<meta name="description" content="Автономний симулятор для 7 класу: збери запит до чат-бота з п’яти частин, перевір його повноту й безпечність. Справжній чат-бот не використовується.">
+<style>
+/* SIM-07-004 «Конструктор запитів». Без звуку, без зовнішніх запитів, нічого не зберігає й не надсилає. */
+:root{--c:#9333EA;--cd:#7E22CE;--ct:#F3E8FF;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--focus:#F59E0B}
+*{box-sizing:border-box}html{font-size:16px}html.big{font-size:20px}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#5B0FA8;--cd:#3F0A75}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.2rem;margin:0;flex:1 1 260px}
+.badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem;cursor:pointer}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1100px;margin:0 auto;padding:16px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px}
+h2{font-size:1.15rem;margin:.1rem 0 .6rem}
+.part{border-left:8px solid var(--pc);background:var(--pt);border-radius:12px;padding:8px 10px;margin-bottom:8px}
+.part label{font-weight:700;display:block;margin-bottom:4px}
+.part select,.part input{width:100%;border:2px solid var(--pc);border-radius:10px;padding:6px 8px;background:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.btn{border:2px solid var(--c);background:#fff;border-radius:12px;padding:8px 14px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--c);color:#fff}
+.out{background:#0F172A;color:#E9D5FF;border-radius:12px;padding:12px 14px;min-height:90px;font-size:1.05rem;white-space:pre-wrap}
+.meter{height:16px;border-radius:8px;background:#E2E8F0;overflow:hidden;margin:8px 0}.meter i{display:block;height:100%;background:var(--c);transition:width .2s}
+ul.chk{list-style:none;padding:0;margin:6px 0}ul.chk li{padding:4px 0}
+ul.chk li.y{color:var(--ok)}ul.chk li.n{color:var(--bad)}
+.warn{background:var(--badt);border:2px solid var(--bad);border-radius:12px;padding:8px 10px;font-weight:700;color:var(--bad)}
+.ok{background:var(--okt);border:2px solid var(--ok);border-radius:12px;padding:8px 10px;font-weight:700;color:var(--ok)}
+.note{font-size:.9rem;color:var(--ink2)}
+details{margin-top:10px}summary{font-weight:700;cursor:pointer}
+footer{max-width:1100px;margin:0 auto;padding:10px 16px 24px;font-size:.8rem;color:var(--ink2)}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/SIM-07-004.html">← Про ресурс</a><a href="../../m/DM-07-001.html">Майстерня 7.01</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header><span class="badge">7 клас</span><h1>Цифрова майстерня № 7.01 · Симулятор «Конструктор запитів»</h1>
+<button class="tbtn" id="tBig" aria-pressed="false">А+ Великий шрифт</button><button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button></header>
+<main>
+<section class="panel" aria-labelledby="h1">
+  <h2 id="h1">1. Збери запит з п’яти частин</h2>
+  <div class="row"><label for="preset" class="note" style="align-self:center">Приклад:</label>
+    <select id="preset" class="btn"><option value="">— обери тему —</option><option value="bio">Фотосинтез (біологія)</option><option value="geo">Подорож до Кам’янця-Подільського</option><option value="inf">Що таке IP-адреса</option><option value="lit">Вікторина з літератури</option></select>
+    <button class="btn" id="clr">Очистити</button></div>
+  <div class="part" style="--pc:#257de0;--pt:#DBEAFE"><label for="role">1. Роль — ким має бути чат-бот?</label><input id="role" placeholder="Ти — учитель біології"></div>
+  <div class="part" style="--pc:#7E22CE;--pt:#F3E8FF"><label for="task">2. Завдання — що зробити?</label><input id="task" placeholder="Поясни, що таке фотосинтез"></div>
+  <div class="part" style="--pc:#047857;--pt:#D1FAE5"><label for="who">3. Для кого?</label><input id="who" placeholder="учням 7 класу"></div>
+  <div class="part" style="--pc:#C2410C;--pt:#FFEDD5"><label for="fmt">4. Формат відповіді</label>
+    <select id="fmt"><option value="">— обери —</option><option>5 коротких речень і 1 приклад з життя</option><option>таблиця з двома стовпцями</option><option>план з 5 пунктів</option><option>10 запитань вікторини з відповідями</option><option>список з 3 порад</option></select></div>
+  <div class="part" style="--pc:#B45309;--pt:#FEF3C7"><label for="lim">5. Обмеження</label>
+    <select id="lim"><option value="">— обери —</option><option>простою мовою, українською</option><option>без складних термінів, українською</option><option>не більше 100 слів, українською</option><option>лише перевірені факти, вкажи джерела для перевірки</option></select></div>
+</section>
+<section class="panel" aria-labelledby="h2">
+  <h2 id="h2">2. Твій запит</h2>
+  <div class="out" id="out" aria-live="polite"></div>
+  <div class="meter" aria-hidden="true"><i id="bar"></i></div>
+  <p id="score" class="note"></p>
+  <ul class="chk" id="chk"></ul>
+  <div id="safe"></div>
+  <div class="row"><button class="btn primary" id="copy">Скопіювати запит</button></div>
+  <p class="note">Запит вводить у чат-бот учитель. Справжній чат-бот у цьому симуляторі не використовується.</p>
+  <details><summary>3. Перевір відповідь чат-бота (5 запитань)</summary>
+    <ul class="chk"><li>□ Чи відповідь на моє запитання, а не на інше?</li><li>□ Чи можна перевірити факти в підручнику чи енциклопедії?</li><li>□ Чи немає вигаданих чисел, дат, джерел?</li><li>□ Чи зрозуміло написано для 7 класу?</li><li>□ Чи зазначу я, що користувався ШІ (сервіс, дата)?</li></ul></details>
+</section>
+</main>
+<footer>SIM-07-004 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. · «Цифрова майстерня вчителя інформатики», 2026–2027. Квест 2 «Шукаємо інформацію», табл. 2.3 (Морзе, Барна, 7 кл., с. 22–24).</footer>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const F = ["role", "task", "who", "fmt", "lim"];
+const NAMES = { role: "роль", task: "завдання", who: "для кого", fmt: "формат", lim: "обмеження" };
+const PRE = {
+  bio: ["Ти — учитель біології", "Поясни, що таке фотосинтез", "учням 7 класу", "5 коротких речень і 1 приклад з життя", "простою мовою, українською"],
+  geo: ["Ти — гід-екскурсовод", "Розкажи про головні пам’ятки Кам’янця-Подільського", "учням 7 класу, які готуються до екскурсії", "план з 5 пунктів", "лише перевірені факти, вкажи джерела для перевірки"],
+  inf: ["Ти — учитель інформатики", "Поясни, що таке IP-адреса і для чого вона потрібна", "учням 7 класу", "список з 3 порад", "без складних термінів, українською"],
+  lit: ["Ти — учитель української літератури", "Склади вікторину за байками Глібова", "учням 7 класу", "10 запитань вікторини з відповідями", "не більше 100 слів, українською"] };
+const PRIV = [/\b\d{10,}\b/, /\+?380\d{9}/, /@[a-z0-9.-]+\.[a-z]{2,}/i, /пароль/i, /адрес[аи]\s+прожив/i, /вул\.\s*\S+/i, /\bmy password\b/i];
+const v = id => $("#" + id).value.trim();
+function build() {
+  const r = v("role"), t = v("task"), w = v("who"), f = v("fmt"), l = v("lim");
+  let s = "";
+  if (r) s += r.replace(/[.\s]+$/, "") + ". ";
+  if (t) s += t.replace(/[.\s]+$/, "") + (w ? ", " + w : "") + (f ? ": " + f : "") + ". ";
+  else if (w || f) s += [w, f].filter(Boolean).join(": ") + ". ";
+  if (l) s += "Пиши " + l.replace(/[.\s]+$/, "") + ".";
+  return s.trim();
+}
+function upd() {
+  const s = build(); $("#out").textContent = s || "Заповни частини ліворуч — і тут з’явиться запит.";
+  const done = F.filter(id => v(id)); const pct = Math.round(100 * done.length / 5);
+  $("#bar").style.width = pct + "%";
+  $("#score").innerHTML = `Повнота запиту: <b>${done.length} з 5</b>` + (done.length === 5 ? " — чудовий запит!" : done.length >= 3 ? " — непогано, але можна точніше." : " — запит надто загальний.");
+  $("#chk").innerHTML = F.map(id => `<li class="${v(id) ? "y" : "n"}">${v(id) ? "✔" : "✘"} ${NAMES[id]}</li>`).join("");
+  const priv = F.some(id => PRIV.some(re => re.test(v(id))));
+  $("#safe").innerHTML = priv ? `<p class="warn">⚠ У запиті схоже на особисті дані (телефон, пошта, адреса, пароль). Прибери їх — чат-ботам такого не повідомляємо.</p>` : (s ? `<p class="ok">✔ Особистих даних не виявлено.</p>` : "");
+}
+F.forEach(id => $("#" + id).addEventListener("input", upd)); F.forEach(id => $("#" + id).addEventListener("change", upd));
+$("#preset").onchange = e => { const p = PRE[e.target.value]; if (!p) return; F.forEach((id, i) => $("#" + id).value = p[i]); upd(); };
+$("#clr").onclick = () => { F.forEach(id => $("#" + id).value = ""); $("#preset").value = ""; upd(); };
+$("#copy").onclick = () => { const s = build(); if (!s) return; if (navigator.clipboard) navigator.clipboard.writeText(s).catch(() => {}); $("#copy").textContent = "Скопійовано ✔"; setTimeout(() => $("#copy").textContent = "Скопіювати запит", 1500); };
+for (const [id, cls] of [["#tBig", "big"], ["#tCon", "contrast"]]) $(id).onclick = e => { const x = e.currentTarget.getAttribute("aria-pressed") !== "true"; e.currentTarget.setAttribute("aria-pressed", x); document.documentElement.classList.toggle(cls, x); };
+upd();
+</script>
+</body>
+</html>

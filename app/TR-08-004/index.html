@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тренажер «Детектор дипфейків» · TR-08-004 · Цифрова майстерня 8.10</title>
+<meta name="description" content="Автономний тренажер для 8 класу НУШ: правила виявлення фейків, метод SIFT, фактчекінг, маніпуляції, боти, ознаки дипфейків, інструменти перевірки.">
+<style>
+/* Спільний рушій тренажерів «Цифрової майстерні» (за еталоном TR-05-001). Режими: quiz, sort, match, order, grid, branch, pixel, pwd, bits, cipher.
+   Без звуку (Р-22), без зовнішніх запитів, нічого не зберігає. */
+:root{--c:#2563EB;--cd:#1D4ED8;--ct:#DBEAFE;--ink:#1F2937;--ink2:#4B5563;--line:#CBD5E1;--bg:#F8FAFC;--navy:#0F172A;--amber:#F59E0B;
+--ok:#15803D;--okt:#DCFCE7;--bad:#B91C1C;--badt:#FEE2E2;--card:#FFFFFF;--focus:#F59E0B;--r:16px}
+*{box-sizing:border-box}
+html{font-size:16px}
+html.big{font-size:20px}
+body{margin:0;font-family:Arial,"Liberation Sans","DejaVu Sans",sans-serif;color:var(--ink);background:var(--bg);line-height:1.4}
+html.contrast{--ink:#000;--ink2:#111;--line:#000;--bg:#fff;--c:#0033AA;--cd:#002080;--ct:#E8EEFF}
+html.contrast .card,html.contrast .it,html.contrast .opt,html.contrast .blk{border-width:3px!important}
+button,select{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:4px solid var(--focus);outline-offset:2px}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px;z-index:9}
+header{background:var(--cd);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .badge{background:#fff;color:var(--cd);font-weight:700;border-radius:10px;padding:2px 10px;font-size:.85rem}
+header h1{font-size:1.25rem;margin:0;flex:1 1 260px}
+header .tools{display:flex;gap:6px;flex-wrap:wrap}
+.tbtn{background:rgba(255,255,255,.15);border:2px solid rgba(255,255,255,.7);color:#fff;border-radius:10px;padding:6px 10px;font-size:.85rem}
+.tbtn[aria-pressed=true]{background:#fff;color:var(--cd);font-weight:700}
+main{max-width:1100px;margin:0 auto;padding:16px}
+main:focus{outline:none}
+.robik{width:56px;height:70px;flex:none}
+.robik svg{width:100%;height:100%}
+.mission{display:flex;gap:14px;align-items:center;background:#fff;border:2px solid var(--c);border-radius:var(--r);padding:12px 16px;margin-bottom:16px}
+.mission .robik{width:72px;height:90px}
+.mission p{margin:.2rem 0}
+h2{font-size:1.35rem;margin:.2rem 0 .6rem}
+.levels{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
+.lvl{border:2px solid var(--c);background:#fff;border-radius:12px;padding:8px 14px;text-align:left}
+.lvl[aria-pressed=true]{background:var(--c);color:#fff}
+.lvl small{display:block;font-size:.78rem;opacity:.9}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:var(--r);padding:14px;text-align:left;display:flex;flex-direction:column;gap:6px;min-height:150px}
+.card:hover{border-color:var(--c)}
+.card .num{width:34px;height:34px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.card b{font-size:1.05rem}
+.card .st{font-size:.85rem;color:var(--ok);font-weight:700}
+.card .tag{font-size:.75rem;color:var(--ink2)}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bar .grow{flex:1}
+.prog{height:12px;background:#E2E8F0;border-radius:8px;overflow:hidden;flex:1 1 160px}
+.prog i{display:block;height:100%;background:var(--c);width:0;transition:width .3s}
+.btn{border:2px solid var(--c);background:#fff;color:var(--cd);border-radius:12px;padding:9px 16px;font-weight:700}
+.btn.primary{background:var(--c);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.fb{border-radius:12px;padding:10px 14px;margin:10px 0;min-height:1.4em;font-size:1.02rem}
+.fb.ok{background:var(--okt);border:2px solid var(--ok)}
+.fb.bad{background:var(--badt);border:2px solid var(--bad)}
+.fb.info{background:#FEF3C7;border:2px solid var(--amber)}
+.fb:empty{display:none}
+code{overflow-wrap:anywhere;word-break:break-word}
+.opt,.st1,.st2,.mi,.it{overflow-wrap:anywhere}
+.pw{display:grid;gap:10px}
+.pw input{font:inherit;font-size:1.25rem;padding:10px 12px;border:3px solid var(--c);border-radius:12px;width:100%;box-sizing:border-box;font-family:Consolas,monospace}
+.pwrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.meter{height:18px;border-radius:9px;background:#E2E8F0;overflow:hidden}.meter i{display:block;height:100%;width:0;transition:width .3s}
+.rules{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 14px}
+.rules li{padding:4px 8px;border-radius:8px;background:#F1F5F9}.rules li.y{background:var(--okt)}.rules li.n{background:var(--badt)}
+.warn{font-size:.92rem;background:#E0F2FE;border:2px solid #0369A1;border-radius:10px;padding:6px 10px}
+
+.note{font-size:.85rem;color:var(--ink2)}
+/* quiz */
+.q{display:grid;grid-template-columns:minmax(200px,340px) 1fr;gap:18px;align-items:center}
+.q.nopic{grid-template-columns:1fr}
+.pic{background:#fff;border:2px solid var(--line);border-radius:var(--r);padding:12px;display:flex;justify-content:center}
+.pic svg{width:100%;max-width:320px;height:auto}
+.qt{font-size:1.15rem;font-weight:700;margin:0 0 10px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{border:2px solid var(--line);background:#fff;border-radius:12px;padding:14px;font-size:1.05rem;font-weight:700;text-align:left}
+.opt.right{border-color:var(--ok);background:var(--okt)}
+.opt.wrong{border-color:var(--bad);background:var(--badt);text-decoration:line-through}
+.easy .opt{font-size:1.2rem;padding:18px}
+/* sort */
+.tray{display:flex;flex-wrap:wrap;gap:10px;min-height:90px;background:#fff;border:2px dashed var(--line);border-radius:var(--r);padding:10px;margin-bottom:12px}
+.it{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.92rem;font-weight:700;text-align:center;touch-action:manipulation;max-width:220px}
+.it svg{width:84px;height:66px}
+.easy .it{font-size:1.1rem;padding:12px 14px}.easy .it svg{width:110px;height:86px}
+.it[aria-pressed=true]{border-color:var(--amber);box-shadow:0 0 0 4px #FDE68A;transform:translateY(-2px)}
+.it.wrong{border-color:var(--bad);background:var(--badt)}
+.it.right{border-color:var(--ok);background:var(--okt)}
+.baskets{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.basket{cursor:pointer;border:3px solid var(--gc);background:var(--gt);border-radius:var(--r);padding:8px;min-height:150px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.basket .bh{background:var(--gc);color:#fff;border:0;border-radius:10px;padding:6px 10px;font-weight:700;text-align:left;width:100%}
+.basket .bh small{display:block;font-weight:400;font-size:.8rem}
+.basket .in{display:flex;flex-wrap:wrap;gap:6px}
+.basket .in .it{font-size:.78rem;padding:4px 6px}.basket .in .it svg{width:56px;height:44px}
+.basket.over{outline:4px dashed var(--amber)}
+/* match */
+.match{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.col{display:flex;flex-direction:column;gap:8px}
+.mi{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:10px;text-align:left;min-height:58px;font-weight:700}
+.mi svg{width:58px;height:46px;flex:none}
+.mi[aria-pressed=true]{border-color:var(--amber);box-shadow:0 0 0 4px #FDE68A}
+.mi.done{border-color:var(--ok);background:var(--okt)}
+.mi .pn{margin-left:auto;min-width:30px;height:30px;border-radius:50%;background:var(--ok);color:#fff;display:none;align-items:center;justify-content:center;font-weight:700}
+.mi.done .pn{display:flex}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+/* order */
+.seq{display:flex;flex-direction:column;gap:8px;min-height:80px;background:#fff;border:2px dashed var(--line);border-radius:var(--r);padding:10px;margin-bottom:12px;counter-reset:s}
+.seq .st2{counter-increment:s;border:2px solid var(--c);background:var(--ct);border-radius:12px;padding:8px 12px;text-align:left;font-weight:700;display:flex;gap:10px;align-items:center}
+.seq .st2::before{content:counter(s);min-width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+.seq .st2.right{border-color:var(--ok);background:var(--okt)}.seq .st2.right::before{background:var(--ok)}
+.seq .st2.wrong{border-color:var(--bad);background:var(--badt)}.seq .st2.wrong::before{background:var(--bad)}
+.pool{display:flex;flex-direction:column;gap:8px}
+.pool .st1{border:2px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;text-align:left;font-weight:700}
+.story{background:#FEF3C7;border:2px solid var(--amber);border-radius:var(--r);padding:10px 14px;margin-bottom:12px}
+/* grid */
+.gwrap{display:grid;grid-template-columns:minmax(260px,1fr) minmax(280px,1fr);gap:16px;align-items:start}
+.field{background:#fff;border:2px solid var(--line);border-radius:var(--r);padding:8px}
+.field svg{width:100%;height:auto;display:block}
+.palette{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.pb{border:2px solid var(--c);background:#fff;border-radius:10px;padding:6px 10px;font-weight:700;min-width:48px}
+.pb .ar{font-size:1.2rem}
+.prog2{background:#fff;border:2px solid var(--line);border-radius:var(--r);padding:8px;min-height:120px;display:flex;flex-direction:column;gap:4px}
+.blk{border:2px solid var(--line);border-radius:10px;padding:5px 10px;background:#F1F5F9;font-weight:700;text-align:left;display:flex;align-items:center;gap:8px;width:100%}
+.blk.mv{background:#DBEAFE;border-color:#93C5FD}
+.blk.pt{background:#FCE7F3;border-color:#F9A8D4}
+.blk.rp{background:#FEF3C7;border-color:#F59E0B}
+.blk.on{outline:4px solid var(--amber);outline-offset:1px}
+.bsel{border:0;background:transparent;font-weight:700;text-align:left;padding:2px 0;flex:1;display:flex;gap:8px;align-items:center}
+.blk.run{box-shadow:0 0 0 4px #22C55E}
+.rbody{margin-left:22px;border-left:4px solid #F59E0B;padding-left:6px;display:flex;flex-direction:column;gap:4px;min-height:30px}
+.rend{border:0;background:transparent;color:#92400E;font-size:.78rem;text-align:left;padding:2px 4px;margin-left:4px;border-radius:6px}
+.rend.on{outline:3px solid var(--amber);background:#FEF3C7;font-weight:700}
+.rbody.empty::after{content:"(порожньо: обери блок «Повторити» і додай команди)";font-size:.8rem;color:var(--ink2)}
+.ctr{display:inline-flex;align-items:center;gap:4px;margin-left:auto}
+.ctr button{border:2px solid #B45309;background:#fff;border-radius:8px;width:30px;height:30px;font-weight:700;padding:0}
+.cnt{font-size:.85rem;color:var(--ink2)}
+/* branch */
+.tpl{background:#fff;border:2px solid var(--line);border-radius:var(--r);padding:10px;line-height:2.2}
+.tpl .kw{display:inline-block;background:#FEF3C7;border:2px solid #F59E0B;border-radius:8px;padding:0 8px;font-weight:700}
+.tpl .kw.if{background:#EDE9FE;border-color:#8B5CF6}
+.tpl select{border:2px solid var(--c);border-radius:8px;padding:4px 6px;background:#fff;font-weight:700;max-width:100%}
+.tpl .ind{margin-left:26px}
+.mazes{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.mz{background:#fff;border:2px solid var(--line);border-radius:12px;padding:6px;text-align:center;font-size:.85rem;font-weight:700}
+.mz.ok{border-color:var(--ok);background:var(--okt)}.mz.no{border-color:var(--bad);background:var(--badt)}
+.mz svg{width:100%;height:auto}
+/* bits, cipher */
+.lamps{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;background:#fff;border:2px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:10px}
+.lamp{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px solid var(--line);background:#F1F5F9;border-radius:14px;padding:8px 6px;min-width:64px;font-weight:700}
+.lamp .bulb{width:40px;height:40px;border-radius:50%;background:#CBD5E1;border:3px solid #94A3B8;display:block}
+.lamp[aria-pressed=true]{border-color:#B45309;background:#FEF3C7}
+.lamp[aria-pressed=true] .bulb{background:#FBBF24;border-color:#B45309;box-shadow:0 0 14px #FBBF24}
+.lamp .w{font-size:.8rem;color:var(--ink2)}.lamp .b{font-size:1.4rem;font-family:"Courier New",monospace}
+.lamp:disabled{cursor:default;opacity:1;color:inherit}
+.target{font-size:1.25rem;text-align:center;margin:6px 0}.target b{font-size:1.8rem;color:var(--cd)}
+.ans{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.ans input{font:inherit;font-size:1.2rem;border:2px solid var(--c);border-radius:10px;padding:6px 10px;min-width:0;flex:1 1 220px;font-family:"Courier New",monospace}
+.code{font-family:"Courier New",monospace;font-size:1.25rem;font-weight:700;background:#0F172A;color:#A7F3D0;border-radius:12px;padding:10px 14px;word-break:break-word;margin:8px 0}
+.keyt{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px;background:#fff;border:2px solid var(--line);border-radius:var(--r);padding:8px}
+.keyt span{border:1px solid var(--line);border-radius:8px;padding:3px 6px;text-align:center;font-size:.9rem}.keyt span b{display:block;font-size:1.05rem}
+.keyt span i{font-style:normal;font-family:"Courier New",monospace;color:var(--ink2)}
+.stars{font-size:2rem;letter-spacing:4px;color:#B45309}
+.review li{margin:.3rem 0}
+details{background:#fff;border:2px solid var(--line);border-radius:var(--r);padding:10px 14px;margin-top:16px}
+summary{font-weight:700;cursor:pointer}
+.refl{display:flex;gap:10px;flex-wrap:wrap}
+.refl button{border:2px solid var(--line);background:#fff;border-radius:14px;padding:8px 14px;font-size:1rem}
+.refl button[aria-pressed=true]{border-color:var(--c);background:var(--ct);font-weight:700}
+footer{max-width:1100px;margin:0 auto;padding:10px 16px 24px;font-size:.8rem;color:var(--ink2)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:720px){.q,.match,.gwrap{grid-template-columns:minmax(0,1fr)}.q>div,.gwrap>div{min-width:0}.opts{grid-template-columns:1fr}
+ .mi svg{width:42px;height:34px}.mi{font-size:.9rem}.it svg{width:64px;height:50px}}
+@media (max-width:480px){.mission .robik{display:none}header h1{font-size:1.05rem}.tbtn{padding:4px 8px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media print{header .tools,.btn{display:none}}
+</style>
+</head>
+<body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/TR-08-004.html">← Про ресурс</a><a href="../../m/DM-08-010.html">Майстерня 8.10</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<a class="skip" href="#main">Перейти до вправ</a>
+<header>
+  <span class="badge" id="badge"></span>
+  <h1 id="htitle"></h1>
+  <div class="tools" role="group" aria-label="Налаштування доступності">
+    <button class="tbtn" id="tBig" aria-pressed="false">А+ Великий шрифт</button>
+    <button class="tbtn" id="tCon" aria-pressed="false">◐ Контраст</button>
+  </div>
+</header>
+<main id="main" tabindex="-1"></main>
+<div id="live" class="sr" aria-live="polite"></div>
+<footer id="foot"></footer>
+<script>
+"use strict";
+const DATA = {"title": "Тренажер «Детектор дипфейків» · TR-08-004 · Цифрова майстерня 8.10", "desc": "Автономний тренажер для 8 класу НУШ: правила виявлення фейків, метод SIFT, фактчекінг, маніпуляції, боти, ознаки дипфейків, інструменти перевірки.", "header": "Цифрова майстерня № 8.10 · Тренажер «Детектор дипфейків»", "art": {"f_edge": "<rect width=\"240\" height=\"290\" fill=\"#E2E8F0\"/><g transform=\"translate(120,125)\"><defs><filter id=\"blf_edge\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feGaussianBlur stdDeviation=\"6.050000000000001\"/></filter></defs><path d=\"M-82.5,143.0 Q-77.0,82.5 -22.0,71.5 L22.0,71.5 Q77.0,82.5 82.5,143.0 Z\" fill=\"#1D4ED8\"/><path d=\"M-12.100000000000001,77.0 L0,96.25000000000001 L12.100000000000001,77.0 Z\" fill=\"#FFFFFF\"/><rect x=\"-16.5\" y=\"38.5\" width=\"33.0\" height=\"38.5\" rx=\"7.700000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"-48.400000000000006\" cy=\"2.75\" rx=\"7.700000000000001\" ry=\"12.100000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"48.400000000000006\" cy=\"2.75\" rx=\"7.700000000000001\" ry=\"12.100000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"0\" cy=\"0\" rx=\"48.400000000000006\" ry=\"59.400000000000006\" fill=\"#F2C6A0\"/><polygon points=\"53.9,4.4 49.7,13.5 47.8,22.3 47.7,32.7 40.4,38.0 35.1,44.5 30.8,53.4 22.3,53.5 15.1,55.9 7.7,61.0 0.3,55.9 -6.9,53.5 -15.4,53.4 -19.7,44.5 -25.0,38.0 -32.3,32.7 -32.4,22.3 -34.3,13.5 -38.5,4.4 -34.3,-4.7 -32.4,-13.5 -32.3,-23.9 -25.0,-29.2 -19.7,-35.7 -15.4,-44.6 -6.9,-44.7 0.3,-47.1 7.7,-52.2 15.1,-47.1 22.3,-44.7 30.8,-44.6 35.1,-35.7 40.4,-29.2 47.7,-23.9 47.8,-13.5 49.7,-4.7\" fill=\"#F2C6A0\" stroke=\"#D9906A\" stroke-width=\"1.6500000000000001\"/><path d=\"M-50.6,-5.5 Q-55.00000000000001,-66.0 0,-68.75 Q55.00000000000001,-66.0 50.6,-5.5 Q38.5,-41.25 5.5,-44.0 Q-33.0,-45.1 -50.6,-5.5 Z\" fill=\"#5B3A29\"/><path d=\"M-30.800000000000004,-20.900000000000002 Q-18.700000000000003,-27.500000000000004 -6.600000000000001,-20.900000000000002\" fill=\"none\" stroke=\"#5B3A29\" stroke-width=\"3.3000000000000003\" stroke-linecap=\"round\"/><ellipse cx=\"-18.700000000000003\" cy=\"-7.700000000000001\" rx=\"8.8\" ry=\"6.050000000000001\" fill=\"#FFFFFF\"/><circle cx=\"-18.700000000000003\" cy=\"-7.700000000000001\" r=\"3.8500000000000005\" fill=\"#1F2937\"/><path d=\"M6.600000000000001,-20.900000000000002 Q18.700000000000003,-27.500000000000004 30.800000000000004,-20.900000000000002\" fill=\"none\" stroke=\"#5B3A29\" stroke-width=\"3.3000000000000003\" stroke-linecap=\"round\"/><ellipse cx=\"18.700000000000003\" cy=\"-7.700000000000001\" rx=\"8.8\" ry=\"6.050000000000001\" fill=\"#FFFFFF\"/><circle cx=\"18.700000000000003\" cy=\"-7.700000000000001\" r=\"3.8500000000000005\" fill=\"#1F2937\"/><path d=\"M0.0,-2.2 Q5.5,14.3 -2.2,16.5\" fill=\"none\" stroke=\"#C98B63\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><ellipse cx=\"0.0\" cy=\"31.900000000000002\" rx=\"13.200000000000001\" ry=\"3.685\" fill=\"#9F1239\"/></g>", "f_shadow": "<rect width=\"240\" height=\"290\" fill=\"#E2E8F0\"/><g transform=\"translate(120,125)\"><defs><filter id=\"blf_shadow\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feGaussianBlur stdDeviation=\"6.050000000000001\"/></filter></defs><path d=\"M-82.5,143.0 Q-77.0,82.5 -22.0,71.5 L22.0,71.5 Q77.0,82.5 82.5,143.0 Z\" fill=\"#1D4ED8\"/><path d=\"M-12.100000000000001,77.0 L0,96.25000000000001 L12.100000000000001,77.0 Z\" fill=\"#FFFFFF\"/><rect x=\"-16.5\" y=\"38.5\" width=\"33.0\" height=\"38.5\" rx=\"7.700000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"-48.400000000000006\" cy=\"2.75\" rx=\"7.700000000000001\" ry=\"12.100000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"48.400000000000006\" cy=\"2.75\" rx=\"7.700000000000001\" ry=\"12.100000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"0\" cy=\"0\" rx=\"48.400000000000006\" ry=\"59.400000000000006\" fill=\"#F2C6A0\"/><ellipse cx=\"0.0\" cy=\"2.2\" rx=\"44.0\" ry=\"53.900000000000006\" fill=\"#F2C6A0\"/><path d=\"M-50.6,-5.5 Q-55.00000000000001,-66.0 0,-68.75 Q55.00000000000001,-66.0 50.6,-5.5 Q38.5,-41.25 5.5,-44.0 Q-33.0,-45.1 -50.6,-5.5 Z\" fill=\"#5B3A29\"/><path d=\"M-30.800000000000004,-20.900000000000002 Q-18.700000000000003,-27.500000000000004 -6.600000000000001,-20.900000000000002\" fill=\"none\" stroke=\"#5B3A29\" stroke-width=\"3.3000000000000003\" stroke-linecap=\"round\"/><ellipse cx=\"-20.900000000000002\" cy=\"-3.3000000000000003\" rx=\"14.3\" ry=\"8.8\" fill=\"#6B4F3A\" opacity=\".55\"/><ellipse cx=\"-18.700000000000003\" cy=\"-7.700000000000001\" rx=\"8.8\" ry=\"6.050000000000001\" fill=\"#FFFFFF\"/><circle cx=\"-18.700000000000003\" cy=\"-7.700000000000001\" r=\"3.8500000000000005\" fill=\"#1F2937\"/><path d=\"M6.600000000000001,-20.900000000000002 Q18.700000000000003,-27.500000000000004 30.800000000000004,-20.900000000000002\" fill=\"none\" stroke=\"#5B3A29\" stroke-width=\"3.3000000000000003\" stroke-linecap=\"round\"/><ellipse cx=\"20.900000000000002\" cy=\"-3.3000000000000003\" rx=\"14.3\" ry=\"8.8\" fill=\"#6B4F3A\" opacity=\".55\"/><ellipse cx=\"18.700000000000003\" cy=\"-7.700000000000001\" rx=\"8.8\" ry=\"6.050000000000001\" fill=\"#FFFFFF\"/><circle cx=\"18.700000000000003\" cy=\"-7.700000000000001\" r=\"3.8500000000000005\" fill=\"#1F2937\"/><path d=\"M0.0,-2.2 Q5.5,14.3 -2.2,16.5\" fill=\"none\" stroke=\"#C98B63\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><ellipse cx=\"0.0\" cy=\"31.900000000000002\" rx=\"13.200000000000001\" ry=\"3.685\" fill=\"#9F1239\"/></g>", "f_skin": "<rect width=\"240\" height=\"290\" fill=\"#E2E8F0\"/><g transform=\"translate(120,125)\"><defs><filter id=\"blf_skin\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feGaussianBlur stdDeviation=\"6.050000000000001\"/></filter></defs><path d=\"M-82.5,143.0 Q-77.0,82.5 -22.0,71.5 L22.0,71.5 Q77.0,82.5 82.5,143.0 Z\" fill=\"#1D4ED8\"/><path d=\"M-12.100000000000001,77.0 L0,96.25000000000001 L12.100000000000001,77.0 Z\" fill=\"#FFFFFF\"/><rect x=\"-16.5\" y=\"38.5\" width=\"33.0\" height=\"38.5\" rx=\"7.700000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"-48.400000000000006\" cy=\"2.75\" rx=\"7.700000000000001\" ry=\"12.100000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"48.400000000000006\" cy=\"2.75\" rx=\"7.700000000000001\" ry=\"12.100000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"0\" cy=\"0\" rx=\"48.400000000000006\" ry=\"59.400000000000006\" fill=\"#F2C6A0\"/><ellipse cx=\"0.0\" cy=\"2.2\" rx=\"44.0\" ry=\"53.900000000000006\" fill=\"#F6A35C\"/><path d=\"M-50.6,-5.5 Q-55.00000000000001,-66.0 0,-68.75 Q55.00000000000001,-66.0 50.6,-5.5 Q38.5,-41.25 5.5,-44.0 Q-33.0,-45.1 -50.6,-5.5 Z\" fill=\"#5B3A29\"/><path d=\"M-30.800000000000004,-20.900000000000002 Q-18.700000000000003,-27.500000000000004 -6.600000000000001,-20.900000000000002\" fill=\"none\" stroke=\"#5B3A29\" stroke-width=\"3.3000000000000003\" stroke-linecap=\"round\"/><ellipse cx=\"-18.700000000000003\" cy=\"-7.700000000000001\" rx=\"8.8\" ry=\"6.050000000000001\" fill=\"#FFFFFF\"/><circle cx=\"-18.700000000000003\" cy=\"-7.700000000000001\" r=\"3.8500000000000005\" fill=\"#1F2937\"/><path d=\"M6.600000000000001,-20.900000000000002 Q18.700000000000003,-27.500000000000004 30.800000000000004,-20.900000000000002\" fill=\"none\" stroke=\"#5B3A29\" stroke-width=\"3.3000000000000003\" stroke-linecap=\"round\"/><ellipse cx=\"18.700000000000003\" cy=\"-7.700000000000001\" rx=\"8.8\" ry=\"6.050000000000001\" fill=\"#FFFFFF\"/><circle cx=\"18.700000000000003\" cy=\"-7.700000000000001\" r=\"3.8500000000000005\" fill=\"#1F2937\"/><path d=\"M0.0,-2.2 Q5.5,14.3 -2.2,16.5\" fill=\"none\" stroke=\"#C98B63\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><ellipse cx=\"0.0\" cy=\"31.900000000000002\" rx=\"13.200000000000001\" ry=\"3.685\" fill=\"#9F1239\"/></g>", "f_glare": "<rect width=\"240\" height=\"290\" fill=\"#E2E8F0\"/><g transform=\"translate(120,125)\"><defs><filter id=\"blf_glare\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feGaussianBlur stdDeviation=\"6.050000000000001\"/></filter></defs><path d=\"M-82.5,143.0 Q-77.0,82.5 -22.0,71.5 L22.0,71.5 Q77.0,82.5 82.5,143.0 Z\" fill=\"#1D4ED8\"/><path d=\"M-12.100000000000001,77.0 L0,96.25000000000001 L12.100000000000001,77.0 Z\" fill=\"#FFFFFF\"/><rect x=\"-16.5\" y=\"38.5\" width=\"33.0\" height=\"38.5\" rx=\"7.700000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"-48.400000000000006\" cy=\"2.75\" rx=\"7.700000000000001\" ry=\"12.100000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"48.400000000000006\" cy=\"2.75\" rx=\"7.700000000000001\" ry=\"12.100000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"0\" cy=\"0\" rx=\"48.400000000000006\" ry=\"59.400000000000006\" fill=\"#F2C6A0\"/><ellipse cx=\"0.0\" cy=\"2.2\" rx=\"44.0\" ry=\"53.900000000000006\" fill=\"#F2C6A0\"/><path d=\"M-50.6,-5.5 Q-55.00000000000001,-66.0 0,-68.75 Q55.00000000000001,-66.0 50.6,-5.5 Q38.5,-41.25 5.5,-44.0 Q-33.0,-45.1 -50.6,-5.5 Z\" fill=\"#5B3A29\"/><path d=\"M-30.800000000000004,-20.900000000000002 Q-18.700000000000003,-27.500000000000004 -6.600000000000001,-20.900000000000002\" fill=\"none\" stroke=\"#5B3A29\" stroke-width=\"3.3000000000000003\" stroke-linecap=\"round\"/><ellipse cx=\"-18.700000000000003\" cy=\"-7.700000000000001\" rx=\"8.8\" ry=\"6.050000000000001\" fill=\"#FFFFFF\"/><circle cx=\"-18.700000000000003\" cy=\"-7.700000000000001\" r=\"3.8500000000000005\" fill=\"#1F2937\"/><path d=\"M6.600000000000001,-20.900000000000002 Q18.700000000000003,-27.500000000000004 30.800000000000004,-20.900000000000002\" fill=\"none\" stroke=\"#5B3A29\" stroke-width=\"3.3000000000000003\" stroke-linecap=\"round\"/><ellipse cx=\"18.700000000000003\" cy=\"-7.700000000000001\" rx=\"8.8\" ry=\"6.050000000000001\" fill=\"#FFFFFF\"/><circle cx=\"18.700000000000003\" cy=\"-7.700000000000001\" r=\"3.8500000000000005\" fill=\"#1F2937\"/><rect x=\"-31.900000000000006\" y=\"-17.6\" width=\"26.400000000000002\" height=\"19.8\" rx=\"5.5\" fill=\"#BFDBFE\" fill-opacity=\".25\" stroke=\"#1F2937\" stroke-width=\"2.2\"/><path d=\"M-26.400000000000006,-14.3 l8.8,-4.95 l3.3000000000000003,3.8500000000000005 l-8.8,4.95 Z\" fill=\"#FFFFFF\"/><rect x=\"5.500000000000002\" y=\"-17.6\" width=\"26.400000000000002\" height=\"19.8\" rx=\"5.5\" fill=\"#BFDBFE\" fill-opacity=\".25\" stroke=\"#1F2937\" stroke-width=\"2.2\"/><path d=\"M23.1,-3.3000000000000003 l8.8,-4.95 l3.3000000000000003,3.8500000000000005 l-8.8,4.95 Z\" fill=\"#FFFFFF\"/><line x1=\"-5.500000000000002\" y1=\"-8.8\" x2=\"5.500000000000002\" y2=\"-8.8\" stroke=\"#1F2937\" stroke-width=\"2.2\"/><path d=\"M0.0,-2.2 Q5.5,14.3 -2.2,16.5\" fill=\"none\" stroke=\"#C98B63\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><ellipse cx=\"0.0\" cy=\"31.900000000000002\" rx=\"13.200000000000001\" ry=\"3.685\" fill=\"#9F1239\"/></g><g transform=\"translate(210,30) scale(0.8)\"><circle r=\"16\" fill=\"#FDE047\" stroke=\"#CA8A04\" stroke-width=\"3\"/><line x1=\"0\" y1=\"-24\" x2=\"0\" y2=\"-32\" stroke=\"#CA8A04\" stroke-width=\"3\" transform=\"rotate(0)\"/><line x1=\"0\" y1=\"-24\" x2=\"0\" y2=\"-32\" stroke=\"#CA8A04\" stroke-width=\"3\" transform=\"rotate(45)\"/><line x1=\"0\" y1=\"-24\" x2=\"0\" y2=\"-32\" stroke=\"#CA8A04\" stroke-width=\"3\" transform=\"rotate(90)\"/><line x1=\"0\" y1=\"-24\" x2=\"0\" y2=\"-32\" stroke=\"#CA8A04\" stroke-width=\"3\" transform=\"rotate(135)\"/><line x1=\"0\" y1=\"-24\" x2=\"0\" y2=\"-32\" stroke=\"#CA8A04\" stroke-width=\"3\" transform=\"rotate(180)\"/><line x1=\"0\" y1=\"-24\" x2=\"0\" y2=\"-32\" stroke=\"#CA8A04\" stroke-width=\"3\" transform=\"rotate(225)\"/><line x1=\"0\" y1=\"-24\" x2=\"0\" y2=\"-32\" stroke=\"#CA8A04\" stroke-width=\"3\" transform=\"rotate(270)\"/><line x1=\"0\" y1=\"-24\" x2=\"0\" y2=\"-32\" stroke=\"#CA8A04\" stroke-width=\"3\" transform=\"rotate(315)\"/></g>", "f_hair": "<rect width=\"240\" height=\"290\" fill=\"#E2E8F0\"/><g transform=\"translate(120,125)\"><defs><filter id=\"blf_hair\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feGaussianBlur stdDeviation=\"6.050000000000001\"/></filter></defs><path d=\"M-82.5,143.0 Q-77.0,82.5 -22.0,71.5 L22.0,71.5 Q77.0,82.5 82.5,143.0 Z\" fill=\"#1D4ED8\"/><path d=\"M-12.100000000000001,77.0 L0,96.25000000000001 L12.100000000000001,77.0 Z\" fill=\"#FFFFFF\"/><rect x=\"-16.5\" y=\"38.5\" width=\"33.0\" height=\"38.5\" rx=\"7.700000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"-48.400000000000006\" cy=\"2.75\" rx=\"7.700000000000001\" ry=\"12.100000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"48.400000000000006\" cy=\"2.75\" rx=\"7.700000000000001\" ry=\"12.100000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"0\" cy=\"0\" rx=\"48.400000000000006\" ry=\"59.400000000000006\" fill=\"#F2C6A0\"/><ellipse cx=\"0.0\" cy=\"2.2\" rx=\"44.0\" ry=\"53.900000000000006\" fill=\"#F2C6A0\"/><g filter=\"url(#blf_hair)\"><path d=\"M-50.6,-5.5 Q-55.00000000000001,-66.0 0,-68.75 Q55.00000000000001,-66.0 50.6,-5.5 Q38.5,-41.25 5.5,-44.0 Q-33.0,-45.1 -50.6,-5.5 Z\" fill=\"#5B3A29\"/></g><path d=\"M-38.5,-33.0 L-27.500000000000004,-52.25000000000001 L-16.5,-31.900000000000002 L-2.75,-55.00000000000001 L11.0,-30.250000000000004 L24.750000000000004,-52.800000000000004 L38.5,-33.0\" fill=\"none\" stroke=\"#5B3A29\" stroke-width=\"4.95\" opacity=\".85\" filter=\"url(#blf_hair)\"/><path d=\"M-30.800000000000004,-20.900000000000002 Q-18.700000000000003,-27.500000000000004 -6.600000000000001,-20.900000000000002\" fill=\"none\" stroke=\"#5B3A29\" stroke-width=\"3.3000000000000003\" stroke-linecap=\"round\"/><ellipse cx=\"-18.700000000000003\" cy=\"-7.700000000000001\" rx=\"8.8\" ry=\"6.050000000000001\" fill=\"#FFFFFF\"/><circle cx=\"-18.700000000000003\" cy=\"-7.700000000000001\" r=\"3.8500000000000005\" fill=\"#1F2937\"/><path d=\"M6.600000000000001,-20.900000000000002 Q18.700000000000003,-27.500000000000004 30.800000000000004,-20.900000000000002\" fill=\"none\" stroke=\"#5B3A29\" stroke-width=\"3.3000000000000003\" stroke-linecap=\"round\"/><ellipse cx=\"18.700000000000003\" cy=\"-7.700000000000001\" rx=\"8.8\" ry=\"6.050000000000001\" fill=\"#FFFFFF\"/><circle cx=\"18.700000000000003\" cy=\"-7.700000000000001\" r=\"3.8500000000000005\" fill=\"#1F2937\"/><path d=\"M0.0,-2.2 Q5.5,14.3 -2.2,16.5\" fill=\"none\" stroke=\"#C98B63\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><ellipse cx=\"0.0\" cy=\"31.900000000000002\" rx=\"13.200000000000001\" ry=\"3.685\" fill=\"#9F1239\"/></g>", "f_eyes": "<rect width=\"240\" height=\"290\" fill=\"#E2E8F0\"/><g transform=\"translate(120,125)\"><defs><filter id=\"blf_eyes\" x=\"-20%\" y=\"-20%\" width=\"140%\" height=\"140%\"><feGaussianBlur stdDeviation=\"6.050000000000001\"/></filter></defs><path d=\"M-82.5,143.0 Q-77.0,82.5 -22.0,71.5 L22.0,71.5 Q77.0,82.5 82.5,143.0 Z\" fill=\"#1D4ED8\"/><path d=\"M-12.100000000000001,77.0 L0,96.25000000000001 L12.100000000000001,77.0 Z\" fill=\"#FFFFFF\"/><rect x=\"-16.5\" y=\"38.5\" width=\"33.0\" height=\"38.5\" rx=\"7.700000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"-48.400000000000006\" cy=\"2.75\" rx=\"7.700000000000001\" ry=\"12.100000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"48.400000000000006\" cy=\"2.75\" rx=\"7.700000000000001\" ry=\"12.100000000000001\" fill=\"#F2C6A0\"/><ellipse cx=\"0\" cy=\"0\" rx=\"48.400000000000006\" ry=\"59.400000000000006\" fill=\"#F2C6A0\"/><ellipse cx=\"0.0\" cy=\"2.2\" rx=\"44.0\" ry=\"53.900000000000006\" fill=\"#F2C6A0\"/><path d=\"M-50.6,-5.5 Q-55.00000000000001,-66.0 0,-68.75 Q55.00000000000001,-66.0 50.6,-5.5 Q38.5,-41.25 5.5,-44.0 Q-33.0,-45.1 -50.6,-5.5 Z\" fill=\"#5B3A29\"/><path d=\"M-30.800000000000004,-20.900000000000002 Q-18.700000000000003,-27.500000000000004 -6.600000000000001,-20.900000000000002\" fill=\"none\" stroke=\"#5B3A29\" stroke-width=\"3.3000000000000003\" stroke-linecap=\"round\"/><ellipse cx=\"-18.700000000000003\" cy=\"-7.700000000000001\" rx=\"8.8\" ry=\"6.050000000000001\" fill=\"#FFFFFF\"/><circle cx=\"-23.1\" cy=\"-7.700000000000001\" r=\"3.8500000000000005\" fill=\"#1F2937\"/><path d=\"M6.600000000000001,-20.900000000000002 Q18.700000000000003,-27.500000000000004 30.800000000000004,-20.900000000000002\" fill=\"none\" stroke=\"#5B3A29\" stroke-width=\"3.3000000000000003\" stroke-linecap=\"round\"/><ellipse cx=\"18.700000000000003\" cy=\"-7.700000000000001\" rx=\"8.8\" ry=\"6.050000000000001\" fill=\"#FFFFFF\"/><circle cx=\"23.1\" cy=\"-9.900000000000002\" r=\"3.8500000000000005\" fill=\"#1F2937\"/><path d=\"M0.0,-2.2 Q5.5,14.3 -2.2,16.5\" fill=\"none\" stroke=\"#C98B63\" stroke-width=\"2.2\" stroke-linecap=\"round\"/><ellipse cx=\"0.0\" cy=\"31.900000000000002\" rx=\"13.200000000000001\" ry=\"3.685\" fill=\"#9F1239\"/></g>"}, "vb": {"f_edge": "0 0 240 290", "f_shadow": "0 0 240 290", "f_skin": "0 0 240 290", "f_glare": "0 0 240 290", "f_hair": "0 0 240 290", "f_eyes": "0 0 240 290"}, "intro": "<p><b>Привіт, мисливцю за фейками! Я Робік-детектив.</b> Потренуй «детектор»: тривожні знаки в дописах, кроки перевірки, маніпуляції, боти й дипфейки.</p><p>Усі дописи вигадані, обличчя — намальовані моделі, а не фото справжніх людей.</p>", "teacher": "Мета: учні розпізнають тривожні знаки фейкової публікації, відтворюють кроки SIFT і фактчекінгу, розрізняють види маніпуляцій і ботів, знаходять ознаки дипфейку на кадрі, добирають інструмент перевірки, класифікують дописи (достовірна, фейк, маніпуляція, шахрайство). Підручник: Морзе Н. В., Барна О. В., 8 кл., Оріон, 2025, Квести 20–21, с. 159–174; КТП, уроки 41–43.", "reflect": "Заверши речення: «Наступного разу перед тим, як поширити новину, я …»", "footer": "TR-08-004 · Автономний HTML-файл: працює без інтернету, нічого не зберігає й не надсилає. Тренувальний результат не є оцінкою. Усі дописи й особи вигадані. · «Цифрова майстерня вчителя інформатики», 2026–2027. Квести 20–21, с. 159–174.", "modes": [{"id": "flag", "n": 1, "type": "sort", "code": "IV-08-022", "title": "Тривожний знак?", "what": "Тривожний знак фейку чи ознака надійності?", "baskets": [{"id": "red", "name": "Тривожний знак", "sub": "перевір ретельно", "color": "#B91C1C", "tint": "#FEE2E2"}, {"id": "ok", "name": "Ознака надійності", "sub": "можна перевірити", "color": "#047857", "tint": "#D1FAE5"}], "items": [{"t": "Посилання веде лише на головну сторінку сайту", "b": "red", "why": "Тривожний знак (правила с. 159–160).", "hint": "Чи допомагає це перевірити факти, чи лише тисне на емоції?"}, {"t": "Новина дворічної давності поширюється як свіжа", "b": "red", "why": "Тривожний знак (правила с. 159–160).", "hint": "Чи допомагає це перевірити факти, чи лише тисне на емоції?"}, {"t": "Заголовок великими літерами з трьома знаками оклику", "b": "red", "why": "Тривожний знак (правила с. 159–160).", "hint": "Чи допомагає це перевірити факти, чи лише тисне на емоції?"}, {"t": "Шокові подробиці без жодних цифр і фактів", "b": "red", "why": "Тривожний знак (правила с. 159–160).", "hint": "Чи допомагає це перевірити факти, чи лише тисне на емоції?"}, {"t": "Сайт з дивною «шоковою» назвою, що імітує справжнє видання", "b": "red", "why": "Тривожний знак (правила с. 159–160).", "hint": "Чи допомагає це перевірити факти, чи лише тисне на емоції?"}, {"t": "Автор невідомий, контактів редакції немає", "b": "red", "why": "Тривожний знак (правила с. 159–160).", "hint": "Чи допомагає це перевірити факти, чи лише тисне на емоції?"}, {"t": "Граматичні помилки й «ъ» замість апострофа", "b": "red", "why": "Тривожний знак (правила с. 159–160).", "hint": "Чи допомагає це перевірити факти, чи лише тисне на емоції?"}, {"t": "Заклик «Поширте, поки не видалили!»", "b": "red", "why": "Тривожний знак (правила с. 159–160).", "hint": "Чи допомагає це перевірити факти, чи лише тисне на емоції?"}, {"t": "Два джерела: інформаційне агентство і свідки події", "b": "ok", "why": "Ознака надійності: інформацію можна перевірити.", "hint": "Чи можна за цим перевірити джерело?", "lv": null}, {"t": "Посилання веде на конкретну сторінку першоджерела", "b": "ok", "why": "Ознака надійності: інформацію можна перевірити.", "hint": "Чи можна за цим перевірити джерело?", "lv": null}, {"t": "Указано журналіста й контакти редакції", "b": "ok", "why": "Ознака надійності: інформацію можна перевірити.", "hint": "Чи можна за цим перевірити джерело?", "lv": null}, {"t": "Ту саму новину підтверджують кілька надійних видань", "b": "ok", "why": "Ознака надійності: інформацію можна перевірити.", "hint": "Чи можна за цим перевірити джерело?", "lv": null}, {"t": "Дата публікації відповідає подіям", "b": "ok", "why": "Ознака надійності: інформацію можна перевірити.", "hint": "Чи можна за цим перевірити джерело?", "lv": ["basic", "adv"]}, {"t": "Фото має оригінальний підпис і місце зйомки", "b": "ok", "why": "Ознака надійності: інформацію можна перевірити.", "hint": "Чи можна за цим перевірити джерело?", "lv": ["basic", "adv"]}]}, {"id": "sift", "n": 2, "type": "order", "code": "IV-08-023", "title": "SIFT і фактчекінг", "what": "Розташуй кроки перевірки.", "tasks": [{"title": "Метод SIFT", "story": "Ти побачив неймовірну новину. Розташуй кроки перевірки за методом SIFT.", "steps": ["S — Зупинись і подумай", "I — Досліди джерело", "F — Знайди краще висвітлення", "T — Відстеж першоджерело"], "hint": "Спершу — не поспішати поширювати.", "why": "Stop → Investigate → Find → Trace (мал. 20.1)."}, {"title": "Стратегія фактчекінгу", "story": "Розташуй кроки перевірки новини (с. 163).", "steps": ["Пошук у Google: відповідний запит у пошуковій системі — перший крок", "Google News: чи справді новину поширили новинні видання", "Google Fact Check: шукає лише на сайтах перевірки фактів", "Мережа Poynter: чи авторитетний сам сервіс перевірки фактів"], "lv": ["basic", "adv"], "hint": "Від загального пошуку — до перевірки самих фактчекерів.", "why": "Пошук → Google News → Google Fact Check → Poynter."}]}, {"id": "man", "n": 3, "type": "match", "code": "IV-08-024", "title": "Маніпуляції й боти", "what": "З’єднай назву з описом.", "pairs": [{"l": "Маніпуляція коментарями", "r": "під дописом багато однакових коментарів, які нав’язують думку", "why": "Маніпуляція коментарями: під дописом багато однакових коментарів, які нав’язують думку."}, {"l": "Маніпуляція ракурсом зйомки", "r": "кадр обрізано чи знято так, що враження протилежне до реальності", "why": "Маніпуляція ракурсом зйомки: кадр обрізано чи знято так, що враження протилежне до реальності."}, {"l": "Маніпуляція увагою", "r": "гучна тема відволікає від важливого", "why": "Маніпуляція увагою: гучна тема відволікає від важливого."}, {"l": "Чат-бот", "r": "імітує спілкування: відповідає на запитання, дає поради", "why": "Чат-бот: імітує спілкування: відповідає на запитання, дає поради."}, {"l": "Соціальний бот", "r": "публікує пости, лайкає й коментує, щоб збільшити активність або маніпулювати думками", "why": "Соціальний бот: публікує пости, лайкає й коментує, щоб збільшити активність або маніпулювати думками."}, {"l": "Спам-бот", "r": "розсилає небажані повідомлення й сумнівні матеріали", "why": "Спам-бот: розсилає небажані повідомлення й сумнівні матеріали."}]}, {"id": "df", "n": 4, "type": "quiz", "code": "IV-08-025", "title": "Знайди ознаку дипфейку", "what": "Розглянь кадр і назви ознаку підробки.", "items": [{"q": "Кадр із підозрілого відео (намальована модель). Яку ознаку дипфейку видно?", "pic": "f_edge", "alt": "намальований ведучий, ознака: Краї «маски»", "opts": ["Краї «маски»", "Дивні тіні біля очей", "Неприродний колір шкіри", "Неприродне волосся"], "a": 0, "why": "Краї «маски»: обличчя непропорційно «накладене» на тіло, краї маски нерівні (с. 171).", "hint": "Порівняй обличчя з шиєю, тінями, волоссям і світлом сцени."}, {"q": "Кадр із підозрілого відео (намальована модель). Яку ознаку дипфейку видно?", "pic": "f_shadow", "alt": "намальований ведучий, ознака: Дивні тіні біля очей", "opts": ["Дивні тіні біля очей", "Неприродний колір шкіри", "Відблиски на окулярах", "Міміка й рух очей"], "a": 0, "why": "Дивні тіні біля очей: біля очей і брів пролягають тіні, яких не може бути при такому освітленні (с. 171).", "hint": "Порівняй обличчя з шиєю, тінями, волоссям і світлом сцени."}, {"q": "Кадр із підозрілого відео (намальована модель). Яку ознаку дипфейку видно?", "pic": "f_skin", "alt": "намальований ведучий, ознака: Неприродний колір шкіри", "opts": ["Неприродний колір шкіри", "Відблиски на окулярах", "Неприродне волосся", "Краї «маски»"], "a": 0, "why": "Неприродний колір шкіри: відтінок обличчя різко відрізняється від шиї чи рук або змінюється між кадрами (с. 171).", "hint": "Порівняй обличчя з шиєю, тінями, волоссям і світлом сцени."}, {"q": "Кадр із підозрілого відео (намальована модель). Яку ознаку дипфейку видно?", "pic": "f_glare", "alt": "намальований ведучий, ознака: Відблиски на окулярах", "opts": ["Відблиски на окулярах", "Неприродне волосся", "Міміка й рух очей", "Дивні тіні біля очей"], "a": 0, "why": "Відблиски на окулярах: відблиски не гармоніюють з освітленням усієї сцени (с. 171).", "hint": "Порівняй обличчя з шиєю, тінями, волоссям і світлом сцени."}, {"q": "Кадр із підозрілого відео (намальована модель). Яку ознаку дипфейку видно?", "pic": "f_hair", "alt": "намальований ведучий, ознака: Неприродне волосся", "opts": ["Неприродне волосся", "Міміка й рух очей", "Краї «маски»", "Неприродний колір шкіри"], "a": 0, "why": "Неприродне волосся: волосся «розмите» або має неправильну лінію росту (с. 171).", "hint": "Порівняй обличчя з шиєю, тінями, волоссям і світлом сцени."}, {"q": "Кадр із підозрілого відео (намальована модель). Яку ознаку дипфейку видно?", "pic": "f_eyes", "alt": "намальований ведучий, ознака: Міміка й рух очей", "opts": ["Міміка й рух очей", "Краї «маски»", "Дивні тіні біля очей", "Відблиски на окулярах"], "a": 0, "why": "Міміка й рух очей: очі не кліпають і не рухаються разом з поворотом голови, міміка не відповідає словам (с. 171).", "hint": "Порівняй обличчя з шиєю, тінями, волоссям і світлом сцени."}]}, {"id": "make", "n": 5, "type": "order", "code": "IV-08-026", "title": "Як роблять дипфейк", "what": "Кроки створення відео із заміною обличчя.", "tasks": [{"title": "Заміна обличчя (с. 169)", "story": "Розташуй кроки в правильному порядку.", "steps": ["Зібрати тисячі знімків облич двох людей", "Кодер знаходить спільні риси облич і стискає зображення", "Тренують два декодери — для обличчя першої і другої людини", "Стиснене обличчя А подають у декодер, навчений на особі В", "Декодер відтворює обличчя В з мімікою й поворотом голови А"], "hint": "Спершу дані, потім кодер, декодери й «неправильний» декодер.", "why": "Фото → кодер → два декодери → обличчя А в декодер В → результат."}]}, {"id": "use", "n": 6, "type": "sort", "code": "IV-08-027", "title": "На шкоду чи на користь?", "what": "Для чого використано технологію дипфейку?", "baskets": [{"id": "harm", "name": "На шкоду", "sub": "обман, шантаж, шахрайство", "color": "#B91C1C", "tint": "#FEE2E2"}, {"id": "good", "name": "На користь", "sub": "чесно позначено, зі згодою", "color": "#047857", "tint": "#D1FAE5"}], "items": [{"t": "Шантаж фальшивими матеріалами", "b": "harm", "why": "Обман або шкода людям (с. 171).", "hint": "Чи обманюють когось? Чи є згода й позначка?"}, {"t": "Шахрайство: «відома людина» закликає переказати гроші", "b": "harm", "why": "Обман або шкода людям (с. 171).", "hint": "Чи обманюють когось? Чи є згода й позначка?"}, {"t": "Чорний піар і дезінформація", "b": "harm", "why": "Обман або шкода людям (с. 171).", "hint": "Чи обманюють когось? Чи є згода й позначка?"}, {"t": "Заміна актора в небезпечному трюку", "b": "good", "why": "Мирне застосування: кіно, музей, дубляж — чесно й зі згодою (с. 169, 171).", "hint": "Чи обманюють когось? Чи є згода й позначка?"}, {"t": "«Оживити» митця минулого в музеї (за згодою, з позначкою)", "b": "good", "why": "Мирне застосування: кіно, музей, дубляж — чесно й зі згодою (с. 169, 171).", "hint": "Чи обманюють когось? Чи є згода й позначка?"}, {"t": "Дубляж: губи акторів рухаються іншою мовою", "b": "good", "why": "Мирне застосування: кіно, музей, дубляж — чесно й зі згодою (с. 169, 171).", "hint": "Чи обманюють когось? Чи є згода й позначка?"}, {"t": "Фальшиве відео з другом «на Місяці», щоб висміяти", "b": "harm", "why": "Обман або шкода людям (с. 171).", "hint": "Чи обманюють когось? Чи є згода й позначка?"}, {"t": "Анімований портрет поета для уроку літератури з позначкою «ШІ»", "b": "good", "why": "Мирне застосування: кіно, музей, дубляж — чесно й зі згодою (с. 169, 171).", "hint": "Чи обманюють когось? Чи є згода й позначка?"}]}, {"id": "tool", "n": 7, "type": "quiz", "code": "IV-08-028", "title": "Інструмент перевірки", "what": "Який інструмент допоможе?", "items": [{"q": "Чи справді новину поширили новинні видання?", "opts": ["Google News", "Google Fact Check", "детектор тексту (NeuralWriter)", "Fotoforensics"], "a": 0, "why": "Google News (с. 163, 171–173).", "hint": "Що саме перевіряємо: новину, фактчекера, текст, звук, фото чи відео?"}, {"q": "Чи перевіряли цю заяву фактчекери?", "opts": ["Google Fact Check", "мережа Poynter", "детектор аудіо (AI or not, AI Voice Detector)", "Deepware"], "a": 0, "why": "Google Fact Check (с. 163, 171–173).", "hint": "Що саме перевіряємо: новину, фактчекера, текст, звук, фото чи відео?"}, {"q": "Чи можна довіряти самому сервісу перевірки фактів?", "opts": ["мережа Poynter", "детектор тексту (NeuralWriter)", "Fotoforensics", "Google News"], "a": 0, "why": "мережа Poynter (с. 163, 171–173).", "hint": "Що саме перевіряємо: новину, фактчекера, текст, звук, фото чи відео?"}, {"q": "Чи текст написав ШІ?", "opts": ["детектор тексту (NeuralWriter)", "детектор аудіо (AI or not, AI Voice Detector)", "Deepware", "Google Fact Check"], "a": 0, "why": "детектор тексту (NeuralWriter) (с. 163, 171–173).", "hint": "Що саме перевіряємо: новину, фактчекера, текст, звук, фото чи відео?"}, {"q": "Чи справжній аудіозапис голосу?", "opts": ["детектор аудіо (AI or not, AI Voice Detector)", "Fotoforensics", "Google News", "мережа Poynter"], "a": 0, "why": "детектор аудіо (AI or not, AI Voice Detector) (с. 163, 171–173).", "hint": "Що саме перевіряємо: новину, фактчекера, текст, звук, фото чи відео?"}, {"q": "Чи редагували зображення?", "opts": ["Fotoforensics", "Deepware", "Google Fact Check", "детектор тексту (NeuralWriter)"], "a": 0, "why": "Fotoforensics (с. 163, 171–173).", "hint": "Що саме перевіряємо: новину, фактчекера, текст, звук, фото чи відео?"}, {"q": "Чи відео — дипфейк?", "opts": ["Deepware", "Google News", "мережа Poynter", "детектор аудіо (AI or not, AI Voice Detector)"], "a": 0, "why": "Deepware (с. 163, 171–173).", "hint": "Що саме перевіряємо: новину, фактчекера, текст, звук, фото чи відео?"}]}, {"id": "post", "n": 8, "type": "quiz", "code": "IV-08-029", "title": "Що з цим дописом?", "what": "Достовірна, фейк, маніпуляція чи шахрайство?", "items": [{"q": "<b>ТЕРМІНОВО!!! Канікули продовжують на МІСЯЦЬ!!!</b><br><small>Підказка розслідування: Посилання «джерело» веде лише на головну сторінку сайту zoriansk-shok.biz.example — «неновинний» домен, на сайті самі «шокові» заголовки.</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 1, "keep": true, "why": "Фейк. Неправдива інформація.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": null}, {"q": "<b>День відкритих дверей 14 березня</b><br><small>Підказка розслідування: Те саме оголошення є на сторінці відділу освіти й у міській газеті «Зорянський вісник».</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 0, "keep": true, "why": "Достовірна. Факти підтверджують надійні джерела.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": null}, {"q": "<b>Жах! У місті 3 дні не буде води!</b><br><small>Підказка розслідування: Новина водоканалу датована серпнем 2023 року — це старе оголошення, яке знову поширюють.</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 2, "keep": true, "why": "Маніпуляція. Правдиві факти подано оманливо: стара новина, вирвана цитата, ракурс, коментарі.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": ["basic", "adv"]}, {"q": "<b>Розіграш 30 смартфонів для учнів ліцею!</b><br><small>Підказка розслідування: Адреса lyceum3-pryzy.example лише схожа на сайт ліцею (lyceum3-zoriansk.example) — це імітація.</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 3, "keep": true, "why": "Шахрайство. Хочуть отримати гроші, дані або код.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": null}, {"q": "<b>Ліцеїсти — призери обласної олімпіади з інформатики</b><br><small>Підказка розслідування: Про перемогу пише й сайт ліцею; прізвища в протоколі збігаються.</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 0, "keep": true, "why": "Достовірна. Факти підтверджують надійні джерела.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": null}, {"q": "<b>У новій їдальні отруїлися ВСІ учні!!!</b><br><small>Підказка розслідування: Посилання немає.</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 1, "keep": true, "why": "Фейк. Неправдива інформація.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": ["basic", "adv"]}, {"q": "<b>Ремонт стадіону завершено: бігові доріжки й нове поле</b><br><small>Підказка розслідування: Сама новина надійна, але коментарі однакові, написані за хвилину з нових акаунтів — маніпуляція коментарями.</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 2, "keep": true, "why": "Маніпуляція. Правдиві факти подано оманливо: стара новина, вирвана цитата, ракурс, коментарі.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": null}, {"q": "<b>Тисячі людей вийшли на суботник!</b><br><small>Підказка розслідування: Посилання немає, лише фото.</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 2, "keep": true, "why": "Маніпуляція. Правдиві факти подано оманливо: стара новина, вирвана цитата, ракурс, коментарі.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": null}, {"q": "<b>Нагадування: завтра екскурсія до музею</b><br><small>Підказка розслідування: Класна керівниця підтвердила в шкільному чаті.</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 0, "keep": true, "why": "Достовірна. Факти підтверджують надійні джерела.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": ["basic", "adv"]}, {"q": "<b>Заробляй 5000 грн щодня, просто натисни!</b><br><small>Підказка розслідування: Скорочене посилання веде на невідомий сайт, який просить пароль.</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 3, "keep": true, "why": "Шахрайство. Хочуть отримати гроші, дані або код.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": null}, {"q": "<b>Відомий футболіст Олег Стрілець радить застосунок для заробітку</b><br><small>Підказка розслідування: Посилання на застосунок не з офіційного магазину.</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 3, "keep": true, "why": "Шахрайство. Хочуть отримати гроші, дані або код.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": null}, {"q": "<b>Над Зорянськом з’явилася веселка у формі серця!</b><br><small>Підказка розслідування: Посилання немає.</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 1, "keep": true, "why": "Фейк. Неправдива інформація.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": ["basic", "adv"]}, {"q": "<b>Відреставроване фото вулиці 1930-х років</b><br><small>Підказка розслідування: Оригінал фото є в обласному архіві (номер справи вказано).</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 0, "keep": true, "why": "Достовірна. Факти підтверджують надійні джерела.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": null}, {"q": "<b>Директорка: «Оцінки більше не важливі»</b><br><small>Підказка розслідування: Повна цитата в інтерв’ю: «Оцінки не важливі без розуміння — головне, щоб учень умів застосувати знання». Цитату вирвано з контексту.</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 2, "keep": true, "why": "Маніпуляція. Правдиві факти подано оманливо: стара новина, вирвана цитата, ракурс, коментарі.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": null}, {"q": "<b>Завтра — сильний вітер до 20 м/с</b><br><small>Підказка розслідування: Те саме повідомляють міська рада й місцеві видання з посиланням на гідрометцентр.</small>", "opts": ["Достовірна", "Фейк", "Маніпуляція", "Шахрайство"], "a": 0, "keep": true, "why": "Достовірна. Факти підтверджують надійні джерела.", "hint": "Фейк — неправда; маніпуляція — правда, подана оманливо; шахрайство — хочуть гроші чи дані.", "lv": ["basic", "adv"]}], "limit": {"easy": 6, "basic": 10, "adv": 15}}], "grade": 8, "color": {"base": "#EA580C", "dark": "#C2410C", "tint": "#FFEDD5"}};
+const ROBIK = `<svg viewBox="0 0 240 300" width="100%" height="100%"><ellipse cx="120" cy="286" rx="62" ry="8" fill="#0F172A" opacity="0.12"/><rect x="94" y="224" width="20" height="34" rx="6" fill="#CBD5E1" stroke="#1E293B" stroke-width="3.5"/><rect x="86" y="254" width="36" height="20" rx="9" fill="#2563EB" stroke="#1E293B" stroke-width="3.5"/><rect x="126" y="224" width="20" height="34" rx="6" fill="#CBD5E1" stroke="#1E293B" stroke-width="3.5"/><rect x="118" y="254" width="36" height="20" rx="9" fill="#2563EB" stroke="#1E293B" stroke-width="3.5"/><line x1="80" y1="162" x2="50" y2="205" stroke="#1E293B" stroke-width="15" stroke-linecap="round"/><line x1="80" y1="162" x2="50" y2="205" stroke="#E2E8F0" stroke-width="8" stroke-linecap="round"/><circle cx="50" cy="205" r="9.5" fill="#2563EB" stroke="#1E293B" stroke-width="3.5"/><line x1="160" y1="162" x2="196" y2="176" stroke="#1E293B" stroke-width="15" stroke-linecap="round"/><line x1="160" y1="162" x2="196" y2="176" stroke="#E2E8F0" stroke-width="8" stroke-linecap="round"/><circle cx="196" cy="176" r="9.5" fill="#2563EB" stroke="#1E293B" stroke-width="3.5"/><rect x="72" y="140" width="96" height="90" rx="22" fill="#E2E8F0" stroke="#1E293B" stroke-width="4"/><rect x="92" y="156" width="56" height="36" rx="8" fill="#FFFFFF" stroke="#1E293B" stroke-width="3"/><rect x="99" y="164" width="6" height="20" rx="2" fill="#2563EB"/><rect x="108" y="164" width="6" height="20" rx="2" fill="#16A34A"/><rect x="117" y="164" width="6" height="20" rx="2" fill="#9333EA"/><rect x="126" y="164" width="6" height="20" rx="2" fill="#EA580C"/><rect x="135" y="164" width="6" height="20" rx="2" fill="#0891B2"/><circle cx="120" cy="210" r="7" fill="#F59E0B" stroke="#1E293B" stroke-width="3"/><rect x="108" y="128" width="24" height="14" rx="4" fill="#CBD5E1" stroke="#1E293B" stroke-width="3.5"/><line x1="120" y1="40" x2="120" y2="20" stroke="#1E293B" stroke-width="4"/><circle cx="120" cy="15" r="9" fill="#F59E0B" stroke="#1E293B" stroke-width="3.5"/><circle cx="117" cy="12" r="2.5" fill="#FFFFFF"/><rect x="47" y="70" width="14" height="32" rx="6" fill="#2563EB" stroke="#1E293B" stroke-width="3.5"/><rect x="179" y="70" width="14" height="32" rx="6" fill="#2563EB" stroke="#1E293B" stroke-width="3.5"/><rect x="60" y="38" width="120" height="92" rx="26" fill="#E2E8F0" stroke="#1E293B" stroke-width="4"/><rect x="74" y="52" width="92" height="62" rx="16" fill="#1E293B"/><circle cx="100" cy="79" r="9" fill="#22D3EE"/><circle cx="97" cy="76" r="3" fill="#FFFFFF"/><circle cx="140" cy="79" r="9" fill="#22D3EE"/><circle cx="137" cy="76" r="3" fill="#FFFFFF"/><path d="M106 97 Q120 107 134 97" stroke="#22D3EE" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="86" cy="99" r="4" fill="#F472B6" opacity="0.85"/><circle cx="154" cy="99" r="4" fill="#F472B6" opacity="0.85"/><path d="M58 52 Q120 34 182 52 L176 60 Q120 46 64 60 Z" fill="#78350F" stroke="#1E293B" stroke-width="3.5"/><path d="M78 54 Q82 14 120 12 Q158 14 162 54 Z" fill="#92400E" stroke="#1E293B" stroke-width="3.5"/><path d="M80 46 Q120 36 160 46" stroke="#FDE68A" stroke-width="5" fill="none"/><rect x="184" y="132" width="44" height="54" rx="5" fill="#FFFFFF" stroke="#1E293B" stroke-width="3.5" transform="rotate(8 206 159)"/><text x="207" y="172" font-family="Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif" font-size="34" font-weight="700" fill="#C2410C" text-anchor="middle" transform="rotate(8 206 159)">?</text></svg>`;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const main = $("#main");
+const S = { level: "basic", done: {}, mood: null };
+const LEVELS = DATA.levels || { easy: ["Спрощений", "менше завдань, великі картки, без поспіху"], basic: ["Базовий", "основні завдання"], adv: ["Поглиблений", "складніші завдання й цікаві випадки"] };
+const MODES = DATA.modes;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const art = (k, label) => k ? `<svg viewBox="${(DATA.vb && DATA.vb[k]) || "0 0 120 100"}" role="img" aria-label="${esc(label || "")}">${DATA.art[k]}</svg>` : "";
+const forLevel = arr => arr.filter(x => !x.lv || x.lv.includes(S.level));
+function say(t) { $("#live").textContent = ""; setTimeout(() => $("#live").textContent = String(t).replace(/<[^>]+>/g, ""), 30); }
+function fb(el, kind, html) { el.className = "fb " + kind; el.innerHTML = html; say(el.textContent); }
+function toggle(btn, fn) { btn.addEventListener("click", () => { const v = btn.getAttribute("aria-pressed") !== "true"; btn.setAttribute("aria-pressed", v); fn(v); }); }
+toggle($("#tBig"), v => document.documentElement.classList.toggle("big", v));
+toggle($("#tCon"), v => document.documentElement.classList.toggle("contrast", v));
+(function theme() {
+  const r = document.documentElement.style; if (DATA.color) { r.setProperty("--c", DATA.color.base); r.setProperty("--cd", DATA.color.dark); r.setProperty("--ct", DATA.color.tint); }
+  $("#badge").textContent = DATA.grade + " клас"; $("#htitle").textContent = DATA.header; $("#foot").innerHTML = DATA.footer;
+})();
+
+function frame(mode, inner) {
+  main.className = S.level === "easy" ? "easy" : "";
+  main.innerHTML = `<div class="bar"><button class="btn" data-act="menu">← До меню</button><h2 class="grow">${mode.n}. ${esc(mode.title)}</h2>
+    <span class="note">Рівень: <b>${LEVELS[S.level][0]}</b></span></div>
+    <div class="bar"><div class="prog" role="progressbar" aria-label="Поступ" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><span class="note" id="cnt"></span></div>
+    <div class="mission"><div class="robik" aria-hidden="true">${ROBIK}</div><div><p><b>Завдання.</b> ${mode.what}</p><p class="note" id="rule">${mode.rule || ""}</p></div></div>
+    ${inner}
+    <div class="bar"><button class="btn" data-act="hint">💡 Підказка</button><button class="btn" data-act="restart">↺ Почати заново</button></div>`;
+  $("[data-act=menu]").onclick = home;
+  $("[data-act=restart]").onclick = () => start(mode.id);
+  main.focus();
+}
+function progress(done, total) {
+  const p = Math.round(100 * done / total); const pr = $(".prog"); if (!pr) return;
+  pr.setAttribute("aria-valuenow", p); pr.firstElementChild.style.width = p + "%"; $("#cnt").textContent = `${done} з ${total}`;
+}
+function home() {
+  main.className = "";
+  main.innerHTML = `<div class="mission"><div class="robik" aria-hidden="true">${ROBIK}</div><div>${DATA.intro}</div></div>
+    <h2>Обери рівень</h2><div class="levels" role="group" aria-label="Рівень складності">
+    ${Object.entries(LEVELS).map(([k, v]) => `<button class="lvl" data-lvl="${k}" aria-pressed="${S.level === k}"><b>${v[0]}</b><small>${v[1]}</small></button>`).join("")}</div>
+    <h2>Обери вправу</h2><div class="grid">
+    ${MODES.map(m => `<button class="card" data-mode="${m.id}"><span class="num">${m.n}</span><b>${esc(m.title)}</b><span class="note">${m.what}</span>
+      ${m.code ? `<span class="tag">${m.code}</span>` : ""}${S.done[m.id] ? `<span class="st">✓ Виконано: ${S.done[m.id]}</span>` : ""}</button>`).join("")}</div>
+    <details><summary>Як я попрацював(-ла)? (рефлексія)</summary><p>Обери, що підходить:</p>
+      <div class="refl" role="group" aria-label="Рефлексія">${["😟 Ще важко", "🙂 Майже все вдалося", "😃 Усе вдалося, можу пояснити іншим"].map((t, i) => `<button data-m="${i}" aria-pressed="${S.mood === i}">${t}</button>`).join("")}</div>
+      <p class="note">${DATA.reflect || "Назви вголос або запиши в робочому аркуші: що було найважче і чому?"}</p></details>
+    <details><summary>Для вчителя</summary><p class="note">${DATA.teacher}</p></details>`;
+  $$(".lvl").forEach(b => b.onclick = () => { S.level = b.dataset.lvl; home(); say("Рівень: " + LEVELS[S.level][0]); $(`[data-lvl=${S.level}]`).focus(); });
+  $$("[data-mode]").forEach(b => b.onclick = () => start(b.dataset.mode));
+  $$(".refl button").forEach(b => b.onclick = () => { S.mood = +b.dataset.m; $$(".refl button").forEach(x => x.setAttribute("aria-pressed", x === b)); say("Дякую! " + b.textContent); });
+}
+function start(id) { const m = MODES.find(x => x.id === id); ({ quiz, sort, match, order, grid, branch, pixel, pwd, bits, cipher })[m.type](m); }
+function result(m, first, total, review, extra = "") {
+  const pct = total ? Math.round(100 * first / total) : 100;
+  const st = pct >= 90 ? 3 : pct >= 60 ? 2 : 1;
+  S.done[m.id] = `${first} з ${total} з першої спроби`;
+  main.innerHTML = `<div class="bar"><button class="btn" data-act="menu">← До меню</button><h2 class="grow">${m.n}. ${esc(m.title)} — готово!</h2></div>
+   <div class="mission"><div class="robik" aria-hidden="true">${ROBIK}</div><div>
+   <p class="stars" aria-label="${st} з 3 зірок">${"★".repeat(st)}${"☆".repeat(3 - st)}</p>
+   <p><b>З першої спроби: ${first} з ${total}.</b> ${st === 3 ? "Чудово! Ти можеш пояснити це однокласникам." : st === 2 ? "Добре! Переглянь помилки нижче й спробуй ще раз." : "Ти впорався(-лася) з усіма завданнями! Повтори вправу — вдруге буде легше."}</p>
+   <p class="note">Це тренувальний результат, а не оцінка.</p>${extra}</div></div>
+   ${review.length ? `<h2>Над чим ще попрацювати</h2><ul class="review">${review.map(r => `<li>${r}</li>`).join("")}</ul>` : "<p>Помилок не було. 👏</p>"}
+   <div class="bar"><button class="btn primary" data-act="again">↺ Пройти ще раз</button><button class="btn" data-act="menu2">До меню</button></div>`;
+  $("[data-act=menu]").onclick = home; $("[data-act=menu2]").onclick = home; $("[data-act=again]").onclick = () => start(m.id);
+  main.focus(); say(`Готово. З першої спроби ${first} з ${total}.`);
+}
+
+/* ---------- quiz: питання з варіантами ---------- */
+function quiz(m) {
+  const items = shuffle(forLevel(m.items)).slice(0, m.limit ? m.limit[S.level] || 99 : 99);
+  let i = 0, first = 0; const review = [];
+  frame(m, `<div id="qz"></div><div id="fb" class="fb" role="status"></div><div class="bar"><button class="btn primary" id="next" disabled>Далі →</button></div>`);
+  const show = () => {
+    progress(i, items.length);
+    const it = items[i]; let tried = false;
+    const opts = it.keep ? it.opts.map((o, k) => [o, k]) : shuffle(it.opts.map((o, k) => [o, k]));
+    const lim = S.level === "easy" && !it.keep && opts.length > 3 ? opts.filter(o => o[1] === it.a).concat(opts.filter(o => o[1] !== it.a).slice(0, 2)) : opts;
+    const ordered = it.keep ? lim : shuffle(lim);
+    $("#qz").innerHTML = `<div class="q ${it.pic ? "" : "nopic"}">${it.pic ? `<div class="pic">${art(it.pic, it.alt || "")}</div>` : ""}
+      <div><p class="qt">${it.q}</p><div class="opts" role="group" aria-label="Варіанти відповіді">${ordered.map(([o, k]) => `<button class="opt" data-k="${k}">${o}</button>`).join("")}</div></div></div>`;
+    $("#fb").className = "fb"; $("#fb").innerHTML = ""; $("#next").disabled = true;
+    $$(".opt").forEach(b => b.onclick = () => {
+      if ($("#next").disabled === false) return;
+      const k = +b.dataset.k;
+      if (k === it.a) {
+        b.classList.add("right"); if (!tried) first++;
+        fb($("#fb"), "ok", `✔ Правильно! ${it.why || ""}`); $("#next").disabled = false; $("#next").focus();
+      } else {
+        if (!tried) review.push(`${it.q.replace(/<[^>]+>/g, "")} — правильна відповідь: <b>${it.opts[it.a]}</b>. ${it.why || ""}`);
+        tried = true; b.classList.add("wrong"); b.disabled = true;
+        fb($("#fb"), "bad", `✘ Не зовсім. ${(it.ex && it.ex[k]) || it.hint || "Подумай ще раз."}`);
+      }
+    });
+    main.querySelector("[data-act=hint]").onclick = () => fb($("#fb"), "info", "💡 " + (it.hint || "Перечитай запитання й відкинь варіанти, які точно не підходять."));
+  };
+  $("#next").onclick = () => { i++; if (i < items.length) show(); else result(m, first, items.length, review); };
+  show();
+}
+
+/* ---------- sort: розклади за групами ---------- */
+function sort(m) {
+  const items = shuffle(forLevel(m.items)); let sel = null, first = 0, placed = 0; const miss = new Set(), review = [];
+  const baskets = m.baskets.filter(b => !b.lv || b.lv.includes(S.level));
+  frame(m, `<p class="note">Натисни на картку, потім — на групу. Можна перетягувати мишею.</p><div class="tray" id="tray" aria-label="Нерозкладені картки"></div>
+    <div class="baskets">${baskets.map(b => `<div class="basket" data-b="${b.id}" style="--gc:${b.color};--gt:${b.tint}"><button class="bh">${b.name}<small>${b.sub || ""}</small></button><div class="in"></div></div>`).join("")}</div>
+    <div id="fb" class="fb" role="status"></div>`);
+  const tray = $("#tray");
+  const card = (it, idx) => `<button class="it" data-i="${idx}" draggable="true" aria-pressed="false">${it.pic ? art(it.pic, "") : ""}<span>${it.t}</span></button>`;
+  tray.innerHTML = items.map(card).join("");
+  progress(0, items.length);
+  const drop = (idx, bid) => {
+    const it = items[idx], el = tray.querySelector(`[data-i="${idx}"]`); if (!el) return;
+    if (it.b === bid) {
+      el.remove(); const bx = $(`.basket[data-b="${bid}"] .in`); bx.insertAdjacentHTML("beforeend", card(it, idx)); const n = bx.lastElementChild; n.classList.add("right"); n.disabled = true;
+      placed++; if (!miss.has(idx)) first++; progress(placed, items.length);
+      fb($("#fb"), "ok", `✔ «${it.t}» — ${baskets.find(b => b.id === bid).name}. ${it.why || ""}`);
+      sel = null;
+      if (placed === items.length) setTimeout(() => result(m, first, items.length, review), 900);
+      else { const nx = tray.querySelector(".it"); if (nx) nx.focus(); }
+    } else {
+      if (!miss.has(idx)) { miss.add(idx); review.push(`«${it.t}» належить до групи «${baskets.find(b => b.id === it.b).name}». ${it.why || ""}`); }
+      el.classList.add("wrong", "shake"); setTimeout(() => el.classList.remove("wrong", "shake"), 500);
+      fb($("#fb"), "bad", `✘ «${it.t}» сюди не підходить. ${it.hint || "Подумай, яка його головна ознака."}`);
+    }
+  };
+  tray.addEventListener("click", e => { const b = e.target.closest(".it"); if (!b) return; sel = +b.dataset.i; $$(".it", tray).forEach(x => x.setAttribute("aria-pressed", x === b)); say("Обрано: " + items[sel].t + ". Тепер обери групу."); });
+  tray.addEventListener("dragstart", e => { const b = e.target.closest(".it"); if (b) e.dataTransfer.setData("text/plain", b.dataset.i); });
+  $$(".basket").forEach(bk => {
+    bk.addEventListener("click", () => { if (sel === null) { fb($("#fb"), "info", "Спочатку обери картку."); return; } drop(sel, bk.dataset.b); });
+    bk.addEventListener("dragover", e => { e.preventDefault(); bk.classList.add("over"); });
+    bk.addEventListener("dragleave", () => bk.classList.remove("over"));
+    bk.addEventListener("drop", e => { e.preventDefault(); bk.classList.remove("over"); drop(+e.dataTransfer.getData("text/plain"), bk.dataset.b); });
+  });
+  main.querySelector("[data-act=hint]").onclick = () => {
+    const idx = sel !== null ? sel : +(tray.querySelector(".it") || { dataset: { i: -1 } }).dataset.i; if (idx < 0) return;
+    const it = items[idx]; fb($("#fb"), "info", `💡 «${it.t}»: ${it.hint || "подумай, для чого це потрібно"}.`);
+  };
+}
+
+/* ---------- match: з’єднай пари ---------- */
+function match(m) {
+  const pairs = shuffle(forLevel(m.pairs)).slice(0, S.level === "easy" ? 4 : 99);
+  const right = shuffle(pairs.map((p, i) => i)); let sel = null, first = 0, done = 0; const miss = new Set(), review = [];
+  frame(m, `<p class="note">Натисни елемент ліворуч, потім — відповідний праворуч.</p><div class="match"><div class="col" id="L">${pairs.map((p, i) => `<button class="mi" data-l="${i}" aria-pressed="false">${p.pic ? art(p.pic, "") : ""}<span>${p.l}</span><span class="pn">${i + 1}</span></button>`).join("")}</div>
+    <div class="col" id="R">${right.map(i => `<button class="mi" data-r="${i}"><span>${pairs[i].r}</span><span class="pn">${i + 1}</span></button>`).join("")}</div></div><div id="fb" class="fb" role="status"></div>`);
+  progress(0, pairs.length);
+  $$("[data-l]").forEach(b => b.onclick = () => { if (b.classList.contains("done")) return; sel = +b.dataset.l; $$("[data-l]").forEach(x => x.setAttribute("aria-pressed", x === b)); say("Обрано: " + pairs[sel].l.replace(/<[^>]+>/g, "")); });
+  $$("[data-r]").forEach(b => b.onclick = () => {
+    if (b.classList.contains("done")) return;
+    if (sel === null) { fb($("#fb"), "info", "Спочатку обери елемент ліворуч."); return; }
+    const r = +b.dataset.r;
+    if (r === sel) {
+      b.classList.add("done"); const l = $(`[data-l="${sel}"]`); l.classList.add("done"); l.setAttribute("aria-pressed", "false");
+      done++; if (!miss.has(sel)) first++; progress(done, pairs.length);
+      fb($("#fb"), "ok", `✔ ${pairs[sel].l} — ${pairs[sel].r}. ${pairs[sel].why || ""}`); sel = null;
+      if (done === pairs.length) setTimeout(() => result(m, first, pairs.length, review), 900);
+    } else {
+      if (!miss.has(sel)) { miss.add(sel); review.push(`${pairs[sel].l} — ${pairs[sel].r}`); }
+      b.classList.add("shake"); setTimeout(() => b.classList.remove("shake"), 400);
+      fb($("#fb"), "bad", `✘ Не пара. ${pairs[sel].hint || "Прочитай уважно обидва елементи."}`);
+    }
+  });
+  main.querySelector("[data-act=hint]").onclick = () => { if (sel === null) { fb($("#fb"), "info", "💡 Обери елемент ліворуч — і я підкажу."); return; } fb($("#fb"), "info", "💡 " + (pairs[sel].hint || "Шукай слово-підказку в описі праворуч.")); };
+}
+
+/* ---------- order: розстав кроки в правильному порядку ---------- */
+function order(m) {
+  const tasks = forLevel(m.tasks); let ti = 0, first = 0; const review = [];
+  frame(m, `<div id="ord"></div><div id="fb" class="fb" role="status"></div><div class="bar"><button class="btn primary" id="chk">✔ Перевірити</button><button class="btn" id="nx" disabled>Далі →</button></div>`);
+  const show = () => {
+    progress(ti, tasks.length);
+    const t = tasks[ti]; let tried = false, seq = [];
+    const steps = S.level === "easy" && t.easy ? t.easy : t.steps;
+    const pool = shuffle(steps.map((s, k) => k));
+    const draw = () => {
+      $("#ord").innerHTML = `<div class="story"><b>${t.title}</b>${t.story ? "<br>" + t.story : ""}</div>
+        <p class="note">Натискай кроки внизу в тому порядку, у якому їх треба виконати. Щоб прибрати крок, натисни на нього в алгоритмі.</p>
+        <div class="seq" id="seq" aria-label="Мій алгоритм">${seq.map((k, j) => `<button class="st2" data-j="${j}">${steps[k]}</button>`).join("") || '<span class="note">Тут з’явиться твій алгоритм</span>'}</div>
+        <div class="pool" aria-label="Кроки">${pool.filter(k => !seq.includes(k)).map(k => `<button class="st1" data-k="${k}">${steps[k]}</button>`).join("")}</div>`;
+      $$(".st1").forEach(b => b.onclick = () => { seq.push(+b.dataset.k); draw(); const f = $(".st1"); (f || $("#chk")).focus(); });
+      $$(".st2").forEach(b => b.onclick = () => { seq.splice(+b.dataset.j, 1); draw(); });
+    };
+    draw(); $("#fb").className = "fb"; $("#fb").innerHTML = ""; $("#nx").disabled = true; $("#chk").disabled = false;
+    $("#chk").onclick = () => {
+      if (seq.length < steps.length) { fb($("#fb"), "info", `Додай усі кроки: ще ${steps.length - seq.length}.`); return; }
+      const ok = seq.every((k, j) => k === j || (t.same && t.same.some(g => g.includes(k) && g.includes(j))));
+      $$(".st2").forEach((b, j) => { const k = seq[j]; b.classList.add(k === j || (t.same && t.same.some(g => g.includes(k) && g.includes(j))) ? "right" : "wrong"); });
+      if (ok) { if (!tried) first++; fb($("#fb"), "ok", `✔ Правильний порядок! ${t.why || ""}`); $("#nx").disabled = false; $("#chk").disabled = true; $("#nx").focus(); }
+      else { if (!tried) review.push(`${t.title}: ${steps.join(" → ")}`); tried = true; fb($("#fb"), "bad", `✘ Червоні кроки стоять не на своєму місці. ${t.hint || "Подумай, що треба зробити спочатку."} Натисни на крок, щоб прибрати його.`); }
+    };
+    main.querySelector("[data-act=hint]").onclick = () => { const j = seq.findIndex((k, j) => k !== j); const need = j < 0 ? seq.length : j; fb($("#fb"), "info", `💡 Крок ${need + 1}: «${steps[need]}».`); };
+  };
+  $("#nx").onclick = () => { ti++; if (ti < tasks.length) show(); else result(m, first, tasks.length, review); };
+  show();
+}
+
+/* ---------- grid: виконавець на клітчастому полі ---------- */
+const DIRS = { up: [0, -1, "↑", "вгору"], down: [0, 1, "↓", "вниз"], left: [-1, 0, "←", "ліворуч"], right: [1, 0, "→", "праворуч"] };
+const PAINT = { paint: "🖌 Зафарбувати" };
+function gridSVG(t, st, cell = 44) {
+  const W = t.w * cell, H = t.h * cell; const p = [];
+  const key = (x, y) => x + "," + y;
+  const tgt = new Set((t.target || []).map(c => key(c[0], c[1])));
+  for (let y = 0; y < t.h; y++) for (let x = 0; x < t.w; x++) {
+    const k = key(x, y); const painted = st.painted.has(k);
+    p.push(`<rect x="${x * cell}" y="${y * cell}" width="${cell}" height="${cell}" fill="${painted ? (t.color || "#EC4899") : "#fff"}" stroke="#CBD5E1" stroke-width="1.5"/>`);
+    if (tgt.has(k) && !painted) p.push(`<rect x="${x * cell + 5}" y="${y * cell + 5}" width="${cell - 10}" height="${cell - 10}" fill="none" stroke="${t.color || "#EC4899"}" stroke-width="2.5" stroke-dasharray="5 4"/>`);
+  }
+  (t.walls || []).forEach(([x, y]) => p.push(t.theme === "space" ? `<g transform="translate(${x * cell + cell / 2} ${y * cell + cell / 2})"><path d="M-15 -4 L-8 -14 L6 -15 L15 -5 L13 9 L2 15 L-11 12 Z" fill="#78716C" stroke="#1F2937" stroke-width="2"/><circle cx="-3" cy="-3" r="3.5" fill="#57534E"/><circle cx="6" cy="6" r="2.5" fill="#57534E"/></g>`
+    : `<rect x="${x * cell + 2}" y="${y * cell + 2}" width="${cell - 4}" height="${cell - 4}" rx="6" fill="#334155"/>`));
+  (t.stars || []).forEach(([x, y]) => { if (!st.got.has(key(x, y))) p.push(t.theme === "space" ? `<g transform="translate(${x * cell + cell / 2} ${y * cell + cell / 2})"><path d="M0 -15 L9 0 L0 15 L-9 0 Z" fill="#22D3EE" stroke="#0E7490" stroke-width="2"/></g>`
+    : `<path transform="translate(${x * cell + cell / 2} ${y * cell + cell / 2})" d="M0 -15 L4 -5 L15 -5 L6 2 L9 13 L0 6 L-9 13 L-6 2 L-15 -5 L-4 -5 Z" fill="#F59E0B" stroke="#B45309" stroke-width="1.5"/>`); });
+  if (t.goal) { const [x, y] = t.goal; p.push(t.theme === "space" ? `<g transform="translate(${x * cell + cell / 2} ${y * cell + cell / 2})"><circle r="16" fill="#A855F7" stroke="#6B21A8" stroke-width="2"/><ellipse rx="22" ry="6" fill="none" stroke="#6B21A8" stroke-width="2"/><text y="5" font-size="12" text-anchor="middle" fill="#fff" font-family="Arial" font-weight="700">Ф</text></g>`
+    : `<g transform="translate(${x * cell + 12} ${y * cell + 8})"><line x1="2" y1="0" x2="2" y2="30" stroke="#1F2937" stroke-width="3"/><path d="M4 1 L24 7 L4 14 Z" fill="#16A34A"/></g>`); }
+  const [rx, ry] = st.pos; const bad = st.crash;
+  p.push(t.theme === "space" ? `<g transform="translate(${rx * cell + cell / 2} ${ry * cell + cell / 2})"><path d="M0 -17 C8 -9 8 4 6 10 L-6 10 C-8 4 -8 -9 0 -17 Z" fill="${bad ? "#FCA5A5" : "#E2E8F0"}" stroke="#1E293B" stroke-width="2.5"/><circle cy="-4" r="4" fill="#22D3EE" stroke="#1E293B" stroke-width="2"/><path d="M-6 6 L-12 14 L-5 12 Z M6 6 L12 14 L5 12 Z" fill="#2563EB" stroke="#1E293B" stroke-width="1.5"/><path d="M-3 11 L0 17 L3 11 Z" fill="#F59E0B"/></g>`
+    : `<g transform="translate(${rx * cell + cell / 2} ${ry * cell + cell / 2})"><rect x="-14" y="-12" width="28" height="24" rx="7" fill="${bad ? "#FCA5A5" : "#E2E8F0"}" stroke="#1E293B" stroke-width="2.5"/><line x1="0" y1="-12" x2="0" y2="-18" stroke="#1E293B" stroke-width="2.5"/><circle cy="-19" r="3" fill="#F59E0B"/><circle cx="-6" cy="-2" r="3.2" fill="#22D3EE" stroke="#1E293B" stroke-width="1.5"/><circle cx="6" cy="-2" r="3.2" fill="#22D3EE" stroke="#1E293B" stroke-width="1.5"/><rect x="-6" y="5" width="12" height="3" rx="1.5" fill="#2563EB"/></g>`);
+  let lab = ""; for (let x = 0; x < t.w; x++) lab += `<text x="${x * cell + cell / 2}" y="${H + 14}" font-size="11" text-anchor="middle" fill="#64748B" font-family="Arial">${x + 1}</text>`;
+  return `<svg viewBox="-2 -2 ${W + 4} ${H + 20}" role="img" aria-label="Поле ${t.w} на ${t.h} клітинок">${p.join("")}${lab}</svg>`;
+}
+function countBlocks(list) { return list.reduce((s, b) => s + 1 + (b.c === "rep" ? countBlocks(b.body) : 0), 0); }
+function flatten(list, out = [], path = []) {   // розгортання програми в послідовність кроків (з посиланням на блок)
+  list.forEach((b, i) => { if (b.c === "rep") { for (let r = 0; r < b.n; r++) { out.push({ c: "loop", ref: [...path, i] }); flatten(b.body, out, [...path, i, "body"]); } } else out.push({ c: b.c, ref: [...path, i] }); });
+  return out;
+}
+function grid(m) {
+  const tasks = forLevel(m.tasks); let ti = 0, first = 0; const review = [];
+  frame(m, `<div id="gt"></div><div id="fb" class="fb" role="status"></div><div class="bar"><button class="btn" id="nx" disabled>Далі →</button></div>`);
+  const show = () => {
+    progress(ti, tasks.length);
+    const t = tasks[ti]; let tried = false, busy = false, sel = null;
+    let prog = JSON.parse(JSON.stringify(t.prefill || []));
+    const cmds = t.cmds || m.cmds || ["up", "down", "left", "right"];
+    const fresh = () => ({ pos: t.start.slice(), painted: new Set(), got: new Set(), crash: false });
+    let st = fresh();
+    const get = ref => { let node = { body: prog }; let list = prog; let obj = null; for (let k = 0; k < ref.length; k++) { const r = ref[k]; if (r === "body") { list = obj.body; continue; } obj = list[r]; } return obj; };
+    const parentList = (ref, after) => { if (!ref || !ref.length) return [prog, prog.length]; const obj = get(ref); if (obj.c === "rep" && !after) return [obj.body, obj.body.length]; const pr = ref.slice(0, -1); const idx = ref[ref.length - 1]; let list = prog; if (pr.length) list = get(pr.slice(0, -1)).body; return [list, idx + 1]; };
+    const label = b => b.c === "rep" ? `🔁 Повторити` : b.c === "paint" ? "🖌 Зафарбувати" : `<span class="ar">${DIRS[b.c][2]}</span> ${DIRS[b.c][3]}`;
+    const cls = b => b.c === "rep" ? "rp" : b.c === "paint" ? "pt" : "mv";
+    const renderList = (list, path) => list.map((b, i) => {
+      const ref = [...path, i]; const r = JSON.stringify(ref);
+      const head = `<div class="blk ${cls(b)} ${sel === r ? "on" : ""}"><button class="bsel" data-ref='${r}' aria-pressed="${sel === r}">${label(b)}</button>${b.c === "rep" ? `<span class="ctr"><button data-dn='${r}' aria-label="Менше повторень">−</button><b>${b.n}</b><button data-up='${r}' aria-label="Більше повторень">+</button> раз(и)</span>` : ""}</div>`;
+      return b.c === "rep" ? `<div>${head}<div class="rbody ${b.body.length ? "" : "empty"}">${renderList(b.body, [...ref, "body"])}</div><button class="rend ${sel === "after:" + r ? "on" : ""}" data-after='${r}' aria-pressed="${sel === "after:" + r}">└ кінець «Повторити»: додавати далі після нього</button></div>` : head;
+    }).join("");
+    const draw = () => {
+      const n = countBlocks(prog);
+      $("#gt").innerHTML = `<div class="story"><b>${t.title}</b><br>${t.story}</div>
+       <div class="gwrap"><div class="field" id="fld">${gridSVG(t, st)}</div>
+       <div><div class="palette" role="group" aria-label="Команди виконавця">${cmds.map(c => c === "rep" ? `<button class="pb" data-c="rep">🔁 Повторити</button>` : c === "paint" ? `<button class="pb" data-c="paint">🖌 Зафарбувати</button>` : `<button class="pb" data-c="${c}" aria-label="Крок ${DIRS[c][3]}"><span class="ar">${DIRS[c][2]}</span> ${DIRS[c][3]}</button>`).join("")}</div>
+       <p class="note">Натискай команди — вони додаються в програму${cmds.includes("rep") ? " (усередину виділеного блока «Повторити» або після виділеної команди)" : " (після виділеної команди)"}.</p>
+       <div class="prog2" id="pg" aria-label="Програма">${prog.length ? renderList(prog, []) : '<span class="note">Програма порожня</span>'}</div>
+       <p class="cnt">Блоків у програмі: <b>${n}</b>${t.max ? ` з ${t.max} дозволених` : ""}</p>
+       <div class="bar"><button class="btn primary" id="run">▶ Запустити</button><button class="btn" id="del">✕ Видалити виділене</button><button class="btn" id="clr">🗑 Очистити</button></div></div></div>`;
+      $$(".pb").forEach(b => b.onclick = () => {
+        if (busy) return; const c = b.dataset.c; const blk = c === "rep" ? { c: "rep", n: 2, body: [] } : { c };
+        const after = !!sel && sel.startsWith("after:"); const ref = sel ? JSON.parse(after ? sel.slice(6) : sel) : null;
+        const inside = ref && !after && get(ref).c === "rep"; const [list, at] = parentList(ref, after); list.splice(at, 0, blk);
+        const newRef = inside ? [...ref, "body", at] : (ref ? [...ref.slice(0, -1), at] : [at]);
+        if (c === "rep" || !inside) sel = JSON.stringify(newRef);
+        st = fresh(); draw(); say("Додано: " + b.textContent);
+      });
+      $$("[data-ref]").forEach(b => b.onclick = () => { sel = sel === b.dataset.ref ? null : b.dataset.ref; draw(); const f = $(`[data-ref='${sel}']`); if (f) f.focus(); });
+      $$("[data-after]").forEach(b => b.onclick = () => { const v = "after:" + b.dataset.after; sel = sel === v ? null : v; draw(); const f = $(`[data-after='${b.dataset.after}']`); if (f) f.focus(); });
+      $$("[data-up]").forEach(b => b.onclick = () => { const o = get(JSON.parse(b.dataset.up)); o.n = Math.min(9, o.n + 1); draw(); });
+      $$("[data-dn]").forEach(b => b.onclick = () => { const o = get(JSON.parse(b.dataset.dn)); o.n = Math.max(2, o.n - 1); draw(); });
+      $("#del").onclick = () => { if (!sel || busy || sel.startsWith("after:")) return; const ref = JSON.parse(sel); const idx = ref[ref.length - 1]; const pr = ref.slice(0, -1); const list = pr.length ? get(pr.slice(0, -1)).body : prog; list.splice(idx, 1); sel = null; st = fresh(); draw(); };
+      $("#clr").onclick = () => { if (busy) return; prog = []; sel = null; st = fresh(); draw(); };
+      $("#run").onclick = run;
+    };
+    const run = () => {
+      if (busy) return; if (!prog.length) { fb($("#fb"), "info", "Програма порожня — додай команди."); return; }
+      const n = countBlocks(prog);
+      if (t.max && n > t.max) { fb($("#fb"), "info", `У програмі ${n} блоків, а можна не більше ${t.max}. Спробуй використати «Повторити».`); return; }
+      const steps = flatten(prog); st = fresh(); busy = true; sel = null; draw(); $$("#gt button").forEach(b => b.disabled = true);
+      const delay = matchMedia("(prefers-reduced-motion: reduce)").matches ? 60 : (t.speed || 380);
+      let k = 0, err = null;
+      const tick = () => {
+        $$(".blk.run").forEach(x => x.classList.remove("run"));
+        if (k >= steps.length || err) return finish(err);
+        const s = steps[k++]; const el = $(`[data-ref='${JSON.stringify(s.ref)}']`); if (el) el.parentElement.classList.add("run");
+        if (s.c === "paint") { st.painted.add(st.pos.join(",")); }
+        else if (DIRS[s.c]) {
+          const nx = st.pos[0] + DIRS[s.c][0], ny = st.pos[1] + DIRS[s.c][1];
+          if (nx < 0 || ny < 0 || nx >= t.w || ny >= t.h) { err = `Крок ${k}: команда «${DIRS[s.c][3]}» виводить виконавця за межі поля.`; st.crash = true; }
+          else if ((t.walls || []).some(w => w[0] === nx && w[1] === ny)) { err = `Крок ${k}: на шляху ${t.theme === "space" ? "астероїд" : "перешкода"}! Виконавець не може туди рухатися.`; st.crash = true; }
+          else { st.pos = [nx, ny]; const kk = st.pos.join(","); if ((t.stars || []).some(s2 => s2.join(",") === kk)) st.got.add(kk); }
+        }
+        $("#fld").innerHTML = gridSVG(t, st);
+        setTimeout(tick, s.c === "loop" ? delay / 3 : delay);
+      };
+      const finish = e => {
+        busy = false; $$("#gt button").forEach(b => b.disabled = false);
+        const k2 = (a) => a.join(",");
+        let ok = !e, why = e;
+        if (ok && t.goal && k2(st.pos) !== k2(t.goal)) { ok = false; why = `Виконавець зупинився не на фініші (клітинка ${st.pos[0] + 1}-го стовпчика, ${st.pos[1] + 1}-го рядка).`; }
+        if (ok && t.stars && st.got.size < t.stars.length) { ok = false; why = `Зібрано ${st.got.size} з ${t.stars.length} ${t.theme === "space" ? "кристалів" : "зірок"}.`; }
+        if (ok && t.target) { const tg = new Set(t.target.map(k2)); const same = tg.size === st.painted.size && [...tg].every(x => st.painted.has(x)); if (!same) { ok = false; const miss = [...tg].filter(x => !st.painted.has(x)).length, extra = [...st.painted].filter(x => !tg.has(x)).length;
+          why = `Малюнок не збігається зі зразком: ${miss ? `не зафарбовано ${miss} з пунктирних клітинок` : ""}${miss && extra ? ", а " : ""}${extra ? `зайвих зафарбованих — ${extra}` : ""}.`; } }
+        if (ok && t.max && n > t.max) { ok = false; why = `Забагато блоків.`; }
+        if (ok) {
+          if (!tried) first++;
+          const best = t.best && n > t.best ? ` Можна коротше: розв’язок із ${t.best} блоків існує!` : "";
+          fb($("#fb"), "ok", `✔ Місію виконано! Блоків: ${n}.${best} ${t.why || ""}`); $("#nx").disabled = false; $("#nx").focus();
+        } else {
+          if (!tried) review.push(`${t.title}: ${t.hint || why}`); tried = true;
+          fb($("#fb"), "bad", `✘ ${why} Виправ програму й запусти знову. Помилка — це підказка, а не поразка!`);
+        }
+      };
+      tick();
+    };
+    draw(); $("#fb").className = "fb"; $("#fb").innerHTML = ""; $("#nx").disabled = true;
+    main.querySelector("[data-act=hint]").onclick = () => fb($("#fb"), "info", "💡 " + (t.hint || "Рахуй клітинки вголос і показуй пальцем шлях виконавця."));
+  };
+  $("#nx").onclick = () => { ti++; if (ti < tasks.length) show(); else result(m, first, tasks.length, review); };
+  show();
+}
+
+/* ---------- branch: розгалуження в лабіринті (одна програма — кілька лабіринтів) ---------- */
+const BD = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // напрямок: 0 — вгору, 1 — праворуч, 2 — вниз, 3 — ліворуч
+const CONDS = { front: "попереду вільно", frontwall: "попереду стіна", left: "ліворуч вільно", right: "праворуч вільно" };
+const ACTS = { fwd: "крок уперед", tl: "повернути ліворуч", tr: "повернути праворуч" };
+function mazeParse(rows) { let s = null, f = null; rows.forEach((r, y) => [...r].forEach((ch, x) => { if ("^>v<".includes(ch)) s = [x, y, "^>v<".indexOf(ch)]; if (ch === "F") f = [x, y]; })); return { rows, s, f, w: rows[0].length, h: rows.length }; }
+function mazeSVG(mz, pos, trail, cell = 26) {
+  const p = []; mz.rows.forEach((r, y) => [...r].forEach((ch, x) => p.push(`<rect x="${x * cell}" y="${y * cell}" width="${cell}" height="${cell}" fill="${ch === "#" ? "#334155" : trail && trail.has(x + "," + y) ? "#DCFCE7" : "#fff"}" stroke="#E2E8F0"/>`)));
+  const [fx, fy] = mz.f; p.push(`<g transform="translate(${fx * cell + 7} ${fy * cell + 4})"><line x1="2" y1="0" x2="2" y2="${cell - 8}" stroke="#1F2937" stroke-width="2.5"/><path d="M3 1 L${cell - 9} 6 L3 11 Z" fill="#16A34A"/></g>`);
+  const [x, y, d] = pos; const ang = d * 90;
+  p.push(`<g transform="translate(${x * cell + cell / 2} ${y * cell + cell / 2}) rotate(${ang})"><circle r="${cell * .38}" fill="#2563EB" stroke="#1E293B" stroke-width="2"/><path d="M0 -${cell * .32} L${cell * .2} 0 L-${cell * .2} 0 Z" fill="#F59E0B"/></g>`);
+  return `<svg viewBox="0 0 ${mz.w * cell} ${mz.h * cell}" role="img" aria-label="Лабіринт">${p.join("")}</svg>`;
+}
+function mazeRun(mz, prog, limit = 300) {
+  const free = (x, y) => y >= 0 && y < mz.h && x >= 0 && x < mz.w && mz.rows[y][x] !== "#";
+  let [x, y, d] = mz.s; const trail = new Set([x + "," + y]); const path = [[x, y, d]];
+  const cond = c => { const dd = c === "left" ? (d + 3) % 4 : c === "right" ? (d + 1) % 4 : d; const v = free(x + BD[dd][0], y + BD[dd][1]); return c === "frontwall" ? !v : v; };
+  const act = a => { if (a === "tl") d = (d + 3) % 4; else if (a === "tr") d = (d + 1) % 4; else { const nx = x + BD[d][0], ny = y + BD[d][1]; if (!free(nx, ny)) return "wall"; x = nx; y = ny; trail.add(x + "," + y); } path.push([x, y, d]); return null; };
+  const exec = node => node.t === "act" ? act(node.a) : exec(cond(node.c) ? node.then : node.else);
+  for (let i = 0; i < limit; i++) {
+    if (x === mz.f[0] && y === mz.f[1]) return { ok: true, path, trail, steps: i };
+    const e = exec(prog); if (e) return { ok: false, why: "вдарився об стіну", path, trail };
+  }
+  return { ok: false, why: "ходить по колу й не доходить до фінішу", path, trail };
+}
+function branch(m) {
+  const tasks = forLevel(m.tasks); let ti = 0, first = 0; const review = [];
+  frame(m, `<div id="bt"></div><div id="fb" class="fb" role="status"></div><div class="bar"><button class="btn" id="nx" disabled>Далі →</button></div>`);
+  const show = () => {
+    progress(ti, tasks.length);
+    const t = tasks[ti]; let tried = false; const mazes = t.mazes.map(mazeParse);
+    const sel = (id, opts, v) => `<select id="${id}" aria-label="${id.startsWith("c") ? "Умова" : "Дія"}">${Object.entries(opts).filter(([k]) => !t.only || t.only.includes(k)).map(([k, l]) => `<option value="${k}" ${k === v ? "selected" : ""}>${l}</option>`).join("")}</select>`;
+    const d = t.init || {};
+    const tpl = t.nested
+      ? `<span class="kw">Повторювати, поки не фініш:</span><div class="ind"><span class="kw if">Якщо</span> ${sel("c1", CONDS, d.c1)} <span class="kw if">то</span> ${sel("a1", ACTS, d.a1)}</div>
+         <div class="ind"><span class="kw if">інакше, якщо</span> ${sel("c2", CONDS, d.c2)} <span class="kw if">то</span> ${sel("a2", ACTS, d.a2)}</div>
+         <div class="ind"><span class="kw if">інакше</span> ${sel("a3", ACTS, d.a3)}</div>`
+      : `<span class="kw">Повторювати, поки не фініш:</span><div class="ind"><span class="kw if">Якщо</span> ${sel("c1", CONDS, d.c1)} <span class="kw if">то</span> ${sel("a1", ACTS, d.a1)}</div>
+         <div class="ind"><span class="kw if">інакше</span> ${sel("a2", ACTS, d.a2)}</div>`;
+    $("#bt").innerHTML = `<div class="story"><b>${t.title}</b><br>${t.story}</div>
+      <div class="tpl" aria-label="Програма з розгалуженням">${tpl}</div>
+      <div class="bar" style="margin-top:10px"><button class="btn primary" id="go">▶ Запустити в усіх лабіринтах</button></div>
+      <div class="mazes">${mazes.map((mz, i) => `<div class="mz" id="mz${i}">${mazeSVG(mz, mz.s)}<span>Лабіринт ${i + 1}</span></div>`).join("")}</div>`;
+    const readProg = () => {
+      const v = id => $("#" + id).value;
+      return t.nested ? { t: "if", c: v("c1"), then: { t: "act", a: v("a1") }, else: { t: "if", c: v("c2"), then: { t: "act", a: v("a2") }, else: { t: "act", a: v("a3") } } }
+        : { t: "if", c: v("c1"), then: { t: "act", a: v("a1") }, else: { t: "act", a: v("a2") } };
+    };
+    $("#go").onclick = () => {
+      const prog = readProg(); const res = mazes.map(mz => mazeRun(mz, prog));
+      $("#go").disabled = true;
+      const anim = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1; let step = 0; const maxLen = Math.max(...res.map(r => r.path.length));
+      const tick = () => {
+        res.forEach((r, i) => { const pos = r.path[Math.min(step, r.path.length - 1)]; const tr = new Set(r.path.slice(0, step + 1).map(q => q[0] + "," + q[1])); $(`#mz${i}`).innerHTML = `${mazeSVG(mazes[i], pos, tr)}<span>Лабіринт ${i + 1}</span>`; });
+        step++; if (anim && step < Math.min(maxLen, 160)) setTimeout(tick, 70); else done();
+      };
+      const done = () => {
+        $("#go").disabled = false;
+        res.forEach((r, i) => { const el = $(`#mz${i}`); el.className = "mz " + (r.ok ? "ok" : "no"); el.innerHTML = `${mazeSVG(mazes[i], r.path[r.path.length - 1], r.trail)}<span>Лабіринт ${i + 1}: ${r.ok ? "✔ фініш" : "✘ " + r.why}</span>`; });
+        const okAll = res.every(r => r.ok);
+        if (okAll) { if (!tried) first++; fb($("#fb"), "ok", `✔ Одна програма спрацювала в усіх лабіринтах! ${t.why || ""}`); $("#nx").disabled = false; $("#nx").focus(); }
+        else { if (!tried) review.push(`${t.title}: ${t.hint || ""}`); tried = true; fb($("#fb"), "bad", `✘ Не в усіх лабіринтах Робік дійшов до фінішу. Подивись, де він зупинився, і зміни умову або дію.`); }
+      };
+      tick();
+    };
+    $("#fb").className = "fb"; $("#fb").innerHTML = ""; $("#nx").disabled = true;
+    main.querySelector("[data-act=hint]").onclick = () => fb($("#fb"), "info", "💡 " + (t.hint || "Подумай: що має робити Робік, коли попереду стіна?"));
+  };
+  $("#nx").onclick = () => { ti++; if (ti < tasks.length) show(); else result(m, first, tasks.length, review); };
+  show();
+}
+
+/* ---------- pwd: лабораторія паролів (аналіз лише в цьому вікні, нічого не зберігається й не надсилається) ---------- */
+const PW_SEQ = ["0123456789", "abcdefghijklmnopqrstuvwxyz", "qwertyuiop", "asdfghjkl", "zxcvbnm", "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя", "йцукенгшщзхї", "фівапролджє", "ячсмитьбю"];
+function pwInfo(pw, need, common) {
+  const low = pw.toLowerCase(); const ch = [...pw];
+  const isL = c => c.toLowerCase() !== c.toUpperCase();
+  const has = { lower: ch.some(c => isL(c) && c === c.toLowerCase()), upper: ch.some(c => isL(c) && c === c.toUpperCase()), digit: /[0-9]/.test(pw), sym: ch.some(c => !isL(c) && !/[0-9\s]/.test(c)) };
+  let seq = false; for (const s of PW_SEQ) for (let i = 0; i + 4 <= s.length; i++) { const f = s.slice(i, i + 4); if (low.includes(f) || low.includes([...f].reverse().join(""))) seq = true; }
+  const rep = /(.)\1\1/.test(pw);
+  const com = (common || []).some(w => low.includes(w.toLowerCase()));
+  const ban = (need.ban || []).filter(w => low.includes(w.toLowerCase()));
+  let pool = 0; if (has.lower) pool += 26; if (has.upper) pool += 26; if (has.digit) pool += 10; if (has.sym) pool += 32;
+  const exp = ch.length && pool ? Math.floor(ch.length * Math.log10(pool)) : 0;
+  const kinds = ["lower", "upper", "digit", "sym"].filter(k => has[k]).length;
+  const rules = [
+    { k: "len", ok: ch.length >= (need.len || 12), t: `щонайменше ${need.len || 12} символів (зараз ${ch.length})` },
+    ...(need.req || ["lower", "upper", "digit", "sym"]).map(r => ({ k: r, ok: has[r], t: { lower: "є малі літери", upper: "є великі літери", digit: "є цифри", sym: "є спецсимволи (! @ # % & * …)" }[r] })),
+    { k: "seq", ok: !seq && !rep, t: "немає простих послідовностей (1234, qwerty) і повторів (aaa)" },
+    { k: "com", ok: !com, t: "немає поширених паролів і слів (password, qwerty, 111…)" },
+    { k: "ban", ok: !ban.length, t: need.banText || "немає особистих даних (ім’я, дата народження, кличка)" }];
+  let score = Math.min(ch.length, 16) / 4 + kinds; if (seq || rep) score -= 2; if (com) score -= 3; if (ban.length) score -= 3;
+  const lvl = !ch.length ? -1 : score < 4 ? 0 : score < 6 ? 1 : score < 8 ? 2 : 3;
+  return { rules, ok: rules.every(r => r.ok), exp, lvl, ban };
+}
+function pwd(m) {
+  const tasks = forLevel(m.tasks); let ti = 0, first = 0; const review = [];
+  const LV = [["Слабкий", "#DC2626", 25], ["Середній", "#F59E0B", 50], ["Надійний", "#16A34A", 78], ["Дуже надійний", "#15803D", 100]];
+  frame(m, `<div id="pwt"></div><div id="fb" class="fb" role="status"></div><div class="bar"><button class="btn primary" id="chk">✔ Перевірити</button><button class="btn" id="nx" disabled>Далі →</button></div>`);
+  const show = () => {
+    progress(ti, tasks.length);
+    const t = tasks[ti]; let tried = false;
+    $("#pwt").innerHTML = `<div class="story"><b>${t.title}</b><br>${t.story}</div>
+      <p class="warn">🔒 Це тренування: не вводь свої справжні паролі. Пароль перевіряється лише в цьому вікні й нікуди не надсилається.</p>
+      <div class="pw"><label for="pin"><b>Пароль:</b></label><input id="pin" type="text" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="pwres">
+      <div class="meter" aria-hidden="true"><i id="pbar"></i></div><p id="pwres" class="note" aria-live="polite">Почни вводити пароль.</p>
+      <ul class="rules" id="rul"></ul></div>`;
+    $("#fb").className = "fb"; $("#fb").innerHTML = ""; $("#nx").disabled = true; $("#chk").disabled = false;
+    const upd = () => {
+      const r = pwInfo($("#pin").value, t.need || {}, m.common);
+      $("#rul").innerHTML = r.rules.map(x => `<li class="${$("#pin").value ? (x.ok ? "y" : "n") : ""}">${$("#pin").value ? (x.ok ? "✔ " : "✘ ") : "○ "}${x.t}</li>`).join("");
+      const L = r.lvl < 0 ? null : LV[r.lvl]; $("#pbar").style.width = L ? L[2] + "%" : "0"; $("#pbar").style.background = L ? L[1] : "";
+      $("#pwres").innerHTML = L ? `Надійність: <b style="color:${L[1]}">${L[0]}</b>. Можливих варіантів такої довжини й набору символів — близько 10<sup>${r.exp}</sup>.` : "Почни вводити пароль.";
+      return r;
+    };
+    $("#pin").oninput = upd; upd(); $("#pin").focus();
+    $("#chk").onclick = () => {
+      const r = upd();
+      if (!$("#pin").value) { fb($("#fb"), "info", "Спершу введи пароль."); return; }
+      if (r.ok) { if (!tried) first++; fb($("#fb"), "ok", `✔ Пароль відповідає всім вимогам! ${t.why || ""}`); $("#nx").disabled = false; $("#chk").disabled = true; $("#nx").focus(); }
+      else {
+        if (!tried) review.push(`${t.title}: ${t.why || ""}`); tried = true;
+        const bad = r.rules.filter(x => !x.ok).map(x => x.t); fb($("#fb"), "bad", `✘ Ще не все: ${bad.join("; ")}.${r.ban.length ? ` Пароль містить особисті дані: «${r.ban.join("», «")}».` : ""}`);
+      }
+    };
+    main.querySelector("[data-act=hint]").onclick = () => fb($("#fb"), "info", "💡 " + (t.hint || "Склади фразу, візьми перші літери слів, додай цифри й символи."));
+  };
+  $("#nx").onclick = () => { ti++; if (ti < tasks.length) show(); else result(m, first, tasks.length, review); };
+  show();
+}
+
+/* ---------- bits: двійкові лампочки (d2b — увімкни лампочки для числа; b2d — прочитай число) ---------- */
+function bits(m) {
+  const tasks = forLevel(m.tasks); let ti = 0, first = 0; const review = [];
+  frame(m, `<div id="bt"></div><div id="fb" class="fb" role="status"></div><div class="bar"><button class="btn primary" id="chk">✔ Перевірити</button><button class="btn" id="nx" disabled>Далі →</button></div>`);
+  const show = () => {
+    progress(ti, tasks.length);
+    const t = tasks[ti], n = t.n || 8, W = Array.from({ length: n }, (_, k) => 2 ** (n - 1 - k)); let tried = false;
+    const on = t.dir === "b2d" ? W.map(w => (t.v & w) ? 1 : 0) : Array(n).fill(0);
+    const showW = t.dir === "d2b" || S.level !== "adv";
+    const draw = () => {
+      const sum = on.reduce((a, b, k) => a + b * W[k], 0);
+      $("#bt").innerHTML = `<div class="story"><b>${t.title}</b><br>${t.story || ""}</div>
+        ${t.dir === "d2b" ? `<p class="target">Число: <b>${t.v}</b><sub>10</sub></p>` : `<p class="target">Двійковий код: <b>${on.join("")}</b><sub>2</sub></p>`}
+        <div class="lamps" role="group" aria-label="${n} розрядів">${on.map((b, k) => `<button class="lamp" data-k="${k}" aria-pressed="${!!b}" ${t.dir === "b2d" ? "disabled" : ""} aria-label="Розряд ${W[k]}: ${b ? "1" : "0"}">
+          <span class="w">${showW ? W[k] : "?"}</span><span class="bulb"></span><span class="b">${b}</span></button>`).join("")}</div>
+        ${t.dir === "d2b" ? `<p class="note">Клацай лампочки: увімкнена — <b>1</b>, вимкнена — <b>0</b>. Над лампочкою — її «вага» (степінь двійки).</p>
+          <p class="cnt">${S.level === "easy" ? `Сума ваг увімкнених лампочок: <b>${sum}</b>` : "Додай ваги увімкнених лампочок подумки."}</p>`
+          : `<div class="ans"><label for="bin"><b>Десяткове число:</b></label><input id="bin" inputmode="numeric" autocomplete="off"></div>`}`;
+      $$(".lamp:not([disabled])").forEach(b => b.onclick = () => { const k = +b.dataset.k; on[k] = 1 - on[k]; draw(); $(`.lamp[data-k="${k}"]`).focus(); });
+      const bi = $("#bin"); if (bi) bi.onkeydown = e => { if (e.key === "Enter") $("#chk").click(); };
+    };
+    draw(); $("#fb").className = "fb"; $("#fb").innerHTML = ""; $("#nx").disabled = true; $("#chk").disabled = false;
+    $("#chk").onclick = () => {
+      const val = t.dir === "d2b" ? on.reduce((a, b, k) => a + b * W[k], 0) : parseInt(($("#bin").value || "").replace(/\s/g, ""), 10);
+      if (t.dir === "b2d" && isNaN(val)) { fb($("#fb"), "info", "Спершу введи число."); return; }
+      const code = W.map(w => (t.v & w) ? 1 : 0).join("");
+      if (val === t.v) { if (!tried) first++; fb($("#fb"), "ok", `✔ Правильно! ${t.v}<sub>10</sub> = ${code}<sub>2</sub>. ${t.why || ""}`); $("#nx").disabled = false; $("#chk").disabled = true; $("#nx").focus(); }
+      else {
+        if (!tried) review.push(`${t.title}: ${t.v}<sub>10</sub> = ${code}<sub>2</sub>. ${t.why || ""}`); tried = true;
+        fb($("#fb"), "bad", `✘ Вийшло ${val}, а потрібно ${t.dir === "d2b" ? t.v : "інше число"}. ${t.hint || "Почни з найбільшої ваги, яка не перевищує число."}`);
+      }
+    };
+    main.querySelector("[data-act=hint]").onclick = () => fb($("#fb"), "info", "💡 " + (t.hint || (t.dir === "d2b" ? "Увімкни найбільшу вагу, що не перевищує число, відніми її й продовжуй з остачею." : "Додай ваги розрядів, де стоїть 1.")));
+  };
+  $("#nx").onclick = () => { ti++; if (ti < tasks.length) show(); else result(m, first, tasks.length, review); };
+  show();
+}
+
+/* ---------- cipher: закодуй або розкодуй повідомлення за кодовою таблицею ---------- */
+function cipher(m) {
+  const tasks = forLevel(m.tasks); let ti = 0, first = 0; const review = [];
+  const norm = (s, ns) => { s = String(s).toLowerCase().replace(/[’'`ʼ]/g, "’").replace(/\s+/g, " ").trim(); return ns ? s.replace(/[\s,;]/g, "") : s; };
+  frame(m, `<div id="cp"></div><div id="fb" class="fb" role="status"></div><div class="bar"><button class="btn primary" id="chk">✔ Перевірити</button><button class="btn" id="nx" disabled>Далі →</button></div>`);
+  const show = () => {
+    progress(ti, tasks.length);
+    const t = tasks[ti]; let tried = false;
+    $("#cp").innerHTML = `<div class="story"><b>${t.title}</b><br>${t.story || ""}</div>
+      ${t.pic ? `<div class="field" style="max-width:340px;margin:0 auto 8px">${art(t.pic, t.alt || "")}</div>` : ""}
+      ${t.code ? `<p class="note">${t.codeLabel || "Перехоплене повідомлення:"}</p><div class="code">${t.code}</div>` : ""}
+      ${t.key ? `<p class="note"><b>${t.keyTitle || "Кодова таблиця"}</b></p><div class="keyt">${t.key.map(([a, b]) => `<span><b>${a}</b><i>${b}</i></span>`).join("")}</div>` : ""}
+      <div class="ans"><label for="cin"><b>${t.label || "Відповідь:"}</b></label><input id="cin" autocomplete="off" spellcheck="false" autocapitalize="off"></div>`;
+    $("#fb").className = "fb"; $("#fb").innerHTML = ""; $("#nx").disabled = true; $("#chk").disabled = false; $("#cin").focus();
+    $("#cin").onkeydown = e => { if (e.key === "Enter") $("#chk").click(); };
+    $("#chk").onclick = () => {
+      const v = $("#cin").value; if (!v.trim()) { fb($("#fb"), "info", "Спершу введи відповідь."); return; }
+      const ok = [t.answer].concat(t.acc || []).some(a => norm(a, t.nospace) === norm(v, t.nospace));
+      if (ok) { if (!tried) first++; fb($("#fb"), "ok", `✔ Правильно: <b>${t.answer}</b>. ${t.why || ""}`); $("#nx").disabled = false; $("#chk").disabled = true; $("#nx").focus(); }
+      else { if (!tried) review.push(`${t.title}: відповідь — <b>${t.answer}</b>. ${t.why || ""}`); tried = true; fb($("#fb"), "bad", `✘ Поки що не так. ${t.hint || "Перевір кожен код за таблицею."}`); }
+    };
+    main.querySelector("[data-act=hint]").onclick = () => fb($("#fb"), "info", "💡 " + (t.hint || "Розшифровуй по одному символу й записуй на чернетці."));
+  };
+  $("#nx").onclick = () => { ti++; if (ti < tasks.length) show(); else result(m, first, tasks.length, review); };
+  show();
+}
+
+/* ---------- pixel: піксельний художник (растр) ---------- */
+function pixel(m) {
+  const tasks = forLevel(m.tasks); let ti = 0, first = 0; const review = [];
+  frame(m, `<div id="px"></div><div id="fb" class="fb" role="status"></div><div class="bar"><button class="btn primary" id="chk">✔ Перевірити</button><button class="btn" id="nx" disabled>Далі →</button></div>`);
+  const show = () => {
+    progress(ti, tasks.length);
+    const t = tasks[ti]; const H = t.rows.length, W = t.rows[0].length; let tried = false;
+    const cur = Array.from({ length: H }, () => Array(W).fill(".")); let pen = Object.keys(t.colors)[0];
+    const cell = (ch) => ch === "." ? "#FFFFFF" : t.colors[ch];
+    const prev = `<svg viewBox="0 0 ${W * 10} ${H * 10}" style="width:${Math.min(180, W * 18)}px;border:2px solid var(--line);border-radius:8px;background:#fff" role="img" aria-label="Зразок">${t.rows.map((r, y) => [...r].map((ch, x) => `<rect x="${x * 10}" y="${y * 10}" width="10" height="10" fill="${cell(ch)}"/>`).join("")).join("")}</svg>`;
+    const draw = (bad = new Set()) => {
+      $("#px").innerHTML = `<div class="story"><b>${t.title}</b><br>${t.story}</div>
+        <div class="gwrap"><div class="field"><div role="grid" aria-label="Полотно ${W} на ${H} пікселів" style="display:grid;grid-template-columns:repeat(${W},1fr);gap:2px;background:#CBD5E1;padding:2px;border-radius:6px">
+        ${cur.map((r, y) => r.map((ch, x) => `<button class="pxc" data-x="${x}" data-y="${y}" aria-label="Рядок ${y + 1}, стовпчик ${x + 1}" style="aspect-ratio:1;border:0;padding:0;background:${cell(ch)};${bad.has(x + "," + y) ? "outline:3px solid #B91C1C;outline-offset:-3px;" : ""}"></button>`).join("")).join("")}</div></div>
+        <div><p class="note">Зразок (кожна клітинка — один <b>піксель</b>):</p>${prev}
+        <p class="note">Обери колір і клацай по клітинках полотна. Повторне клацання тим самим кольором стирає піксель.</p>
+        <div class="palette" role="group" aria-label="Палітра">${Object.entries(t.colors).map(([k, c]) => `<button class="pb" data-pen="${k}" aria-pressed="${pen === k}" style="border-color:${c};${pen === k ? "box-shadow:0 0 0 4px #FDE68A;" : ""}"><span style="display:inline-block;width:18px;height:18px;border-radius:4px;background:${c};vertical-align:middle;border:1px solid #1F2937"></span> ${t.names ? t.names[k] : ""}</button>`).join("")}
+        <button class="pb" data-pen="." aria-pressed="${pen === "."}">⌫ Гумка</button></div>
+        <p class="cnt">Зафарбовано пікселів: <b>${cur.flat().filter(c => c !== ".").length}</b> · у зразку: ${t.rows.join("").replace(/\./g, "").length}</p></div></div>`;
+      $$(".pxc").forEach(b => b.onclick = () => { const x = +b.dataset.x, y = +b.dataset.y; cur[y][x] = cur[y][x] === pen ? "." : pen; draw(); const f = $(`.pxc[data-x="${x}"][data-y="${y}"]`); if (f) f.focus(); });
+      $$("[data-pen]").forEach(b => b.onclick = () => { pen = b.dataset.pen; draw(); });
+    };
+    draw(); $("#fb").className = "fb"; $("#fb").innerHTML = ""; $("#nx").disabled = true; $("#chk").disabled = false;
+    $("#chk").onclick = () => {
+      const bad = new Set(); t.rows.forEach((r, y) => [...r].forEach((ch, x) => { if (cur[y][x] !== ch) bad.add(x + "," + y); }));
+      if (!bad.size) { if (!tried) first++; draw(); fb($("#fb"), "ok", `✔ Малюнок збігається зі зразком піксель у піксель! ${t.why || ""}`); $("#nx").disabled = false; $("#chk").disabled = true; $("#nx").focus(); }
+      else { if (!tried) review.push(`${t.title}: ${t.hint || "порівнюй зразок рядок за рядком"}`); tried = true; draw(bad); fb($("#fb"), "bad", `✘ Не збігаються пікселів: ${bad.size}. Їх обведено червоним — виправ і перевір ще раз.`); }
+    };
+    main.querySelector("[data-act=hint]").onclick = () => fb($("#fb"), "info", "💡 " + (t.hint || "Малюй рядок за рядком: порахуй, скільки пікселів кожного кольору в рядку зразка."));
+  };
+  $("#nx").onclick = () => { ti++; if (ti < tasks.length) show(); else result(m, first, tasks.length, review); };
+  show();
+}
+home();
+</script>
+<script>(function(){var m=/^#v=([\w-]+)$/.exec(location.hash);if(!m)return;var b=document.querySelector('[data-mode="'+m[1]+'"]');if(b)b.click()})()</script></body>
+</html>

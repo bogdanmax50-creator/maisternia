@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Живий HTML-редактор · SIM-06-004 · Цифрова майстерня 6.06</title>
+<style>
+:root{--c:#16A34A;--cd:#15803D;--ct:#DCFCE7}
+*{box-sizing:border-box}body{margin:0;font:16px/1.45 Arial,"Liberation Sans",sans-serif;color:#1F2937;background:#F8FAFC}
+header{background:var(--cd);color:#fff;padding:10px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}header h1{font-size:1.2rem;margin:0;flex:1}
+.badge{background:#fff;color:var(--cd);border-radius:12px;padding:2px 10px;font-weight:700}
+main{padding:12px 18px;max-width:1300px;margin:auto}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+button{font:inherit;font-weight:700;border:2px solid var(--cd);background:#fff;color:var(--cd);border-radius:10px;padding:7px 14px;cursor:pointer}
+button.primary{background:var(--c);color:#fff}button:focus-visible,textarea:focus-visible{outline:4px solid #F59E0B}
+.wrap{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+.pane{background:#fff;border:2px solid #CBD5E1;border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:420px}
+.pane h2{font-size:1rem;margin:0;padding:6px 12px;background:#F1F5F9;border-bottom:2px solid #CBD5E1}
+textarea{flex:1;width:100%;min-height:420px;border:0;padding:10px 12px;font:15px/1.5 Consolas,"DejaVu Sans Mono",monospace;resize:vertical;tab-size:2}
+iframe{flex:1;width:100%;min-height:420px;border:0;background:#fff}
+#fb{border-radius:12px;padding:10px 14px;margin:10px 0}#fb.ok{background:var(--ct);border:2px solid var(--cd)}#fb.bad{background:#FEE2E2;border:2px solid #B91C1C}#fb:empty{display:none}
+ul.req{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px}ul.req li{background:#F1F5F9;border-radius:8px;padding:4px 10px}ul.req li.y{background:var(--ct)}ul.req li.n{background:#FEE2E2}
+footer{font-size:.85rem;color:#4B5563;padding:12px 18px;text-align:center}
+</style></head><body><style>@media(max-width:480px){.ctl button{padding-left:2px!important;padding-right:2px!important;font-size:12.5px!important}.ctl{grid-template-columns:repeat(4,minmax(0,1fr))!important}select{max-width:100%!important}.g{flex-wrap:wrap!important}}#dmbar{background:#0F172A;font:700 15px/1.2 Arial,"Liberation Sans",sans-serif;display:flex;flex-wrap:wrap;gap:0 18px;padding:0 16px}#dmbar a{color:#fff;display:inline-flex;align-items:center;min-height:44px}@media print{#dmbar{display:none}}</style><nav id="dmbar" aria-label="Цифрова майстерня"><a href="../../r/SIM-06-004.html">← Про ресурс</a><a href="../../m/DM-06-006.html">Майстерня 6.06</a><a href="../../index.html">Цифрова майстерня</a></nav>
+<header><span class="badge">6 клас</span><h1>Цифрова майстерня № 6.06 · Живий HTML-редактор</h1></header>
+<main>
+<p>Пиши HTML-код ліворуч — праворуч одразу видно сторінку. Натисни <b>«Перевірити»</b>, щоб дізнатися, чи всі теги закрито і чи виконано вимоги практичної роботи «Мої захоплення».</p>
+<div class="bar"><button id="bBlank">Заготовка</button><button id="bSample">Зразок</button><button class="primary" id="bCheck">✔ Перевірити</button><button id="bSave">💾 Зберегти як index.html</button></div>
+<ul class="req" id="req"></ul>
+<div id="fb" role="status" aria-live="polite"></div>
+<div class="wrap"><div class="pane"><h2>Код</h2><textarea id="src" spellcheck="false" aria-label="HTML-код"></textarea></div>
+<div class="pane"><h2>Вигляд у браузері</h2><iframe id="view" title="Вигляд сторінки" sandbox="allow-same-origin"></iframe></div></div>
+</main>
+<footer>SIM-06-004 · Працює без інтернету, нічого не надсилає. Код зберігається лише у файл, який ти завантажиш сам(-а). · «Цифрова майстерня вчителя інформатики», 2026–2027. Тема «Поняття про мову розмітки тексту. Створення простих вебресурсів» (Морзе, Барна, 6 кл.).</footer>
+<script>
+"use strict";
+const SAMPLE = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Мої захоплення</title>
+</head>
+<body>
+  <!-- Заголовок сторінки -->
+  <h1>Мої захоплення</h1>
+  <p>Привіт! Я учень 6 класу. У вільний час я граю в <b>шахи</b>, катаюся на <i>велосипеді</i> і читаю.</p>
+  <h2>Шахи</h2>
+  <p>Граю третій рік. Мій улюблений дебют — <b>італійська партія</b>.</p>
+  <img src="hobi.png" alt="Шахова дошка" width="200">
+  <h2>Що мені подобається</h2>
+  <ul>
+    <li>вигадувати плани гри</li>
+    <li>розв’язувати шахові задачі</li>
+    <li>грати з друзями на перервах</li>
+  </ul>
+  <p>Більше про шахи: <a href="https://uk.wikipedia.org/wiki/Шахи">стаття у Вікіпедії</a>.</p>
+</body>
+</html>
+`, BLANK = `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Мої захоплення</title>
+</head>
+<body>
+  <!-- 1. Напиши заголовок h1 з назвою сторінки -->
+
+  <!-- 2. Напиши абзац p про себе; виділи одне слово тегом b, а інше — тегом i -->
+
+  <!-- 3. Додай підзаголовок h2 і ще один абзац про своє захоплення -->
+
+  <!-- 4. Додай малюнок: <img src="hobi.png" alt="опис малюнка" width="200"> -->
+
+  <!-- 5. Додай посилання на сайт, який ти часто відвідуєш: <a href="адреса">текст</a> -->
+
+</body>
+</html>
+`;
+const $ = s => document.querySelector(s);
+const REQ = [["h1", /<h1[\s>]/i, "заголовок h1"], ["p", /<p[\s>]/i, "абзац p"], ["bi", /<(b|i)[\s>]/i, "виділення b або i"], ["img", /<img\s[^>]*src=/i, "малюнок img"], ["a", /<a\s[^>]*href=/i, "посилання a"], ["title", /<title>[^<]+<\/title>/i, "назва вкладки title"]];
+const VOID = new Set(["img", "br", "hr", "meta", "link", "input", "!doctype"]);
+function nesting(src) {
+  const st = [], err = []; const s = src.replace(/<!--[\s\S]*?-->/g, "");
+  const re = /<(\/?)([!\w]+)[^>]*>/g; let m;
+  while ((m = re.exec(s))) { const cl = m[1], name = m[2].toLowerCase(); if (VOID.has(name)) continue;
+    if (!cl) st.push(name); else if (st.length && st[st.length - 1] === name) st.pop();
+    else if (st.includes(name)) { while (st[st.length - 1] !== name) err.push(`тег &lt;${st.pop()}&gt; не закрито`); st.pop(); }
+    else err.push(`зайвий закриваючий тег &lt;/${name}&gt; — перевір, чи збігається він з відкриваючим`); }
+  return err.concat(st.map(x => `тег &lt;${x}&gt; не закрито`));
+}
+function quotes(src) { const bad = []; (src.match(/<[^>]*>/g) || []).forEach(t => { if ((t.match(/"/g) || []).length % 2) bad.push(`непарні лапки в ${t.replace(/</g, "&lt;")}`); if (/\s\w+=[^"\s>]/.test(t)) bad.push(`значення атрибута без лапок: ${t.replace(/</g, "&lt;")}`); }); return bad; }
+function render() { const base = `<base href="${location.href.replace(/[^/]*$/, "")}">`; $("#view").srcdoc = base + $("#src").value;
+  $("#req").innerHTML = REQ.map(r => `<li class="${r[1].test($("#src").value) ? "y" : "n"}">${r[1].test($("#src").value) ? "✔" : "○"} ${r[2]}</li>`).join(""); }
+$("#src").addEventListener("input", render);
+$("#src").addEventListener("keydown", e => { if (e.key === "Tab") { e.preventDefault(); const t = e.target, a = t.selectionStart; t.setRangeText("  ", a, t.selectionEnd, "end"); render(); } });
+$("#bBlank").onclick = () => { $("#src").value = BLANK; render(); $("#fb").className = ""; $("#fb").innerHTML = ""; };
+$("#bSample").onclick = () => { $("#src").value = SAMPLE; render(); };
+$("#bCheck").onclick = () => {
+  const s = $("#src").value, errs = nesting(s).concat(quotes(s)), miss = REQ.filter(r => !r[1].test(s)).map(r => r[2]);
+  const fb = $("#fb");
+  if (!errs.length && !miss.length) { fb.className = "ok"; fb.innerHTML = "✔ Чудово! Усі теги закрито, вимоги виконано. Збережи сторінку й відкрий її в браузері."; }
+  else { fb.className = "bad"; fb.innerHTML = (errs.length ? "<b>Помилки в коді:</b><br>• " + errs.join("<br>• ") + "<br>" : "") + (miss.length ? "<b>Ще додай:</b> " + miss.join(", ") + "." : ""); }
+};
+$("#bSave").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([$("#src").value], { type: "text/html" })); a.download = "index.html"; a.click(); };
+$("#src").value = BLANK; render();
+</script></body></html>
